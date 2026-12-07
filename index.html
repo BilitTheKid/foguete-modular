@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foguete Modular</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bancada de projeto, direto e técnico
+   IDEA: prancheta de desenho técnico: ficha de parâmetros à esquerda, a peça girando no centro
+   PICTURE: o foguete 3D, grande, com anéis de CG e CP no corpo
+   COLOUR and TYPE: branco, preto, vermelho sinal; Archivo larga nos números
+   LAYOUT: três faixas: parâmetros | visualizador | resultados e downloads; empilha abaixo de 1000px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#ededed);--mut:light-dark(#666,#9a9a9a);--soft:light-dark(#f2f2f2,#1a1a1a);--rule:light-dark(#dedede,#2c2c2c);--red:#e4002b;--blue:#1f6fd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:12px 18px 10px;border-top:6px solid var(--ink);border-bottom:1px solid var(--ink)}
+h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.05;font-stretch:112%;font-weight:800}
+#st{font-size:13px;color:var(--mut)}#st.err{color:var(--red);font-weight:700}
+main{display:grid;grid-template-columns:330px minmax(0,1fr) 330px;height:calc(100vh - 66px);min-height:620px}
+.col{overflow:auto;padding:14px 16px 28px}
+.left{border-right:1px solid var(--ink)}.right{border-left:1px solid var(--ink)}
+h2{font-size:13px;font-weight:700;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+h2:first-child{margin-top:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+label.f{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px}
+input,select{font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid light-dark(#bbb,#444);padding:6px 7px;min-height:38px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.u{font-size:11px}
+.mods{display:flex;flex-direction:column;gap:6px}
+.cardmod{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--bg));padding:8px 8px 8px 6px}
+.cardmod .n{color:var(--c)}
+.peso{display:grid;grid-template-columns:1fr 146px;align-items:center;gap:6px;margin:6px 30px 0 30px;font-size:12px;color:var(--mut)}
+.peso .stp>button{min-height:32px;width:30px;font-size:17px}.peso input{min-height:32px;font-size:14px}
+.vistas{display:inline-flex}.vistas button+button{border-left-width:0}
+.olho{min-height:32px;padding:0;width:30px;border-width:1px;display:flex;align-items:center;justify-content:center}
+.olho svg{width:18px;height:18px}
+.cardmod.oculto{opacity:.55;background:var(--bg);border-style:dashed}
+.cardmod.sel{border-width:3px;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+/* arrastar um tubo para cima de outro troca os dois de lugar */
+.cardmod.movel .mod .n,.cardmod.movel .mod .fixo{cursor:grab;touch-action:none;user-select:none}
+.cardmod.movel .mod .n:hover,.cardmod.movel .mod .fixo:hover,.cardmod.movel .mod .n:focus-visible{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.cardmod.movel .mod .n:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.cardmod.movel .mod .fixo::before{content:"⠿ ";color:var(--c);font-weight:800}
+.cardmod.arrastando{position:relative;z-index:10;pointer-events:none;opacity:.92;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.cardmod.alvo{outline:3px dashed var(--c);outline-offset:2px;background:color-mix(in srgb,var(--c) 28%,var(--bg))}
+.cardmod.proibido{opacity:.45}
+body.arrastando-mod,body.arrastando-mod *{cursor:grabbing!important;user-select:none}
+/* cartões de módulo compactos */
+.cardmod{padding:4px 6px 4px 4px}
+.cardmod .mod .fixo{white-space:nowrap;font-size:13px;padding:2px}
+.cardmod .stp>button{min-height:28px;width:28px;font-size:16px}
+.cardmod .stp>input{min-height:28px;font-size:14px;padding:2px}
+.cardmod .olho,.cardmod button.x{min-height:28px}
+.cardmod .peso{margin:3px 64px 0 30px;grid-template-columns:1fr 116px}.cardmod .peso>span{white-space:nowrap}
+.cardmod .peso .stp>button{min-height:24px;width:26px;font-size:15px}.cardmod .peso input{min-height:24px;font-size:13px}
+.junta{margin:-3px 0 0}.junta select{min-height:28px;padding:2px 6px}
+.mods{gap:4px}
+.mod{display:grid;grid-template-columns:24px 1fr 116px 30px 30px;gap:6px;align-items:center}
+.mod .n{font-weight:800;font-stretch:112%;font-size:18px;text-align:center}
+.mod .fixo{font-size:14px;padding:6px 2px}
+.junta{grid-column:1 / 5;padding-left:24px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin:-2px 0 4px}
+.junta select{min-height:32px;font-size:14px;padding:3px 6px;flex:1}
+.junta::before{content:"";width:14px;border-top:2px dashed var(--red)}
+button{font:600 14px Archivo,system-ui,sans-serif;min-height:40px;padding:0 14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.x{min-height:32px;padding:0;width:30px;border-width:1px;font-size:16px;line-height:1}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+.stage{position:relative;background:var(--soft)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tag{position:absolute;pointer-events:none;font:700 12px/1 Archivo,system-ui,sans-serif;padding:4px 6px;color:#fff;white-space:nowrap;transform:translate(8px,-50%)}
+.tag.cg{background:var(--blue)}.tag.cp{background:#8e24aa}
+.tag.conc.meio{background:#7a3fd1}
+.tag.conc{background:#1a8f4c;display:none;transform:translate(14px,-130%)}
+.tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools label{display:flex;align-items:center;gap:8px;background:var(--bg);padding:0 10px;min-height:40px;border:2px solid var(--ink);font-size:13px}
+#ex0{min-height:26px;width:28px;padding:0;border-width:1px;font-size:13px}
+#ex0.ativo{background:var(--ink);color:var(--bg)}
+.tools input[type=range]{width:120px;min-height:0;border:0;padding:0;accent-color:var(--red)}
+.hint{position:absolute;top:10px;left:12px;font-size:12px;color:var(--mut)}
+#busy{font-size:12px;font-weight:700;color:var(--red);display:none}
+header{align-items:center}
+.hb{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.vis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 16px}
+.vis>button{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 6px;border:1px solid light-dark(#bbb,#444);background:var(--bg);color:var(--ink);font:600 13px Archivo,system-ui,sans-serif;cursor:pointer}
+.vis svg{width:18px;height:18px;flex:none}
+.vis>button[aria-pressed=true]{background:light-dark(#ebedf0,#2a2d31);color:var(--ink);border-color:light-dark(#8a929b,#6b737c)}
+.vis>button[aria-pressed=false]{color:var(--mut);border-color:light-dark(#d6d6d6,#3a3a3a)}
+.vis>button[aria-pressed=false] svg{opacity:.55}
+.vis>button:hover{border-color:var(--ink)}
+.vis>button.largo{grid-column:1 / -1}
+h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
+#telaVoo{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column}
+#telaVoo[hidden]{display:none}
+.vtop{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:10px 12px;border-bottom:1px solid var(--rule)}
+.vtop label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);width:118px}
+.vtop select{min-height:32px;font-size:14px}
+.vtop .stp>button{min-height:32px;width:28px;font-size:16px}.vtop .stp>input{min-height:32px;font-size:14px}
+.vtop .x{margin-left:auto;align-self:flex-start}
+#vCanvas{flex:1;min-height:0;width:100%;display:block}
+.vres{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px 12px;padding:8px 12px;border-top:1px solid var(--rule)}
+.vres div{display:flex;flex-direction:column}.vres b{font-size:20px;font-stretch:112%}.vres span{font-size:11px;color:var(--mut)}
+.vav{margin:0;padding:0 12px 10px;font-size:12px;color:var(--red);min-height:0}
+.vav:empty{display:none}
+.vplay{display:flex;align-items:center;gap:10px;padding:6px 12px;border-top:1px solid var(--rule)}
+#vPlay{width:44px;min-height:36px;padding:0;font-size:16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+#vTempo{flex:1;accent-color:var(--red)}
+#vVel{min-height:32px;font-size:13px;width:70px}
+.hb>button,.hajuda>summary{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid light-dark(#bbb,#444);background:var(--bg);color:var(--ink);font:600 13px Archivo,system-ui,sans-serif;cursor:pointer}
+.hb svg{width:18px;height:18px;flex:none}
+.hb>button[aria-pressed=true]{background:light-dark(#ebedf0,#2a2d31);color:var(--ink);border-color:light-dark(#8a929b,#6b737c)}
+.hb>button[aria-pressed=false]{color:var(--mut);border-color:light-dark(#d6d6d6,#3a3a3a)}
+.hb>button[aria-pressed=false] svg{opacity:.55}
+.hb>button:hover:not(:disabled){border-color:var(--ink)}
+.hb>button:disabled{opacity:.4;cursor:default}
+.hajuda{position:relative}
+.hajuda>summary{list-style:none;padding:0 8px}
+.hajuda>summary::-webkit-details-marker{display:none}
+.hajuda ul{position:absolute;right:0;top:42px;z-index:20;width:260px;margin:0;padding:10px 10px 10px 26px;background:var(--bg);border:2px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:13px}
+.hajuda li{margin:3px 0}
+.sep{display:grid;grid-template-columns:auto 30px 1fr;gap:8px;align-items:center;font-size:12px;color:var(--mut);margin:0 0 10px}
+.sep input[type=range]{min-height:0;border:0;padding:0;accent-color:var(--red)}
+.stage>.sep{grid-template-columns:30px 1fr;position:absolute;top:12px;left:12px;z-index:4;width:min(220px,calc(100% - 24px));margin:0;padding:6px 10px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#aviso{z-index:7}
+.guiamods{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.guiamods button{min-height:34px;padding:0 10px;font-size:13px;border:2px solid var(--c);background:var(--bg);color:var(--ink)}
+.guiamods button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.guiamods button[aria-pressed=false]{color:var(--mut);border-style:dashed}
+@media(max-width:700px){.hb span{display:none}}
+#c.mira{cursor:crosshair}
+.furos{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.furo{display:flex;flex-direction:column;gap:6px;font-size:13px;border:1px solid var(--rule);padding:8px}
+.furo:hover,.furo:focus-within{border-color:#ffb000;box-shadow:0 0 0 2px rgba(255,176,0,.35)}
+.ftopo{display:flex;align-items:flex-start;gap:8px}.ftopo>span{flex:1}
+.fctr{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.fpad{border-top:1px dashed var(--rule);padding-top:6px}
+.fc select{min-height:32px;font-size:14px;padding:3px 6px}
+.fc{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}
+.fc .stp>button{min-height:32px;width:28px;font-size:17px}.fc input{min-height:32px;font-size:14px}
+.furo input.giro{min-height:32px;padding:3px 2px;font-size:14px}
+#bFuro2[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+#aviso{position:absolute;left:12px;right:12px;top:12px;background:var(--bg);border:2px solid var(--red);padding:10px 12px;display:none;align-items:center;gap:12px;flex-wrap:wrap}
+#aviso p{margin:0;font-size:14px;flex:1 1 240px;color:var(--red);font-weight:600}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
+.big b{display:block;font-size:30px;line-height:1;font-weight:800;font-stretch:112%;white-space:nowrap}
+.big span{font-size:12px;color:var(--mut)}
+.meter{position:relative;height:12px;background:light-dark(#e6e6e6,#2a2a2a);margin-top:4px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.meter s{position:absolute;top:-3px;bottom:-3px;left:33.3%;width:2px;background:var(--red)}
+.ml{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px}
+.msg{font-size:13px;margin:8px 0 0}.msg.ok{font-weight:700}.msg.bad{color:var(--red);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:6px 0;border-bottom:1px solid var(--rule);vertical-align:middle}
+td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td .sw{display:inline-block;width:10px;height:10px;margin-right:6px}
+td button{min-height:32px;padding:0 8px;font-size:12px;border-width:1px}
+.warn{color:var(--red);font-size:11px;font-weight:700;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+.note{font-size:12px;color:var(--mut)}
+ol.passos{padding-left:18px;margin:6px 0;font-size:13px}
+#arq{display:none}
+.ajuda{margin:4px 0 8px}
+.ajuda summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--mut);min-height:32px}
+.ajuda summary::-webkit-details-marker{display:none}
+.ajuda summary svg{width:20px;height:20px}
+.ajuda[open] summary{color:var(--ink)}
+.ajuda summary:hover{color:var(--ink)}
+.ajuda ul{margin:4px 0 0;padding-left:18px;font-size:12px;color:var(--mut)}
+.ajuda li{margin-bottom:4px}
+.oculto-vis{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.formas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
+.formas button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:64px;padding:6px 2px;border:1px solid light-dark(#bbb,#444);background:var(--bg);color:var(--ink);font:500 12px Archivo,system-ui,sans-serif}
+.formas button svg{width:30px;height:30px}
+.formas button[aria-checked=true]{border:2px solid var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg));color:var(--red);font-weight:700}
+.formas button:hover{background:var(--soft)}
+.ico-furo{width:22px;height:22px;flex:none;color:var(--mut)}
+#menuVista{position:absolute;z-index:5;width:200px;background:var(--bg);border:2px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px}
+#menuVista[hidden]{display:none}
+.mvt{font-weight:700;font-size:14px;display:flex;justify-content:space-between;margin-bottom:8px}
+.mvt span{font-weight:600;font-size:11px;color:var(--mut);border:1px solid var(--rule);padding:1px 6px}
+.mvr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:6px}
+.cubo-area{position:relative;height:170px;user-select:none}
+#menuVista{padding:6px}
+.cubo{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.cubo .face{position:absolute;width:90px;height:90px;left:-45px;top:-45px;display:flex;align-items:center;justify-content:center;
+  font:700 14px Archivo,system-ui,sans-serif;color:var(--ink);background:light-dark(#eef1f4,#23272c);border:2px solid light-dark(#5b6570,#8a939c);
+  backface-visibility:hidden;cursor:pointer;box-sizing:border-box}
+.cubo .face:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.canto{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:light-dark(#5b6570,#8a939c);border:2px solid var(--bg);cursor:pointer;z-index:2}
+.canto:hover{background:var(--red);transform:scale(1.3)}
+#menuVista button{min-height:44px;font-size:13px;padding:2px 4px;border-width:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#menuVista button b{font-size:10px;color:var(--mut);font-weight:600}
+#menuVista button[data-v=frente]{border-width:2px}
+#menuVista button:hover,#menuVista button:focus-visible{background:var(--ink);color:var(--bg)}
+#menuVista button:hover b{color:var(--bg)}
+#menuVista button:disabled{opacity:.4}
+.mvn{font-size:11px;color:var(--mut);margin:6px 0 0}
+.stp{display:flex;align-items:stretch;width:100%}
+.stp>input,.stp>output{flex:1;min-width:0;text-align:center;border-left:0;border-right:0;padding:6px 2px}
+.stp>output{display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid light-dark(#bbb,#444);border-left:0;border-right:0;color:var(--ink);background:var(--bg)}
+.stp>button{flex:none;width:34px;min-height:38px;padding:0;border:1px solid light-dark(#bbb,#444);background:var(--soft);color:var(--ink);font:600 20px/1 Archivo,system-ui,sans-serif}
+.stp>button:hover{background:light-dark(#e6e6e6,#2a2a2a)}
+.stp>button:active{background:var(--ink);color:var(--bg)}
+.stp select{display:none}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.junta .stp>button,.furo .stp>button{min-height:32px;width:28px;font-size:17px}
+
+
+.sec{border-bottom:1px solid var(--ink)}
+.sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-size:15px;font-weight:700;padding:4px 0}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"+";font-size:22px;font-weight:600;line-height:1}
+.sec[open]>summary::after{content:"−"}
+.sec>summary:focus{outline:none}
+.sec>summary:focus-visible{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
+.sec{transition:border-color .15s,background-color .15s}
+@media(prefers-reduced-motion:reduce){.sec{transition:none}}
+.sec .corpo{padding:2px 0 16px}
+.sec>summary .note{font-weight:400;margin-left:6px;flex:1}
+.left{padding-top:4px}
+
+@media(max-width:1000px){main{grid-template-columns:1fr;height:auto}.left,.right{border:0;border-top:1px solid var(--ink)}.stage{height:60vh;order:-1}.col{overflow:visible}}
+</style>
+</head>
+<body>
+<header><h1>Foguete Modular</h1><span id="st">Carregando o motor de geometria…</span><span id="busy">gerando…</span>
+ <nav class="hb" aria-label="Ferramentas da vista">
+  <button id="bUndo" title="Desfazer (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Desfazer</span></button>
+  <details class="hajuda"><summary title="Como usar o mouse e o teclado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14"/><circle cx="12" cy="17.5" r=".6" fill="currentColor"/></svg><span class="oculto-vis">Ajuda</span></summary>
+   <ul>
+    <li>Esquerdo: girar · direito: arrastar · roda: zoom</li>
+    <li>Clique num módulo: abre ele no menu</li>
+    <li>Na lista de módulos, arraste um <b>tubo</b> (pelo número ou nome) para cima de outro: os dois trocam de lugar</li>
+    <li>Duplo clique: fica de frente para o ponto</li>
+    <li>Clique com o <b>direito</b>: vistas (1–8)</li>
+    <li><b>Ctrl+Z</b>: desfazer</li>
+   </ul>
+  </details>
+ </nav>
+</header>
+<main>
+<section class="col left" aria-label="Parâmetros">
+ <details class="sec" name="painel">
+  <summary>Foguete</summary>
+  <div class="corpo">
+ <div class="g2">
+  <label class="f">Diâmetro interno (mm)<input type="number" step="0.5" min="10" data-k="diametro_interno"></label>
+  <label class="f">Espessura (mm)<input type="number" step="0.1" min="0.6" data-k="parede"></label>
+  <p class="note" id="dext" style="grid-column:1 / 3;margin:0">Diâmetro externo: —</p>
+  <label class="f">Material (g/cm³)<select data-k="material"><option value="PLA">PLA · 1,24</option><option value="PETG">PETG · 1,27</option><option value="ABS">ABS · 1,04</option><option value="ASA">ASA · 1,07</option><option value="TPU">TPU · 1,21</option><option value="Nylon">Nylon (PA) · 1,14</option><option value="PC">PC · 1,20</option><option value="PLA-CF">PLA-CF · 1,29</option><option value="LW-PLA">LW-PLA · 0,80</option><option value="custom">Personalizado</option></select></label>
+  <label class="f" id="campoDens">Densidade (g/cm³)<input type="number" step="0.01" min="0.1" data-k="densidade"></label>
+  <label class="f">Formato da ogiva<select data-k="ogiva_formato"><option value="tangente">Ogiva tangente</option><option value="conica">Cônica</option><option value="parabolica">Parabólica</option></select></label>
+ </div>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary>Motor</summary>
+  <div class="corpo">
+ <div class="g2">
+  <label class="f">Diâmetro (mm)<select data-k="motor.diametro"><option value="13">13 (mini A)</option><option value="18">18 (A, B, C)</option><option value="24">24 (D, E)</option><option value="29">29 (F, G)</option></select></label>
+  <label class="f">Comprimento (mm)<input type="number" step="1" data-k="motor.comprimento"></label>
+  <label class="f">Massa (g)<input type="number" step="1" data-k="motor.massa"></label>
+  <label class="f">Sobra para fora (mm)<input type="number" step="1" data-k="motor.sobra"></label>
+ </div>
+ <h3 class="sub">Batente do motor</h3>
+ <div class="g2">
+  <label class="f">Batente<select data-k="batente.ativo"><option value="1">Com batente</option><option value="0">Sem batente</option></select></label>
+  <label class="f">Altura (mm da base)<input type="number" step="1" min="0" data-k="batente.altura"></label>
+  <label class="f">Espessura (mm)<input type="number" step="0.5" min="0.6" data-k="batente.espessura"></label>
+  <label class="f">Furo central (mm)<input type="number" step="1" min="2" data-k="batente.furo"></label>
+ </div>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary>Módulos</summary>
+  <div class="corpo">
+ <div class="mods" id="mods"></div>
+ <div class="row" style="margin-top:8px"><button id="add">+ Adicionar módulo</button></div>
+ <p class="note" id="tot"></p>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary>Aletas</summary>
+  <div class="corpo">
+ <div class="g2">
+  <label class="f">Quantidade<select data-k="aletas.quantidade"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <label class="f">Espessura (mm)<input type="number" step="0.1" data-k="aletas.espessura"></label>
+  <label class="f">Raiz (mm)<input type="number" step="1" data-k="aletas.raiz"></label>
+  <label class="f">Ponta (mm)<input type="number" step="1" data-k="aletas.ponta"></label>
+  <label class="f"><span id="rotEnv">Envergadura (mm)</span><input type="number" step="1" data-k="aletas.envergadura"></label>
+  <label class="f">Recuo da ponta (mm)<input type="number" step="1" data-k="aletas.recuo"></label>
+ </div>
+ <div class="g2" style="margin-top:10px">
+  <label class="f">Ajuste<select data-k="aletas.auto"><option value="1">Automático</option><option value="0">Manual</option></select></label>
+  <label class="f">Margem alvo (cal)<input type="number" step="0.1" min="1" max="2.5" data-k="aletas.margem_alvo"></label>
+ </div>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary>Guia do canudo</summary>
+  <div class="corpo">
+ <p class="note" style="margin:0 0 6px">Módulos com guia (toque para ligar ou desligar):</p>
+ <div class="guiamods" id="guiaMods" role="group" aria-label="Módulos com guia"></div>
+ <div class="g2">
+  <label class="f">Diâmetro interno (mm)<input type="number" step="0.1" min="1" data-k="guia.diametro"></label>
+  <label class="f">Parede (mm)<input type="number" step="0.1" min="0.4" data-k="guia.parede"></label>
+  <label class="f">Comprimento (mm)<input type="number" step="5" min="5" data-k="guia.comprimento"></label>
+  <label class="f">Início (mm da base)<input type="number" step="5" min="0" data-k="guia.inicio"></label>
+ </div>
+ <p class="note">A guia fica sempre no mesmo ângulo (entre duas aletas), alinhada de um módulo para o outro, para o canudo passar reto. Início e comprimento valem para cada módulo, a partir da base dele. Se começar acima da base, ou em módulo com encaixe embaixo, ganha uma rampa de 45° por baixo para imprimir sem suporte. Na ogiva só cabe no trecho logo acima da base, onde ela ainda é quase reta.</p>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary>Encaixes</summary>
+  <div class="corpo">
+ <div class="g2">
+  <label class="f">Rosca: passo (mm)<input type="number" step="0.5" data-k="rosca.passo"></label>
+  <label class="f">Rosca: profundidade<input type="number" step="0.1" data-k="rosca.profundidade"></label>
+  <label class="f">Rosca: folga (mm)<input type="number" step="0.05" data-k="rosca.folga"></label>
+  <label class="f">Rosca: comprimento<input type="number" step="1" data-k="rosca.comprimento"></label>
+  <label class="f">Ajuste: folga (mm)<input type="number" step="0.05" data-k="ajuste.folga"></label>
+  <label class="f">Ajuste: comprimento<input type="number" step="1" data-k="ajuste.comprimento"></label>
+ </div>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary>Furos</summary>
+  <div class="corpo">
+ <div class="g2">
+  <div class="f" style="grid-column:1 / 3">Formato do furo
+   <div class="formas" id="formas" role="radiogroup" aria-label="Formato do furo"></div>
+     <label class="f oculto-vis">Formato do furo<select data-k="furo_forma"><option value="redondo">Redondo</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option><option value="elipse">Elipse</option><option value="triangulo">Triângulo</option><option value="hexagono">Hexágono</option></select></label>
+  </div>
+  <label class="f" id="lbTam"><span id="txTam">Diâmetro (mm)</span><input type="number" step="0.5" min="0.5" data-k="furo_diametro"></label>
+  <label class="f" id="lbAlt">Altura (mm)<input type="number" step="0.5" min="0.5" data-k="furo_altura"></label>
+  <label class="f" id="lbGiro">Giro (°)<input type="number" step="5" data-k="furo_giro"></label>
+  <label class="f">Profundidade<select data-k="furo_passa"><option value="peca">Só a superfície</option><option value="inteira">Peça inteira</option><option value="tudo">Tudo no caminho</option></select></label>
+  <div style="grid-column:1 / 3"><button id="bFuro2" style="width:100%">Furar com o mouse</button></div>
+ </div>
+ <details class="ajuda">
+  <summary title="Como fazer furos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg><span>Como furar</span></summary>
+  <ul>
+   <li>Ligue o modo furo e clique no foguete onde quer o furo. <b>Esc</b> sai do modo.</li>
+   <li>Na parede do tubo o furo atravessa a parede; na face de uma aleta atravessa a aleta; numa face plana (parede fechada, borda) vai na direção do eixo.</li>
+   <li>O furo se alinha sozinho quando aparece <b>concêntrico</b>, <b>ponto médio</b>, <b>meio da vista</b> ou um ângulo redondo. Segure <b>Shift</b> para não alinhar.</li>
+   <li>Duplo clique fica de frente para o ponto; <b>botão direito</b> abre as vistas.</li>
+  </ul>
+ </details>
+ <div class="furos" id="furos"></div>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary>Cargas dentro do foguete</summary>
+  <div class="corpo">
+ <div class="g2">
+  <label class="f">Eletrônica (g)<input type="number" step="1" data-k="cargas.eletronica"></label>
+  <label class="f">Paraquedas (g)<input type="number" step="1" data-k="cargas.paraquedas"></label>
+  <label class="f">Lastro na ogiva (g)<input type="number" step="1" data-k="cargas.lastro"></label>
+ </div>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary>Projeto</summary>
+  <div class="corpo">
+ <div class="row"><button id="salvar">Salvar projeto</button><button id="abrir">Abrir projeto</button><button id="reset">Padrão</button></div>
+ <input type="file" id="arq" accept=".json,application/json">
+  </div>
+ </details>
+</section>
+
+<section class="stage" aria-label="Visualização 3D">
+ <canvas id="c" aria-label="Modelo 3D do foguete"></canvas>
+ <div class="sep" title="Separar módulos"><button type="button" id="ex0" title="Fechar tudo (montado)" aria-label="Fechar tudo, foguete montado">0</button><input type="range" id="ex" min="0" max="120" value="0" aria-label="Separar módulos"></div>
+ <div id="telaVoo" role="dialog" aria-label="Simulação de voo" hidden>
+  <div class="vtop">
+   <label>Motor<select id="vMotor"></select></label>
+   <label>Ângulo (°)<input id="vAng" type="number" min="45" max="90" step="1"></label>
+   <label>Vento (km/h)<input id="vVento" type="number" min="-40" max="40" step="1"></label>
+   <label>Paraquedas Ø (cm)<input id="vPq" type="number" min="0" max="100" step="5"></label>
+   <label>Guia (m)<input id="vGuia" type="number" min="0.3" max="3" step="0.1"></label>
+   <button id="vFechar" class="x" type="button" title="Fechar" aria-label="Fechar simulação">×</button>
+  </div>
+  <canvas id="vCanvas" aria-label="Trajetória do voo"></canvas>
+  <div class="vplay">
+   <button id="vPlay" type="button" aria-label="Animar o voo">▶</button>
+   <input id="vTempo" type="range" min="0" max="10" step="0.01" value="0" aria-label="Tempo do voo">
+   <select id="vVel" aria-label="Velocidade da animação"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select>
+  </div>
+  <div class="vres" id="vRes"></div>
+  <p class="vav" id="vAv"></p>
+ </div>
+ <div id="aviso" role="alert"><p id="avisoTxt"></p><button id="avisoVoltar">↶ Voltar um passo</button></div>
+ <div id="menuVista" role="dialog" aria-label="Orientação da vista" hidden>
+  <div class="cubo-area" id="cuboArea">
+   <div class="cubo" id="cubo">
+    <div class="face" data-v="frente">Frente</div><div class="face" data-v="tras">Trás</div>
+    <div class="face" data-v="direita">Direita</div><div class="face" data-v="esquerda">Esquerda</div>
+    <div class="face" data-v="topo">Topo</div><div class="face" data-v="baixo">Baixo</div>
+   </div>
+  </div>
+ </div>
+ <div class="tag cg" id="tcg">CG</div><div class="tag cp" id="tcp">CP</div><div class="tag conc" id="tconc">concêntrico</div>
+</section>
+
+<section class="col right" aria-label="Resultados">
+ <div class="vis" role="group" aria-label="Visualização">
+  <button id="bHome" title="Vista inicial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Início</span></button>
+  <button id="bCut" aria-pressed="false" title="Ver em corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z" opacity=".35"/><path d="M12 2v20"/><path d="M12 4h8v16h-8" fill="currentColor" opacity=".25"/></svg><span>Corte</span></button>
+  <button id="bMark" aria-pressed="true" title="Mostrar CG e CP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg><span>CG / CP</span></button>
+  <button id="bPlanos" aria-pressed="true" title="Mostrar planos e réguas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l9-5 9 5-9 5z"/><path d="M12 10V3"/></svg><span>Planos</span></button>
+  <button id="bVistas" title="Vistas (ou botão direito no 3D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>Vistas</span></button>
+  <button id="bVoo" title="Simular o voo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 20C7 6 15 4 21 18"/><path d="M3 20h18"/></svg><span>Voo</span></button>
+ </div>
+ <h2>Resultado</h2>
+ <div class="big">
+  <div><b id="kL">—</b><span>comprimento</span></div>
+  <div><b id="kM">—</b><span>massa na decolagem</span></div>
+  <div><b id="kS">—</b><span>margem (calibres)</span></div>
+  <div><b id="kP">—</b><span>de plástico</span></div>
+ </div>
+ <p class="msg" id="msg"></p>
+ <p class="msg bad" id="avisos"></p>
+ <h2>Peças para imprimir</h2>
+ <table id="pecas"></table>
+ <div class="row" style="margin-top:12px"><button class="pri" id="zip" disabled>Baixar tudo (.zip)</button></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module">
+import Module from 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
+
+// Gerador de foguete modular (porte do geometria.py para o navegador, usando manifold-3d WASM).
+// Módulo 1 = motor + aletas; meio = tubo ou baia; último = ogiva. Juntas: 'rosca' ou 'ajuste'.
+
+const PLA = 1.24e-3;
+// Materiais de impressão 3D: densidade em g/cm³
+const MATERIAIS = {
+  PLA: 1.24, PETG: 1.27, ABS: 1.04, ASA: 1.07, TPU: 1.21, Nylon: 1.14, PC: 1.20, 'PLA-CF': 1.29, 'LW-PLA': 0.80,
+};
+const NOME_MATERIAL = {
+  PLA: 'PLA', PETG: 'PETG', ABS: 'ABS', ASA: 'ASA', TPU: 'TPU', Nylon: 'Nylon (PA)', PC: 'PC (policarbonato)',
+  'PLA-CF': 'PLA com fibra de carbono', 'LW-PLA': 'LW-PLA (espumado)', custom: 'Personalizado',
+};
+
+const PADRAO = {
+  diametro: 36, diametro_interno: 34, parede: 1,   // diametro (externo) = interno + 2 × espessura
+  motor: {diametro: 18, comprimento: 70, massa: 24, sobra: 3},
+  modulos: [
+    {tipo: 'motor', comprimento: 105, junta: 'rosca', guia: true},
+    {tipo: 'tubo', comprimento: 115, junta: 'ajuste'},
+    {tipo: 'ogiva', comprimento: 80},
+  ],
+  ogiva_formato: 'tangente',
+  aletas: {quantidade: 3, raiz: 70, ponta: 20, envergadura: 60, espessura: 1.6, recuo: 0, auto: 1, margem_alvo: 1.3},   // auto: envergadura ajustada para a margem alvo
+  ajuste: {folga: 0.2, comprimento: 25},
+  rosca: {passo: 3, profundidade: 1, folga: 0.3, comprimento: 12},
+  baia: {altura: 0.55},
+  cargas: {eletronica: 9, paraquedas: 6, lastro: 10},
+  guia_vareta: 4.2,
+  guia: {ativo: 1, diametro: 4.2, parede: 0.6, comprimento: 60, inicio: 0},
+  batente: {ativo: 1, altura: 67, espessura: 2, furo: 14},   // ressalto que segura o motor (altura = onde o topo do motor encosta)   // guia do canudo / vareta
+  material: 'PLA',
+  densidade: 1.24,             // g/cm³ (usada quando material = 'custom')
+  furo_diametro: 3,
+  furo_forma: 'redondo',
+  furo_altura: 4,              // altura do furo (retângulo e elipse)
+  furo_giro: 0,
+  furo_passa: 'peca',          // 'peca' (só uma parede/peça) ou 'tudo' (atravessa tudo)
+  furos: [],
+  voo: {motor: 'C6-5', angulo: 85, vento: 0, paraquedas: 30, guia: 1},   // tela de voo
+  furos_auto_removidos: [],
+  furos_auto: false,          // furos de palito automáticos: desligados por padrão
+};
+
+class ErroProjeto extends Error {}
+
+function mesclar(base, novo) {
+  const out = structuredClone(base);
+  for (const [k, v] of Object.entries(novo || {})) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' && !Array.isArray(out[k])) out[k] = mesclar(out[k], v);
+    else out[k] = structuredClone(v);
+  }
+  return out;
+}
+
+function criar(wasm) {
+  const {Manifold, Mesh, CrossSection} = wasm;
+  const SEG = 96;
+  // Tudo que o WASM cria precisa de delete(); registramos e liberamos a cada geração.
+  const reg = new Set();
+  const guarda = r => { if (r && typeof r.delete === 'function') reg.add(r); else if (Array.isArray(r)) r.forEach(guarda); return r; };
+  if (!Manifold.__fogueteGC) {
+    Manifold.__fogueteGC = true;
+    for (const f of ['cube', 'cylinder', 'sphere', 'extrude', 'revolve', 'union', 'difference', 'intersection', 'compose', 'hull']) {
+      const o = Manifold[f]; if (typeof o === 'function') Manifold[f] = function (...a) { return guarda(o.apply(this, a)); };
+    }
+    for (const f of ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'mirror', 'transform', 'decompose', 'warp', 'simplify', 'asOriginal', 'trimByPlane', 'split', 'splitByPlane']) {
+      const o = Manifold.prototype[f]; if (typeof o === 'function') Manifold.prototype[f] = function (...a) { return guarda(o.apply(this, a)); };
+    }
+    if (CrossSection) {
+      for (const f of ['square', 'circle', 'union', 'difference', 'intersection', 'compose', 'ofPolygons', 'hull']) {
+        const o = CrossSection[f]; if (typeof o === 'function') CrossSection[f] = function (...a) { return guarda(o.apply(this, a)); };
+      }
+      for (const f of ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'mirror', 'transform', 'offset', 'simplify', 'decompose', 'hull']) {
+        const o = CrossSection.prototype[f]; if (typeof o === 'function') CrossSection.prototype[f] = function (...a) { return guarda(o.apply(this, a)); };
+      }
+    }
+  }
+  function liberar() {
+    for (const o of reg) { try { o.delete(); } catch (e) {} }
+    reg.clear();
+  }
+  const CH_RI = 4.2, CH_RO = 5.2;
+
+  function rev(pts) {
+    let a = 0;
+    for (let i = 0; i < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; a += x0 * y1 - x1 * y0; }
+    if (a < 0) pts = pts.slice().reverse();
+    return Manifold.revolve([pts], SEG);
+  }
+  const cil = (r, z0, z1, x = 0, y = 0, seg = 48) => Manifold.cylinder(z1 - z0, r, r, seg).translate([x, y, z0]);
+  const tubo = (ro, ri, z0, z1) => Manifold.cylinder(z1 - z0, ro, ro, SEG)
+    .subtract(Manifold.cylinder(z1 - z0 + 2, ri, ri, SEG).translate([0, 0, -1])).translate([0, 0, z0]);
+  const caixa = (x0, x1, y0, y1, z0, z1) => Manifold.cube([x1 - x0, y1 - y0, z1 - z0]).translate([x0, y0, z0]);
+
+  class Geo {
+    constructor(P) {
+      this.P = P; this.R = P.diametro / 2; this.RI = this.R - P.parede;
+      const r = P.rosca;
+      this.tp = r.passo; this.td = r.profundidade; this.tc = r.folga; this.tl = r.comprimento;
+      this.rr = this.RI - 1.3 - this.td - this.tc;
+      this.rFuro = this.rr - 1.0;
+      this.shRo = this.RI - P.ajuste.folga; this.shRi = this.shRo - 1.0; this.shL = P.ajuste.comprimento;
+      if (this.rFuro < 6) throw new ErroProjeto('Diâmetro pequeno demais para a rosca (mínimo ~22 mm).');
+    }
+  }
+
+  function perfil(u, prof, passo) {
+    const f = prof / passo, resto = (1 - 2 * f) / 2;
+    if (u < resto) return 0;
+    if (u < resto + f) return (u - resto) / f;
+    if (u < 2 * resto + f) return 1;
+    return 1 - (u - 2 * resto - f) / f;
+  }
+
+  function roscaSolida(rr, prof, passo, comp, seg = SEG) {
+    if (2 * prof / passo > 0.9) throw new ErroProjeto('Rosca: a profundidade precisa ser no máximo 45% do passo.');
+    const nz = Math.max(2, Math.ceil(comp / (passo / 16)) + 1);
+    const nv = nz * seg + 2;
+    const V = new Float32Array(nv * 3);
+    for (let i = 0; i < nz; i++) {
+      const z = comp * i / (nz - 1);
+      for (let k = 0; k < seg; k++) {
+        const th = k / seg;
+        let u = (z / passo - th) % 1; if (u < 0) u += 1;
+        const r = rr + prof * perfil(u, prof, passo), a = 2 * Math.PI * th, o = (i * seg + k) * 3;
+        V[o] = r * Math.cos(a); V[o + 1] = r * Math.sin(a); V[o + 2] = z;
+      }
+    }
+    const cb = nz * seg, ct = cb + 1;
+    V.set([0, 0, 0, 0, 0, comp], cb * 3);
+    const T = [];
+    for (let i = 0; i < nz - 1; i++) for (let k = 0; k < seg; k++) {
+      const a = i * seg + k, b = i * seg + (k + 1) % seg, c = (i + 1) * seg + (k + 1) % seg, d = (i + 1) * seg + k;
+      T.push(a, b, c, a, c, d);
+    }
+    const top = (nz - 1) * seg;
+    for (let k = 0; k < seg; k++) { T.push(cb, (k + 1) % seg, k); T.push(ct, top + k, top + (k + 1) % seg); }
+    const m = guarda(new Manifold(new Mesh({numProp: 3, vertProperties: V, triVerts: new Uint32Array(T)})));
+    if (m.status() !== 'NoError') throw new ErroProjeto('Falha ao gerar a rosca: ' + m.status());
+    return m;
+  }
+
+  // ---------------- juntas
+  function acopladorInferior(g, junta, fechada = false) {
+    const [m, ri, zmin] = acopladorBase(g, junta);
+    // junta fechada: parede de 1,6 mm no fundo do encaixe (fica na mesa, imprime sem suporte)
+    return [fechada ? m.add(cil(ri + 0.1, zmin, zmin + 1.6, 0, 0, SEG)) : m, ri, zmin];
+  }
+  // Raio externo do encaixe e folga do assento cônico, por tipo de junta.
+  const raioEncaixe = (g, junta) => junta === 'rosca' ? g.rr : g.shRo;   // rosca: começa na raiz, sem vão por baixo
+  const folgaAssento = (g, junta) => junta === 'rosca' ? 0.15 : g.P.ajuste.folga;
+  // Rampa a 45° ligando o encaixe à parede: sobe de (ri, -h) até (R, 0). Sem degrau no ar.
+  function rampa(g, ri, rc) {
+    const h = g.R - rc, t = 0.6;                                // t: espessura extra no topo da rampa
+    const zi = Math.max(-h, t - (g.RI + 0.1 - ri));             // parede interna também a 45°
+    return rev([[ri, -h], [rc, -h], [g.R, 0], [g.R, t], [g.RI + 0.1, t], [ri, zi]]);
+  }
+  function acopladorBase(g, junta) {
+    const rc = raioEncaixe(g, junta);
+    if (junta === 'rosca') {
+      const L = g.tl - 0.5;
+      let m = roscaSolida(g.rr, g.td, g.tp, L).translate([0, 0, -L]);
+      const big = g.rr + g.td + 2;
+      const corte = rev([[0, -L], [g.rr - 0.2, -L], [big, -L + big - g.rr + 0.2], [big, 0.01], [0, 0.01]]);
+      m = m.intersect(corte).subtract(cil(g.rFuro, -L - 1, 1, 0, 0, SEG));
+      m = m.add(rampa(g, g.rFuro, rc));
+      return [m, g.rFuro, -L];
+    }
+    let m = tubo(g.shRo, g.shRi, -g.shL, 0);
+    m = m.add(rampa(g, g.shRi, rc));
+    return [m, g.shRi, -g.shL];
+  }
+  // Chanfro de 45° no topo do módulo de baixo, casando com a rampa do módulo de cima.
+  function assento(g, L, junta) {
+    const rc = raioEncaixe(g, junta), c = folgaAssento(g, junta);
+    const zb = L - (g.R + c - rc);
+    return rev([[0, L + 1], [g.R + c + 1, L + 1], [rc, zb], [0, zb]]);
+  }
+  function zonaSuperior(g, junta) {
+    if (junta === 'rosca') return g.tl + (g.RI + 0.1 - (g.rr + g.tc)) + 0.5;
+    return g.shL;
+  }
+  function buchaFemea(g, L) {
+    const zf = L - g.tl, ri = g.rr + g.tc, larg = g.RI + 0.1 - ri;
+    let m = rev([[ri, zf], [g.RI + 0.1, zf - larg], [g.RI + 0.1, L], [ri, L]]);
+    m = m.subtract(roscaSolida(ri, g.td, g.tp, g.tl + larg + 2).translate([0, 0, zf - larg - 1]));   // rosca começa dentro do chanfro: sem teto reto
+    m = m.subtract(rev([[0, L + 1], [ri + g.td + 0.6, L + 1], [ri + g.td + 0.6, L + 0.01], [ri - 0.01, L - g.td - 0.6], [0, L - g.td - 0.6]]));
+    return m;
+  }
+  const furosCordinha = (g, z) => Manifold.cylinder(g.P.diametro + 10, 1.6, 1.6, 24, true).rotate([90, 0, 0]).translate([0, 0, z]);
+
+  // ---------------- módulos
+  // ---------- padrões de furo (como no CAD)
+  // linear: n cópias ao longo do foguete, a cada "passo" mm (negativo = para baixo)
+  // circular: n cópias distribuídas igualmente em volta do eixo (360°)
+  function expandirPadroes(furos) {
+    const out = [];
+    for (const f of furos) {
+      const p = f.padrao, n = Math.max(1, Math.min(72, Math.round(+(p && p.n) || 1)));
+      if (!p || p.tipo === 'nenhum' || n < 2) { out.push(f); continue; }
+      for (let k = 0; k < n; k++) {
+        if (p.tipo === 'linear') {
+          out.push({...f, z: f.z + k * (+p.passo || 0)});
+        } else if (p.tipo === 'circular') {
+          const a = 360 * k / n;
+          if (f.tipo === 'axial' || f.tipo === 'face') {
+            const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+            const g = {...f, x: f.x * c - f.y * s, y: f.x * s + f.y * c};
+            if (f.tipo === 'axial') g.giro = (f.giro || 0) + a; else g.na = (f.na + a) % 360;
+            out.push(g);
+          } else out.push({...f, ang: (f.ang + a) % 360});
+        } else out.push(f);
+      }
+    }
+    return out;
+  }
+
+  // ---------- formas de furo
+  // Perfil 2D centrado: u = largura (em volta do tubo / eixo x), v = altura (ao longo do foguete / eixo y).
+  function perfilFuro(f) {
+    const w = +f.d, h = +(f.h || f.d);
+    switch (f.forma) {
+      case 'quadrado': return [[-w / 2, -w / 2], [w / 2, -w / 2], [w / 2, w / 2], [-w / 2, w / 2]];
+      case 'retangulo': return [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+      case 'elipse': { const p = []; for (let k = 0; k < 48; k++) { const t = 2 * Math.PI * k / 48; p.push([w / 2 * Math.cos(t), h / 2 * Math.sin(t)]); } return p; }
+      case 'triangulo': { const t = w * Math.sqrt(3) / 2; return [[-w / 2, -t / 3], [w / 2, -t / 3], [0, 2 * t / 3]]; }   // equilátero, ponta para cima
+      case 'hexagono': { const p = []; for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + k * Math.PI / 3; p.push([w / 2 * Math.cos(a), w / 2 * Math.sin(a)]); } return p; }   // d = entre pontas
+      default: return null;   // redondo
+    }
+  }
+  // Sólido do furo lateral, ao longo de +x (de 0 a C), ou centrado em x se "centro".
+  function solidoRadial(f, C, centro) {
+    const pf = perfilFuro(f);
+    let m;
+    if (!pf) m = Manifold.cylinder(C, f.d / 2, f.d / 2, 32).rotate([0, 90, 0]);
+    else m = Manifold.extrude([pf.map(([u, v]) => [-v, u])], C).rotate([0, 90, 0]).rotate([f.giro || 0, 0, 0]);
+    return centro ? m.translate([-C / 2, 0, 0]) : m;
+  }
+  // Sólido do furo axial, ao longo de +z (de 0 a H).
+  function solidoAxial(f, H) {
+    const pf = perfilFuro(f);
+    if (!pf) return Manifold.cylinder(H, f.d / 2, f.d / 2, 32);
+    return Manifold.extrude([pf], H).rotate([0, 0, f.giro || 0]);
+  }
+
+  // Guia do canudo (vareta de lançamento): sempre no mesmo ângulo, entre duas aletas, para alinhar entre módulos.
+  // encaixeEmbaixo: o módulo tem o encaixe por baixo (mais fino que o tubo), então a rampa tem que apoiar na parede.
+  // zTeto: até onde a guia pode subir. Devolve null se não couber.
+  function guiaSolida(g, encaixeEmbaixo, zTeto) {
+    const P = g.P, gu = P.guia || {}, n = Math.round(P.aletas.quantidade);
+    const rg = (+gu.diametro || 4.2) / 2, w = Math.max(0.4, +gu.parede || 0.6), ro = rg + w, ang = Math.PI / n;
+    const dist = g.R + ro - 0.2, cx = dist * Math.cos(ang), cy = dist * Math.sin(ang);
+    const hR = 2 * ro + 1.5;
+    let z0 = Math.max(0, +gu.inicio || 0);
+    if (encaixeEmbaixo) z0 = Math.max(z0, hR);
+    const z1 = Math.min(zTeto, z0 + Math.max(5, +gu.comprimento || 60));
+    if (z1 - z0 < 5) return null;
+    let gtub = cil(ro, z0, z1, cx, cy), zFuro = z0 - 1;
+    if (z0 > 0.5) {
+      // rampa de 45° por baixo, ligando a guia ao tubo (imprime sem suporte)
+      const hRampa = Math.min(z0, hR);
+      const topo = cil(ro, z0, z0 + 0.01, cx, cy);
+      const pe = cil(0.4, z0 - hRampa, z0 - hRampa + 0.01, (g.R - 0.4) * Math.cos(ang), (g.R - 0.4) * Math.sin(ang), 12);
+      gtub = gtub.add(Manifold.hull([topo, pe]));
+      zFuro = z0 - hRampa - 1;
+    }
+    return gtub.subtract(cil(rg, zFuro, z1 + 1, cx, cy));
+  }
+
+  function moduloMotor(g, L, acima) {
+    // Módulo do motor: só tubo oco + aletas + guia (sem suporte interno).
+    const P = g.P;
+    const livre = L - zonaSuperior(g, acima);
+    if (livre < 15) throw new ErroProjeto(`Módulo 1 curto demais para essa junta: precisa de pelo menos ${Math.ceil(15 + zonaSuperior(g, acima))} mm.`);
+    let m = tubo(g.R, g.RI, 0, L);
+    const a = P.aletas;
+    if (a.raiz > L) throw new ErroProjeto('A raiz da aleta é maior que o módulo 1.');
+    const fin = Manifold.extrude([[[g.RI + 0.3, 0], [g.R + a.envergadura, a.recuo], [g.R + a.envergadura, a.recuo + a.ponta], [g.RI + 0.3, a.raiz]]], a.espessura)
+      .translate([0, 0, -a.espessura / 2]).rotate([90, 0, 0]);
+    const n = Math.round(a.quantidade);
+    for (let k = 0; k < n; k++) m = m.add(fin.rotate([0, 0, 360 * k / n]));
+    // guia do canudo: agora é posta em qualquer módulo, em gerarPecas (guiaSolida)
+    // batente do motor: anel interno com 45° por baixo (imprime sem suporte); o motor encosta na rampa
+    const bt = P.batente || {};
+    if (+bt.ativo) {
+      const Rm = (+P.motor.diametro || 18) / 2, rf = Math.max(1, Math.min(Rm - 0.5, (+bt.furo || 14) / 2));
+      const alt = +bt.altura || 0, esp = Math.max(0.6, +bt.espessura || 2);
+      if (rf >= g.RI - 0.5) throw new ErroProjeto('O furo do batente é maior que o tubo.');
+      const zb = alt - (g.RI - Rm), topo = alt + (Rm - rf) + esp;
+      if (zb < 0) throw new ErroProjeto(`Batente baixo demais: com esse tubo a altura mínima é ${Math.ceil(g.RI - Rm)} mm.`);
+      if (topo > livre) throw new ErroProjeto(`Batente alto demais para o módulo do motor: a altura máxima é ${Math.floor(livre - (Rm - rf) - esp)} mm.`);
+      m = m.add(rev([[g.RI + 0.3, zb - 0.3], [rf, zb + (g.RI - rf)], [rf, topo], [g.RI + 0.3, topo]]));
+    }
+    if (acima === 'rosca') m = m.add(buchaFemea(g, L));
+    else g.autos.push({z: livre - 4});
+    return m.subtract(assento(g, L, acima));
+  }
+  function moduloTubo(g, L, abaixo, acima, fechada) {
+    const zona = acima ? zonaSuperior(g, acima) : 0;
+    if (L < zona + 15) throw new ErroProjeto(`Módulo tubo curto demais (mínimo ${Math.ceil(zona + 15)} mm).`);
+    let m = tubo(g.R, g.RI, 0, L).add(acopladorInferior(g, abaixo, fechada)[0]);
+    if (acima === 'rosca') m = m.add(buchaFemea(g, L));
+    else if (acima === 'ajuste') g.autos.push({z: L - zona - 6});
+    return acima ? m.subtract(assento(g, L, acima)) : m;
+  }
+  function moduloBaia(g, L, abaixo, acima) {
+    const hb = Math.max(30, g.P.baia.altura * L);
+    const zona = acima ? zonaSuperior(g, acima) : 0;
+    if (L - zona < hb + 20)
+      throw new ErroProjeto(`Baia: módulo curto demais para eletrônica + paraquedas (mínimo ${Math.ceil(hb + 20 + zona)} mm). Aumente o comprimento ou reduza a altura da baia.`);
+    const [ac, riAc, zmin] = acopladorInferior(g, abaixo);
+    let m = tubo(g.R, g.RI, 0, L).add(ac);
+    m = m.add(cil(riAc + 0.1, zmin, zmin + 1.6, 0, 0, SEG));
+    const cx = riAc - CH_RO + 0.2;
+    m = m.add(rev([[g.RI + 0.1, hb - 1.8], [g.RI + 0.1, hb], [g.RI - 1.6, hb]]));
+    m = m.add(cil(CH_RO, zmin, hb + 2, cx)).add(caixa(cx, g.RI + 0.3, -3, 3, 1.0, hb + 2));
+    m = m.subtract(cil(CH_RI, zmin - 1, hb + 3, cx));
+    const zv = Math.max(6, hb / 3);
+    for (const a of [90, 180, 270])
+      m = m.subtract(Manifold.cylinder(10, 0.8, 0.8, 24).rotate([0, 90, 0]).translate([g.R - 6, 0, zv]).rotate([0, 0, a]));
+    if (acima === 'rosca') m = m.add(buchaFemea(g, L));
+    else g.autos.push({z: hb + 10});
+    return [m, hb, cx];
+  }
+  function tampaBaia(g, cx) {
+    return cil(g.RI - 0.25, 0, 2.0, 0, 0, SEG).subtract(cil(CH_RO + 0.3, -1, 3, cx))
+      .subtract(caixa(cx, g.R + 5, -3.3, 3.3, -1, 3)).add(caixa(-6, 6, -1.2, 1.2, 2.0, 7.0));
+  }
+  function raioOgiva(f, R, Ln, z) {
+    const x = Ln - z;
+    if (f === 'conica') return R * x / Ln;
+    if (f === 'parabolica') { const k = x / Ln; return R * (2 * k - k * k); }
+    const rho = (R * R + Ln * Ln) / (2 * R);
+    return Math.sqrt(Math.max(rho * rho - (Ln - x) ** 2, 0)) + R - rho;
+  }
+  function moduloOgiva(g, Ln, abaixo, fechada) {
+    const f = g.P.ogiva_formato, N = 90, zs = [];
+    for (let i = 0; i < N; i++) zs.push(Ln * i / (N - 1));
+    const ext = zs.map(z => [raioOgiva(f, g.R, Ln, z), z]); ext[N - 1] = [0, Ln];
+    const inner = [];
+    for (const z of zs.slice().reverse()) {
+      const ri = raioOgiva(f, g.R, Ln, z) - (g.P.parede + 0.2);
+      if (ri > 1 && z >= 1) inner.push([ri, z]);
+    }
+    if (!inner.length) throw new ErroProjeto('Ogiva curta demais.');
+    const zc = inner[0][1] + 0.6;
+    const pts = [[g.RI - 0.3, 0], [g.R, 0], ...ext.slice(1), [0, zc], ...inner, [g.RI - 0.3, 1]];
+    const [ac, riAc, zmin] = acopladorInferior(g, abaixo, fechada);
+    g.autos.push({z: zmin + 6});
+    return rev(pts).add(ac);
+  }
+
+  // ---------------- montagem
+  function validar(P) {
+    if (+P.diametro_interno > 0) P.diametro = +P.diametro_interno + 2 * +P.parede;   // o usuário define interno + espessura
+    const M = P.modulos;
+    if (M.length < 2) throw new ErroProjeto('Precisa de pelo menos 2 módulos (motor e ogiva).');
+    if (M[0].tipo !== 'motor' || M[M.length - 1].tipo !== 'ogiva') throw new ErroProjeto('O primeiro módulo tem que ser o do motor e o último a ogiva.');
+    M.slice(1, -1).forEach(m => { m.tipo = 'tubo'; });   // módulos do meio são sempre tubos ocos
+    M.slice(0, -1).forEach((m, i) => {
+      if (!['rosca', 'ajuste'].includes(m.junta)) throw new ErroProjeto(`Junta acima do módulo ${i + 1}: escolha rosca ou ajuste.`);
+      if (!(m.comprimento > 0)) throw new ErroProjeto(`Módulo ${i + 1}: comprimento inválido.`);
+    });
+    if (P.parede < 0.6) throw new ErroProjeto('Parede mínima: 0,6 mm.');
+  }
+
+  function gerarPecas(P) {
+    validar(P);
+    const g = new Geo(P), M = P.modulos, n = M.length;
+    const cores = ['#d23c2f', '#2f7fd2', '#2fa36b', '#8a4fd2', '#d2782f', '#2fb5c4', '#c42f8a'];
+    const pecas = [], extras = {baias: []}, autos = [], avisosGuia = [];
+    const removidos = new Set(P.furos_auto_removidos || []);
+    const bases = []; let total = 0; for (const m of M) { bases.push(total); total += +m.comprimento; }
+    let z = 0;
+    M.forEach((mod, i) => {
+      const L = +mod.comprimento, ab = i > 0 ? M[i - 1].junta : null, ac = i < n - 1 ? mod.junta : null;
+      const fech = i > 0 && !!M[i - 1].fechada;
+      const num = String(P.modulos.length - i).padStart(2, '0');   // 01 = ogiva (topo)
+      const cor = mod.tipo === 'ogiva' ? '#e8a21b' : cores[i % cores.length];
+      let s, nome, tampa = null;
+      g.autos = [];
+      if (mod.tipo === 'motor') { s = moduloMotor(g, L, ac); nome = `${num}_modulo_motor`; }
+      else if (mod.tipo === 'tubo') { s = moduloTubo(g, L, ab, ac, fech); nome = `${num}_modulo_tubo`; }
+      else if (mod.tipo === 'baia') {
+        const [sb, hb, cx] = moduloBaia(g, L, ab, ac); s = sb; nome = `${num}_modulo_baia`;
+        tampa = {nome: `${num}b_tampa_baia`, solido: tampaBaia(g, cx), z: z + hb, grupo: i, cor: '#55606b', tampa: true};
+        extras.baias.push(z + hb / 2);
+      } else { s = moduloOgiva(g, L, ab, fech); nome = `${num}_ogiva`; }
+      if (mod.guia) {
+        let teto = i < n - 1 ? L - 1.5 : L;     // não invade o encaixe do módulo de cima
+        if (mod.tipo === 'ogiva') {             // só até onde a ogiva ainda tem quase o raio do tubo
+          let zt = 0; while (zt < L && raioOgiva(P.ogiva_formato, g.R, L, zt + 0.5) >= g.R - 0.4) zt += 0.5;
+          teto = zt;
+        }
+        const gs = guiaSolida(g, i > 0, teto);
+        if (gs) s = s.add(gs);
+        else avisosGuia.push(`A guia não cabe no módulo ${+num}: ${mod.tipo === 'ogiva' ? 'a ogiva afina logo acima da base' : 'o módulo é curto demais para esse início'}.`);
+      }
+      // furos automáticos (palito da cordinha): aparecem na lista e podem ser apagados
+      g.autos = [];   // sem furos automáticos: todo furo é feito pelo usuário
+      g.autos.forEach((a, k) => {
+        const id = `palito-${i}-${k}`;
+        const ativo = !removidos.has(id);
+        autos.push({id, modulo: i, z: Math.round(a.z * 10) / 10, d: 3.2, ativo});
+        if (ativo) s = s.subtract(furosCordinha(g, a.z));
+      });
+      for (const f of expandirPadroes(P.furos || [])) {
+        const tudo = f.passa === 'tudo';
+        if (f.modulo !== i && !tudo) continue;
+        if (tudo && bases[f.modulo] === undefined) continue;
+        const inteira = f.passa === 'inteira';            // atravessa a peça toda (só esta peça)
+        const zl = tudo ? bases[f.modulo] + f.z - bases[i] : f.z;
+        let fu;
+        if (f.tipo === 'face') {
+          // furo perpendicular a uma face lateral (aleta, guia): atravessa a face de lado a lado
+          const L = Math.max(10, 4 * (+P.aletas.espessura || 2));
+          fu = solidoRadial(f, L, true).rotate([0, 0, f.na]).translate([f.x, f.y, zl]);
+        } else if (f.tipo === 'axial') {
+          // face plana, na direção do eixo: superfície = só aquela parede; peça inteira = a peça toda; tudo = pé à ponta
+          const H = tudo ? total + 100 : inteira ? +M[i].comprimento + 100 : 6;
+          const z0 = tudo ? -bases[i] - 50 : inteira ? -50 : zl - 3;
+          fu = solidoAxial(f, H).translate([f.x, f.y, z0]);
+        } else {
+          // parede lateral: superfície = uma parede; peça inteira / tudo = de um lado ao outro
+          const atravessa = tudo || inteira;
+          const C = atravessa ? 2 * g.R + 10 : g.R + 4;
+          fu = solidoRadial(f, C, atravessa).translate([0, 0, zl]).rotate([0, 0, f.ang]);
+        }
+        s = s.subtract(fu);
+      }
+      if (s.status() !== 'NoError') throw new ErroProjeto(`Falha geométrica no módulo ${i + 1}: ${s.status()}`);
+      pecas.push({nome, solido: s, z, grupo: i, cor});
+      if (tampa) pecas.push(tampa);
+      if (mod.junta === 'ajuste' && extras.separacao === undefined && i < n - 1) extras.separacao = z + L;
+      z += L;
+    });
+    const avisos = [...avisosGuia];
+    const sep = M.findIndex((m, i) => i < n - 1 && m.junta === 'ajuste');
+    const ate = sep < 0 ? n - 1 : sep;
+    for (let i = 0; i < ate; i++) if (M[i].fechada)
+      avisos.push(`A junta ${i + 1}/${i + 2} está fechada e fica entre o motor e o paraquedas: a ejeção não passa e o paraquedas não sai.`);
+    if (sep < 0) avisos.push('Nenhuma junta é de ajuste destacável: o foguete não abre para soltar o paraquedas.');
+    return {pecas, comprimento: z, extras, avisos, autos};
+  }
+
+  // Gera, copia as malhas para o JavaScript e libera a memória do WASM.
+  function gerar(P) {
+    try {
+      const r = gerarPecas(P);
+      for (const p of r.pecas) {
+        p.mesh = p.solido.getMesh();
+        const b = p.solido.boundingBox();
+        p.tam = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]];
+        delete p.solido;
+      }
+      return r;
+    } finally {
+      liberar();
+    }
+  }
+
+  function massaCentro(m) {
+    const v = m.vertProperties, t = m.triVerts, np = m.numProp;
+    let V6 = 0, cz = 0;
+    for (let i = 0; i < t.length; i += 3) {
+      const a = t[i] * np, b = t[i + 1] * np, c = t[i + 2] * np;
+      const ax = v[a], ay = v[a + 1], az = v[a + 2], bx = v[b], by = v[b + 1], bz = v[b + 2], cx = v[c], cy = v[c + 1], czz = v[c + 2];
+      const d = ax * (by * czz - bz * cy) - ay * (bx * czz - bz * cx) + az * (bx * cy - by * cx);
+      V6 += d; cz += (az + bz + czz) * d;
+    }
+    const V = V6 / 6;
+    return {massa: V * densidadeAtual, cz: cz / (24 * V)};
+  }
+
+  let densidadeAtual = PLA;
+  function analisar(P, res) {
+    densidadeAtual = (P.material === 'custom' ? (+P.densidade || 1.24) : (MATERIAIS[P.material] || 1.24)) * 1e-3;
+    const {pecas, comprimento, extras} = res, d = P.diametro, R = d / 2;
+    let M = 0, MOM = 0;
+    for (const p of pecas) { const {massa, cz} = massaCentro(p.mesh); p.massa = massa; M += massa; MOM += massa * (cz + p.z); }
+    const mods = P.modulos, Ln = mods[mods.length - 1].comprimento, baseOgiva = comprimento - Ln;
+    const mo = P.motor, cg_ = P.cargas;
+    const zElet = extras.baias.length ? extras.baias[0] : mods[0].comprimento + 0.3 * (mods.length > 2 ? mods[1].comprimento : 0);
+    const zSep = extras.separacao ?? baseOgiva, zLast = baseOgiva + 0.6 * Ln;
+    const cargas = [['Motor', mo.massa, mo.comprimento / 2 - mo.sobra], ['Eletrônica', cg_.eletronica, zElet],
+      ['Paraquedas', cg_.paraquedas, zSep - 25], ['Lastro na ogiva', cg_.lastro, zLast]];
+    // peso colocado dentro de cada módulo (no meio dele)
+    { let base = 0; mods.forEach((m, i) => {
+        const c = +m.carga || 0, L = +m.comprimento;
+        if (c > 0) cargas.push([m.tipo === 'ogiva' ? 'Peso na ogiva' : `Peso no módulo ${i + 1}`, c, base + L / 2]);
+        base += L;
+    }); }
+    for (const [, mm, z] of cargas) { M += mm; MOM += mm * z; }
+    const cg = MOM / M;
+    const a = P.aletas, N = Math.round(a.quantidade), Cr = a.raiz, Ct = a.ponta, s = a.envergadura;
+    const Xr = Cr - (a.recuo + Ct), Xb = comprimento - Cr;
+    const Lf = Math.sqrt(s ** 2 + (Xr + Ct / 2 - Cr / 2) ** 2);
+    const CNf = (1 + R / (s + R)) * (4 * N * (s / d) ** 2) / (1 + Math.sqrt(1 + (2 * Lf / (Cr + Ct)) ** 2));
+    const Xf = Xb + Xr * (Cr + 2 * Ct) / (3 * (Cr + Ct)) + (Cr + Ct - Cr * Ct / (Cr + Ct)) / 6;
+    const kn = {tangente: 0.466, conica: 0.666, parabolica: 0.5}[P.ogiva_formato];
+    const cpPonta = (2 * kn * Ln + CNf * Xf) / (2 + CNf), cp = comprimento - cpPonta;
+    const margem = (cg - cp) / d, alvo = cp + d;
+    let lastroExtra = 0;
+    if (cg < alvo && zLast > alvo) lastroExtra = M * (alvo - cg) / (zLast - alvo);
+    return {massaEstrutura: pecas.reduce((s, p) => s + p.massa, 0), cargas, massaTotal: M, cg, cp, margem, lastroExtra, comprimento};
+  }
+
+  function stl(m) {
+    const v = m.vertProperties, t = m.triVerts, np = m.numProp;
+    let zmin = Infinity;
+    for (let i = 2; i < v.length; i += np) zmin = Math.min(zmin, v[i]);
+    const nt = t.length / 3, buf = new ArrayBuffer(84 + nt * 50), dv = new DataView(buf);
+    const head = 'foguete modular';
+    for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+    dv.setUint32(80, nt, true);
+    let o = 84;
+    for (let i = 0; i < t.length; i += 3) {
+      const p = [t[i], t[i + 1], t[i + 2]].map(k => [v[k * np], v[k * np + 1], v[k * np + 2] - zmin]);
+      const ux = p[1][0] - p[0][0], uy = p[1][1] - p[0][1], uz = p[1][2] - p[0][2];
+      const wx = p[2][0] - p[0][0], wy = p[2][1] - p[0][1], wz = p[2][2] - p[0][2];
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      for (const x of [nx / l, ny / l, nz / l]) { dv.setFloat32(o, x, true); o += 4; }
+      for (const q of p) for (const x of q) { dv.setFloat32(o, x, true); o += 4; }
+      o += 2;
+    }
+    return buf;
+  }
+
+  return {gerar, analisar, stl, liberar};
+}
+
+
+const PERFIL_INI = "bed_shape = 0x0,220x0,220x220,0x220\nmax_print_height = 250\nnozzle_diameter = 0.4\nfilament_diameter = 1.75\nfilament_type = PLA\nfilament_density = 1.24\ntemperature = 200\nfirst_layer_temperature = 210\nbed_temperature = 60\nfirst_layer_bed_temperature = 60\nlayer_height = 0.2\nfirst_layer_height = 0.2\nperimeters = 2\ntop_solid_layers = 4\nbottom_solid_layers = 3\nfill_density = 15%\nfill_pattern = gyroid\nextrusion_width = 0.45\nperimeter_extrusion_width = 0.45\nexternal_perimeter_extrusion_width = 0.45\ninfill_extrusion_width = 0.45\nfirst_layer_extrusion_width = 0.5\nthin_walls = 1\nbrim_width = 5\nbrim_type = outer_only\nskirts = 0\nsupport_material = 0\ngcode_flavor = marlin2\nuse_relative_e_distances = 1\nretract_length = 0.8\nretract_speed = 40\nperimeter_speed = 60\nexternal_perimeter_speed = 40\ninfill_speed = 80\nfirst_layer_speed = 25\ntravel_speed = 150\ncooling = 1\nfan_always_on = 1\nmin_fan_speed = 100\nmax_fan_speed = 100\ndisable_fan_first_layers = 1\nbridge_fan_speed = 100\nstart_gcode = M140 S[first_layer_bed_temperature]\\nM104 S150\\nG90\\nM83\\nG28\\nM420 S1 ; carrega malha do nivelamento (se houver)\\nM190 S[first_layer_bed_temperature]\\nM109 S[first_layer_temperature]\\nG92 E0\\nG1 Z2 F3000\\nG1 X5 Y20 Z0.3 F5000\\nG1 X5 Y200 E15 F1500\\nG1 X5.4 Y200 F5000\\nG1 X5.4 Y20 E15 F1500\\nG92 E0\\nG1 Z2 F3000\nend_gcode = G91\\nG1 E-2 F2700\\nG1 Z10 F3000\\nG90\\nG1 X0 Y215 F3000\\nM104 S0\\nM140 S0\\nM107\\nM84\nlayer_gcode = G92 E0\n";
+const MESA = 220;
+
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 0) => Number(n).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const ocultos = new Set();   // módulos escondidos só na visualização (não muda os STLs)
+function aplicarOcultos() {
+  for (const o of objs) o.mesh.visible = !ocultos.has(o.grupo);
+  for (const mk of (typeof marcasFuro !== 'undefined' ? marcasFuro : [])) mk.mesh.visible = !ocultos.has(mk.o.grupo);
+}
+const CORES = ['#d23c2f', '#2f7fd2', '#2fa36b', '#8a4fd2', '#d2782f', '#2fb5c4', '#c42f8a'];   // mesmas cores do 3D
+const ROT = {motor: 'Motor', tubo: 'Tubo', baia: 'Tubo', ogiva: 'Ogiva'};
+let P, G, res = null, an = null;
+
+// ---------- estado e formulário
+// Projetos antigos só tinham o diâmetro externo: calcula o interno a partir dele.
+function deProjeto(obj) {
+  const p = mesclar(PADRAO, obj);
+  if (obj && obj.guia === undefined && obj.guia_vareta !== undefined) p.guia.diametro = +obj.guia_vareta;
+  // projetos antigos: a guia era só do módulo do motor (ligada ou desligada)
+  if (!p.modulos.some(m => 'guia' in m)) p.modulos[0].guia = !(obj && obj.guia && +obj.guia.ativo === 0);
+  if (obj && obj.diametro_interno === undefined && obj.diametro !== undefined)
+    p.diametro_interno = Math.round((+obj.diametro - 2 * +(obj.parede ?? PADRAO.parede)) * 10) / 10;
+  return p;
+}
+function carregarEstado() {
+  try { const s = localStorage.getItem('foguete_modular'); if (s) { const p = deProjeto(JSON.parse(s)); p.modulos.forEach((m, i) => { if (m.tipo === 'baia') m.tipo = 'tubo'; }); return p; } } catch (e) {}
+  return structuredClone(PADRAO);
+}
+function guardar() { try { localStorage.setItem('foguete_modular', JSON.stringify(P)); } catch (e) {} }
+const get = (o, k) => k.split('.').reduce((a, b) => a[b], o);
+function set(o, k, v) { const p = k.split('.'); const last = p.pop(); p.reduce((a, b) => a[b], o)[last] = v; }
+
+function sincronizarDiametro() {
+  if (!(+P.diametro_interno > 0)) P.diametro_interno = Math.round((+P.diametro - 2 * +P.parede) * 10) / 10;
+  P.diametro = +P.diametro_interno + 2 * +P.parede;
+  const el = document.getElementById('dext'); if (el) el.textContent = `Diâmetro externo: ${fmt(P.diametro, Number.isInteger(P.diametro) ? 0 : 1)} mm`;
+}
+const ICONE_FORMA = {
+  redondo: '<circle cx="16" cy="16" r="10"/>',
+  quadrado: '<rect x="7" y="7" width="18" height="18"/>',
+  retangulo: '<rect x="4" y="10" width="24" height="12"/>',
+  elipse: '<ellipse cx="16" cy="16" rx="12" ry="7"/>',
+  triangulo: '<path d="M16 5 L27 25 L5 25 Z"/>',
+  hexagono: '<path d="M16 4 L26.4 10 L26.4 22 L16 28 L5.6 22 L5.6 10 Z"/>',
+};
+const svgForma = (f, cls = '') => `<svg class="${cls}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true">${ICONE_FORMA[f] || ICONE_FORMA.redondo}</svg>`;
+function montarFormas() {
+  const box = document.getElementById('formas'), sel = document.querySelector('[data-k=furo_forma]');
+  if (!box || !sel) return;
+  box.textContent = '';
+  for (const o of sel.options) {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.forma = o.value;
+    b.innerHTML = svgForma(o.value) + `<span>${o.text}</span>`;
+    b.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('input', {bubbles: true})); marcarForma(); });
+    box.append(b);
+  }
+  marcarForma();
+}
+function marcarForma() {
+  const v = (typeof P !== 'undefined' && P && P.furo_forma) || 'redondo';
+  for (const b of document.querySelectorAll('#formas button')) b.setAttribute('aria-checked', b.dataset.forma === v);
+}
+const ROT_TAM = {redondo: 'Diâmetro (mm)', quadrado: 'Lado (mm)', retangulo: 'Largura (mm)', elipse: 'Largura (mm)', triangulo: 'Lado (mm)', hexagono: 'Entre pontas (mm)'};
+const NOME_FORMA = {redondo: 'redondo', quadrado: 'quadrado', retangulo: 'retângulo', elipse: 'elipse', triangulo: 'triângulo', hexagono: 'hexágono'};
+const temAltura = f => f === 'retangulo' || f === 'elipse';
+function sincronizarFormaFuro() {
+  const f = P.furo_forma || 'redondo';
+  marcarForma();
+  const t = document.getElementById('txTam'); if (t) t.textContent = ROT_TAM[f] || 'Tamanho (mm)';
+  const a = document.getElementById('lbAlt'); if (a) a.style.display = temAltura(f) ? '' : 'none';
+  const g = document.getElementById('lbGiro'); if (g) g.style.display = f === 'redondo' ? 'none' : '';
+}
+function sincronizarMaterial() {
+  sincronizarFormaFuro();
+  const custom = P.material === 'custom';
+  if (!custom) P.densidade = MATERIAIS[P.material] || 1.24;
+  const inp = document.querySelector('[data-k=densidade]');
+  if (inp) {
+    inp.value = P.densidade; inp.disabled = !custom;
+    const stp = inp.closest('.stp'); if (stp) stp.querySelectorAll('button').forEach(b => b.disabled = !custom);
+  }
+  const n = document.getElementById('notaMassa');
+  const nomeM = P.material === 'custom' ? 'material personalizado' : (NOME_MATERIAL[P.material] || P.material);
+  if (n) n.textContent = `Massas com ${nomeM} maciço (${fmt(P.densidade, 2)} g/cm³) e CP pelo método de Barrowman: são estimativas. Confira no OpenRocket e respeite a massa máxima recomendada para o motor.`;
+}
+// aletas automáticas: a envergadura é calculada para a margem alvo; o campo fica travado
+function sincronizarAletasAuto() {
+  const auto = +P.aletas.auto === 1, el = document.querySelector('[data-k="aletas.envergadura"]');
+  if (!el) return;
+  const caixa = el.closest('.stp') || el;
+  for (const x of caixa.querySelectorAll ? [el, ...caixa.querySelectorAll('button')] : [el]) x.disabled = auto;
+  $('rotEnv').textContent = auto ? 'Envergadura (auto)' : 'Envergadura (mm)';
+  const alvo = document.querySelector('[data-k="aletas.margem_alvo"]'); if (alvo) { const c = alvo.closest('.stp') || alvo; c.style.opacity = auto ? '' : '.45'; }
+}
+let autoPassos = 0;
+function envergaduraIdeal(Gn, r, a) {
+  const alvo = Math.max(1, Math.min(2.5, +P.aletas.margem_alvo || 1.3));
+  if (Math.abs(a.margem - alvo) < 0.05) return null;
+  const m = s => Gn.analisar({...P, aletas: {...P.aletas, envergadura: s}}, r).margem;
+  let lo = 15, hi = Math.round(2.5 * P.diametro);
+  if (m(hi) < alvo) return hi;
+  if (m(lo) > alvo) return lo;
+  for (let k = 0; k < 30; k++) { const md = (lo + hi) / 2; if (m(md) < alvo) lo = md; else hi = md; }
+  return Math.round(hi);
+}
+function preencher() {
+  sincronizarDiametro();
+  for (const el of document.querySelectorAll('[data-k]')) { el.value = String(get(P, el.dataset.k)); if (el._mostrar) el._mostrar(); }
+  desenharModulos(); desenharFuros(); sincronizarMaterial(); sincronizarAletasAuto();
+}
+let autosUlt = [];   // furos automáticos da última geração que deu certo
+function desenharFuros() {
+  if (destaquePronto) limparDestaque();
+  const box = $('furos'); box.textContent = '';
+  const nomes = P.modulos.map((m, i) => `Módulo ${numMod(i)}`);
+  const nz = v => fmt(v, Number.isInteger(v) ? 0 : 1);
+  const ondeZ = z => z >= 0 ? nz(z) + ' mm da base' : 'no encaixe, ' + nz(-z) + ' mm abaixo da base';
+  const campo = (rot, valor, passo, min, ao, aria) => {
+    const l = document.createElement('label'); l.className = 'fc';
+    const t = document.createElement('span'); t.textContent = rot;
+    const i = document.createElement('input'); i.type = 'number'; i.step = passo; if (min !== null) i.min = min; i.value = valor;
+    i.setAttribute('aria-label', aria);
+    i.addEventListener('input', () => { const v = parseFloat(i.value); if (isFinite(v) && (min === null || v >= min)) ao(v); });
+    l.append(t, i); return l;
+  };
+  const linha = (txt, rotulo, apagar, furo) => {
+    const row = document.createElement('div'); row.className = 'furo';
+    const topo = document.createElement('div'); topo.className = 'ftopo';
+    const t = document.createElement('span'); t.textContent = txt;
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Apagar ' + rotulo);
+    x.addEventListener('click', apagar);
+    if (furo) { const ic = document.createElement('span'); ic.innerHTML = svgForma(furo.forma || 'redondo', 'ico-furo'); topo.append(ic.firstChild); }
+    topo.append(t, x); row.append(topo);
+    if (furo) {
+      const ctr = document.createElement('div'); ctr.className = 'fctr';
+      const fm = furo.forma || 'redondo';
+      ctr.append(campo(fm === 'redondo' ? 'Ø (mm)' : ROT_TAM[fm], furo.d, '0.5', 0.5, v => { furo.d = v; agendar(700); }, 'Tamanho do ' + rotulo));
+      if (temAltura(fm)) ctr.append(campo('Altura (mm)', furo.h || furo.d, '0.5', 0.5, v => { furo.h = v; agendar(700); }, 'Altura do ' + rotulo));
+      if (fm !== 'redondo') ctr.append(campo('Giro (°)', furo.giro || 0, '5', null, v => { furo.giro = v; agendar(700); }, 'Giro do ' + rotulo));
+      const lpr = document.createElement('label'); lpr.className = 'fc';
+      const tpr = document.createElement('span'); tpr.textContent = 'Profundidade';
+      const spr = document.createElement('select'); spr.setAttribute('aria-label', 'Profundidade do ' + rotulo);
+      spr.add(new Option('Só a superfície', 'peca')); spr.add(new Option('Peça inteira', 'inteira')); spr.add(new Option('Tudo no caminho', 'tudo'));
+      spr.value = furo.passa || 'peca';
+      spr.addEventListener('change', () => { if (spr.value === 'peca') delete furo.passa; else furo.passa = spr.value; desenharFuros(); agendar(0); });
+      lpr.append(tpr, spr); ctr.append(lpr);
+      row.append(ctr);
+      // padrão linear / circular
+      const pad = furo.padrao || (furo.padrao = {tipo: 'nenhum', n: 4, passo: 10});
+      const pr = document.createElement('div'); pr.className = 'fctr fpad';
+      const lsel = document.createElement('label'); lsel.className = 'fc';
+      const tsel = document.createElement('span'); tsel.textContent = 'Padrão';
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Padrão do ' + rotulo);
+      sel.add(new Option('Nenhum', 'nenhum')); sel.add(new Option('Linear', 'linear')); sel.add(new Option('Circular', 'circular'));
+      if (furo.tipo === 'axial') sel.options[1].text = 'Linear (ao longo do eixo)';
+      sel.value = pad.tipo || 'nenhum';
+      lsel.append(tsel, sel); pr.append(lsel);
+      if (pad.tipo === 'linear' || pad.tipo === 'circular') {
+        pr.append(campo('Quantidade', pad.n || 4, '1', 2, v => { pad.n = Math.round(v); agendar(700); }, 'Quantidade do padrão do ' + rotulo));
+        if (pad.tipo === 'linear') pr.append(campo('Espaçamento (mm)', pad.passo ?? 10, '1', null, v => { pad.passo = v; agendar(700); }, 'Espaçamento do padrão do ' + rotulo));
+      }
+      sel.addEventListener('change', () => { pad.tipo = sel.value; desenharFuros(); agendar(0); });
+      row.append(pr);
+    }
+    if (furo) {
+      row.addEventListener('mouseenter', () => destacarFuro(furo));
+      row.addEventListener('mouseleave', limparDestaque);
+      row.addEventListener('focusin', () => destacarFuro(furo));
+      row.addEventListener('focusout', limparDestaque);
+    }
+    box.append(row);
+  };
+  const ativos = [];
+  [].forEach(a => linha(`${nomes[a.modulo] || 'Módulo ' + numMod(a.modulo)} · ${ondeZ(a.z)} · passante Ø 3,2 (palito da cordinha) · automático`,
+    'furo automático', () => { P.furos_auto_removidos = [...(P.furos_auto_removidos || []), a.id]; agendar(0); }));
+  (P.furos || []).forEach((f, k) => {
+    // descrição curta: forma, profundidade e padrão já aparecem no ícone e nos campos
+    const mod = `Mód. ${numMod(f.modulo)}`;
+    const zt = `${fmt(f.z, Number.isInteger(f.z) ? 0 : 1)} mm`;
+    const conc = f.conc >= 0 && P.furos[f.conc] ? ` · conc. ${f.conc + 1}` : '';
+    const desc = f.tipo === 'face' ? `${k + 1}. ${mod} · aleta · ${zt}`
+      : f.tipo === 'axial' ? `${k + 1}. ${mod} · axial · ${f.x === 0 && f.y === 0 ? 'centro' : fmt(f.x, 1) + ', ' + fmt(f.y, 1)}${conc}`
+      : `${k + 1}. ${mod} · ${zt} · ${fmt(f.ang)}°${conc}`;
+    linha(desc, 'furo ' + (k + 1), () => {
+      P.furos.splice(k, 1);
+      for (const g of P.furos) { if (g.conc === k) delete g.conc; else if (g.conc > k) g.conc--; }
+      desenharFuros(); agendar(0);
+    }, f);
+  });
+  aplicarSteppers(box);
+  if (!ativos.length && !(P.furos || []).length) {
+    const v = document.createElement('p'); v.className = 'note'; v.textContent = 'Nenhum furo.'; box.append(v);
+  }
+}
+for (const el of document.querySelectorAll('[data-k]')) {
+  el.addEventListener('input', () => {
+    const v = el.tagName === 'SELECT' && ['ogiva_formato', 'furo_forma', 'furo_passa', 'material'].includes(el.dataset.k) ? el.value : parseFloat(el.value);
+    if (typeof v === 'number' && !isFinite(v)) return;
+    set(P, el.dataset.k, v); agendar(el.tagName === 'SELECT' ? 0 : 800);
+  });
+}
+
+// número mostrado: 1 = ogiva (topo) ... último = motor (base), igual à lista
+function numMod(i) { return P.modulos.length - i; }
+function desenharModulos() {
+  const box = $('mods'); box.textContent = '';
+  const n = P.modulos.length;
+  P.modulos.forEach((m, i) => {
+    const card = document.createElement('div'); card.className = 'cardmod';
+    card.style.setProperty('--c', m.tipo === 'ogiva' ? '#e8a21b' : CORES[i % CORES.length]);
+    card.dataset.i = i;
+    const row = document.createElement('div'); row.className = 'mod';
+    const num = document.createElement('span'); num.className = 'n'; num.textContent = numMod(i);
+    let tipo;
+    if (i > 0 && i < n - 1) m.tipo = 'tubo';
+    tipo = document.createElement('span'); tipo.className = 'fixo'; tipo.textContent = ROT[m.tipo];
+    const comp = document.createElement('input'); comp.type = 'number'; comp.step = '5'; comp.value = m.comprimento;
+    comp.setAttribute('aria-label', `Comprimento do módulo ${numMod(i)} em mm`);
+    comp.addEventListener('input', () => { const v = parseFloat(comp.value); if (v > 0) { m.comprimento = v; total(); agendar(800); } });
+    const del = document.createElement('button'); del.className = 'x'; del.textContent = '×'; del.title = 'Remover módulo';
+    del.setAttribute('aria-label', `Remover módulo ${numMod(i)}`);
+    if (i === 0 || i === n - 1) del.style.visibility = 'hidden';
+    del.addEventListener('click', () => {
+      P.modulos.splice(i, 1);
+      P.furos = (P.furos || []).filter(f => f.modulo !== i).map(f => f.modulo > i ? {...f, modulo: f.modulo - 1} : f);
+      P.furos_auto_removidos = []; ocultos.clear();
+      desenharModulos(); desenharFuros(); agendar(0);
+    });
+    const olho = document.createElement('button'); olho.className = 'olho'; olho.type = 'button';
+    const oc = ocultos.has(i);
+    olho.setAttribute('aria-pressed', oc); olho.setAttribute('aria-label', (oc ? 'Mostrar' : 'Ocultar') + ` módulo ${numMod(i)}`);
+    olho.title = oc ? 'Mostrar no 3D' : 'Ocultar no 3D';
+    olho.innerHTML = oc
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    olho.addEventListener('click', ev => { ev.stopPropagation(); if (ocultos.has(i)) ocultos.delete(i); else ocultos.add(i); desenharModulos(); aplicarOcultos(); atualizarGuias(); });
+    if (oc) card.classList.add('oculto');
+    row.append(num, tipo, comp, olho, del); card.append(row);
+    if (i > 0 && i < n - 1) {           // só os tubos do meio trocam de lugar (motor embaixo e ogiva em cima são fixos)
+      card.classList.add('movel');
+      num.tabIndex = 0;
+      num.setAttribute('aria-label', `Tubo ${numMod(i)}: arraste ou use as setas para trocar de lugar`);
+      for (const h of [num, tipo]) {
+        h.title = 'Arraste para cima de outro tubo para trocar os dois de lugar';
+        h.addEventListener('pointerdown', ev => iniciarArraste(ev, card, i));
+      }
+      num.addEventListener('keydown', ev => {   // seta para cima = sobe (fica mais perto da ogiva)
+        const d = ev.key === 'ArrowUp' ? 1 : ev.key === 'ArrowDown' ? -1 : 0, j = i + d;
+        if (!d || j < 1 || j > n - 2) return;
+        ev.preventDefault(); trocarModulos(i, j);
+        const novo = $('mods').querySelector(`.cardmod[data-i="${j}"] .n`); if (novo) novo.focus();
+      });
+    }
+    const lp = document.createElement('label'); lp.className = 'peso';
+    const tp = document.createElement('span'); tp.textContent = 'Peso (g)';
+    const ip = document.createElement('input'); ip.type = 'number'; ip.step = '1'; ip.min = '0'; ip.value = +m.carga || 0;
+    ip.setAttribute('aria-label', `Peso dentro do módulo ${numMod(i)} em gramas`);
+    ip.addEventListener('input', () => { const v = parseFloat(ip.value); if (isFinite(v) && v >= 0) { m.carga = v; agendar(600); } });
+    lp.append(tp, ip); card.append(lp);
+    box.prepend(card);            // lista de cima (ogiva) para baixo (motor), igual à imagem
+    if (i < n - 1) {
+      const j = document.createElement('div'); j.className = 'junta';
+      const s = document.createElement('select'); s.setAttribute('aria-label', `Junta entre os módulos ${numMod(i + 1)} e ${numMod(i)}`);
+      s.add(new Option('Rosca', 'rosca')); s.add(new Option('Ajuste', 'ajuste'));
+      s.value = m.junta || 'rosca'; s.addEventListener('change', () => { m.junta = s.value; agendar(); });
+      const f = document.createElement('select'); f.setAttribute('aria-label', `Junta ${numMod(i + 1)}/${numMod(i)} aberta ou fechada`);
+      f.add(new Option('Aberta', 'aberta')); f.add(new Option('Fechada', 'fechada'));
+      f.value = m.fechada ? 'fechada' : 'aberta'; f.addEventListener('change', () => { m.fechada = f.value === 'fechada'; agendar(); });
+      const t = document.createElement('span'); t.textContent = 'junta';
+      j.append(t, s, f); box.prepend(j);
+    }
+  });
+  $('add').disabled = n >= 8;
+  total(); aplicarSteppers($('mods')); desenharGuiaMods();
+}
+// botões da seção Guia: um por módulo, de cima (ogiva) para baixo (motor)
+function desenharGuiaMods() {
+  const box = $('guiaMods'); if (!box) return;
+  box.textContent = '';
+  for (let i = P.modulos.length - 1; i >= 0; i--) {
+    const m = P.modulos[i], b = document.createElement('button'); b.type = 'button';
+    b.style.setProperty('--c', m.tipo === 'ogiva' ? '#e8a21b' : CORES[i % CORES.length]);
+    b.textContent = `${numMod(i)} · ${ROT[m.tipo]}`;
+    b.setAttribute('aria-pressed', !!m.guia);
+    b.title = m.guia ? 'Tirar a guia deste módulo' : 'Pôr guia neste módulo';
+    b.addEventListener('click', () => { m.guia = !m.guia; desenharGuiaMods(); agendar(0); });
+    box.append(b);
+  }
+}
+// ---------- trocar dois tubos de lugar: comprimento, peso, furos e visibilidade vão junto com o módulo;
+// as juntas ficam onde estão (a junta é da posição, não da peça)
+function trocarModulos(a, b) {
+  const M = P.modulos, n = M.length;
+  if (a === b || a < 1 || b < 1 || a > n - 2 || b > n - 2) return;
+  const ja = {junta: M[a].junta, fechada: M[a].fechada}, jb = {junta: M[b].junta, fechada: M[b].fechada};
+  [M[a], M[b]] = [M[b], M[a]];
+  Object.assign(M[a], ja); Object.assign(M[b], jb);
+  for (const m of [M[a], M[b]]) if (m.fechada === undefined) delete m.fechada;
+  P.furos = (P.furos || []).map(f => f.modulo === a ? {...f, modulo: b} : f.modulo === b ? {...f, modulo: a} : f);
+  const oa = ocultos.has(a), ob = ocultos.has(b);
+  ocultos.delete(a); ocultos.delete(b); if (oa) ocultos.add(b); if (ob) ocultos.add(a);
+  P.furos_auto_removidos = [];
+  desenharModulos(); desenharFuros(); agendar(0);
+  status(`Tubos ${numMod(a)} e ${numMod(b)} trocados de lugar`);
+}
+let arraste = null;
+function iniciarArraste(ev, card, i) {
+  if (ev.button !== 0) return;
+  ev.preventDefault();
+  arraste = {card, i, x0: ev.clientX, y0: ev.clientY, ativo: false, alvo: null, id: ev.pointerId};
+  try { card.setPointerCapture(ev.pointerId); } catch (e) {}
+}
+function limparAlvos() { for (const c of $('mods').querySelectorAll('.alvo, .proibido')) c.classList.remove('alvo', 'proibido'); }
+document.addEventListener('pointermove', ev => {
+  if (!arraste || ev.pointerId !== arraste.id) return;
+  const dy = ev.clientY - arraste.y0;
+  if (!arraste.ativo) {
+    if (Math.hypot(ev.clientX - arraste.x0, dy) < 5) return;
+    arraste.ativo = true; arraste.card.classList.add('arrastando'); document.body.classList.add('arrastando-mod');
+  }
+  arraste.card.style.transform = `translateY(${dy}px)`;
+  limparAlvos(); arraste.alvo = null;
+  const el = document.elementFromPoint(ev.clientX, ev.clientY), c = el && el.closest('#mods .cardmod');
+  if (c && c !== arraste.card) {
+    const j = +c.dataset.i;
+    if (j > 0 && j < P.modulos.length - 1) { c.classList.add('alvo'); arraste.alvo = j; } else c.classList.add('proibido');
+  }
+  const col = $('mods').closest('.col'), r = col.getBoundingClientRect();   // rola o painel perto das bordas
+  if (ev.clientY < r.top + 30) col.scrollTop -= 8; else if (ev.clientY > r.bottom - 30) col.scrollTop += 8;
+});
+function soltarArraste(ev) {
+  if (!arraste || ev.pointerId !== arraste.id) return;
+  const {card, i, alvo, ativo} = arraste; arraste = null;
+  card.classList.remove('arrastando'); card.style.transform = ''; document.body.classList.remove('arrastando-mod'); limparAlvos();
+  if (ev.type === 'pointerup' && ativo && alvo != null && alvo !== i) trocarModulos(i, alvo);
+}
+document.addEventListener('pointerup', soltarArraste);
+document.addEventListener('pointercancel', soltarArraste);
+function total() { $('tot').textContent = `Comprimento total: ${fmt(P.modulos.reduce((s, m) => s + (+m.comprimento || 0), 0))} mm`; }
+$('add').addEventListener('click', () => {
+  const ultimo = P.modulos.length - 1;
+  P.modulos.splice(ultimo, 0, {tipo: 'tubo', comprimento: 80, junta: 'rosca'});
+  P.furos = (P.furos || []).map(f => f.modulo >= ultimo ? {...f, modulo: f.modulo + 1} : f);
+  P.furos_auto_removidos = []; ocultos.clear();
+  desenharModulos(); desenharFuros(); agendar(0);
+});
+
+// ---------- botões − e + no lugar das setinhas
+function stepper(el) {
+  if (el.closest('.stp')) return;
+  const box = document.createElement('span'); box.className = 'stp';
+  const menos = document.createElement('button'), mais = document.createElement('button');
+  menos.type = mais.type = 'button'; menos.textContent = '−'; mais.textContent = '+';
+  const nome = (el.getAttribute('aria-label') || el.closest('label')?.firstChild?.textContent || 'valor').trim();
+  menos.setAttribute('aria-label', 'Diminuir ' + nome); mais.setAttribute('aria-label', 'Aumentar ' + nome);
+  el.parentNode.insertBefore(box, el);
+  if (el.tagName === 'SELECT') {                 // lista numérica: anda pelas opções
+    const out = document.createElement('output');
+    const mostrar = () => { out.textContent = el.options[el.selectedIndex]?.text || ''; };
+    const andar = d => { const i = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + d)); if (i !== el.selectedIndex) { el.selectedIndex = i; mostrar(); el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); } };
+    menos.addEventListener('click', () => andar(-1)); mais.addEventListener('click', () => andar(1));
+    box.append(menos, out, mais, el); mostrar(); el._mostrar = mostrar;
+  } else {                                        // número: usa o passo do campo
+    const andar = d => {
+      const passo = parseFloat(el.step) || 1, v = parseFloat(el.value) || 0, casas = (String(passo).split('.')[1] || '').length;
+      let n = +(v + d * passo).toFixed(casas);
+      if (el.min !== '' && n < +el.min) n = +el.min;
+      el.value = n; el.dispatchEvent(new Event('input', {bubbles: true}));
+    };
+    menos.addEventListener('click', () => andar(-1)); mais.addEventListener('click', () => andar(1));
+    box.append(menos, el, mais);
+  }
+}
+function aplicarSteppers(raiz = document) {
+  for (const el of raiz.querySelectorAll('.left input[type=number], .left select[data-k="aletas.quantidade"], .left select[data-k="motor.diametro"]')) stepper(el);
+}
+
+// ---------- painel em sanfona: abre uma seção por vez
+// rola o painel para a seção aberta ficar no meio; se for maior que a tela, o título fica no alto
+function centralizarSecao(d) {
+  const col = d.closest('.col'); if (!col) return;
+  const rc = col.getBoundingClientRect(), rd = d.getBoundingClientRect();
+  const topo = col.scrollTop + rd.top - rc.top;
+  const alvo = rd.height < col.clientHeight - 16 ? topo - (col.clientHeight - rd.height) / 2 : topo - 8;
+  col.scrollTo({top: Math.max(0, alvo), behavior: 'smooth'});
+}
+for (const d of document.querySelectorAll('details.sec')) {
+  d.addEventListener('toggle', () => {
+    if (d.open) for (const o of document.querySelectorAll('details.sec')) if (o !== d) o.open = false;
+    if (d.open && !d.dataset.semRolar) requestAnimationFrame(() => centralizarSecao(d));
+    delete d.dataset.semRolar;
+    setTimeout(() => {
+      const aberta = document.querySelector('details.sec[open] summary');
+      try { localStorage.setItem('foguete_secao', aberta ? aberta.textContent : ''); } catch (e) {}
+    }, 0);
+  });
+}
+try {
+  let s = null; try { s = localStorage.getItem('foguete_secao'); } catch (e) {}
+  if (s) for (const d of document.querySelectorAll('details.sec')) if (d.querySelector('summary').textContent === s) { d.dataset.semRolar = 1; d.open = true; }
+} catch (e) {}
+
+// ---------- 3D
+const canvas = $('c'), stage = canvas.parentElement;
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 1, 8000); cam.up.set(0, 0, 1);
+const ctl = new THREE.OrbitControls(cam, canvas); ctl.enableDamping = true;
+// esquerdo gira; direito arrasta; zoom na roda (o do meio também gira)
+ctl.mouseButtons = {LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN};
+canvas.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // sem a rolagem automática do Windows
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(200, -300, 400); scene.add(sun);
+const back = new THREE.DirectionalLight(0xffffff, 0.3); back.position.set(-200, 300, 100); scene.add(back);
+const grid = new THREE.GridHelper(400, 20, 0x999999, 0xcccccc); grid.rotation.x = Math.PI / 2; scene.add(grid);
+const cut = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let objs = [], cutOn = false, markOn = true, primeira = true, voo = null, ultimoPonto = null;
+const ringMat = c => new THREE.MeshBasicMaterial({color: c});
+const rings = {cg: new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 64), ringMat(0x1f6fd6)), cp: new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 64), ringMat(0x8e24aa))};   // CP roxo (não confunde com o módulo vermelho)
+scene.add(rings.cg, rings.cp);
+
+function size() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+new ResizeObserver(size).observe(stage);
+function home() {
+  cam.up.set(0, 0, 1); voo = null;
+  const e = +$('ex').value, ng = P.modulos.length - 1;
+  const H = (res ? res.comprimento : 300) + deslocamento(ng);
+  const dist = (H / 2) / Math.tan(cam.fov * Math.PI / 360) * 1.25 / Math.min(1, cam.aspect * 1.6);
+  ctl.target.set(0, 0, H / 2);
+  cam.position.copy(ctl.target).addScaledVector(new THREE.Vector3(0.55, -0.8, 0.25).normalize(), dist); ctl.update();
+}
+// Separação: cada módulo sobe o vão escolhido + o comprimento do próprio encaixe (que fica dentro do de baixo),
+// assim o espaço VISÍVEL entre as peças é igual para todas. O encaixe sai aos poucos nos primeiros 15 mm.
+function deslocamento(g) {
+  const e = +$('ex').value; if (!e || !P) return 0;
+  const k = Math.min(1, e / 15);
+  let total = 0;
+  for (let i = 1; i <= g && i < P.modulos.length; i++) {
+    const s = segmentos(i)[0];
+    const enc = s && s.nome === 'do encaixe' ? -s.z0 : 0;
+    total += e + enc * k;
+  }
+  return total;
+}
+let marcasFuro = [];
+const MOSTRAR_MARCAS = false;
+const matFuro = new THREE.MeshBasicMaterial({color: 0x111111});
+function layout() {
+  const e = +$('ex').value;
+  for (const o of objs) { o.mesh.position.z = o.z + deslocamento(o.grupo); o.mesh.position.x = o.tampa ? -e * 1.2 : 0; }
+  for (const mk of marcasFuro) mk.mesh.position.z = mk.o.mesh.position.z + mk.z;
+}
+function setCut(on) {
+  cutOn = on; $('bCut').setAttribute('aria-pressed', on);
+  for (const o of objs) for (const m of [o.mesh, ...o.mesh.children]) { m.material.clippingPlanes = on ? [cut] : []; m.material.needsUpdate = true; }
+}
+function mostrar() {
+  for (const o of objs) { scene.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh.material.dispose(); for (const c of o.mesh.children) c.material.dispose(); }
+  objs = [];
+  for (const p of res.pecas) {
+    const m = p.mesh, np = m.numProp, v = m.vertProperties, nv = v.length / np;
+    const pos = new Float32Array(nv * 3);
+    for (let i = 0; i < nv; i++) { pos[i * 3] = v[i * np]; pos[i * 3 + 1] = v[i * np + 1]; pos[i * 3 + 2] = v[i * np + 2]; }
+    let geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(m.triVerts, 1));
+    geo = geo.toNonIndexed(); geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({color: p.cor, roughness: 0.55, metalness: 0.05, side: THREE.FrontSide, clippingPlanes: cutOn ? [cut] : []});
+    const mesh = new THREE.Mesh(geo, mat); scene.add(mesh);
+    // por dentro do material (visível só no corte): cor escura, para a parede parecer maciça
+    const cor = new THREE.Color(p.cor).multiplyScalar(0.35);
+    const dentro = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color: cor, side: THREE.BackSide, clippingPlanes: cutOn ? [cut] : []}));
+    mesh.add(dentro);
+    objs.push({mesh, z: p.z, grupo: p.grupo, tampa: !!p.tampa});
+  }
+  const r = P.diametro / 2 + 3;
+  for (const k of ['cg', 'cp']) rings[k].scale.set(r, r, r);
+  // anel escuro marcando cada furo
+  for (const mk of marcasFuro) { scene.remove(mk.mesh); mk.mesh.geometry.dispose(); }
+  marcasFuro = [];
+  for (const f of (MOSTRAR_MARCAS ? (P.furos || []) : [])) {   // contorno preto dos furos: desligado
+    const o = objs.find(o => o.grupo === f.modulo && !o.tampa); if (!o) continue;
+    const q = f.forma === 'quadrado';
+    const mesh = new THREE.Mesh(q ? new THREE.TorusGeometry(f.d / 2 * Math.SQRT2 + 0.8, 0.45, 6, 4) : new THREE.TorusGeometry(f.d / 2 + 0.6, 0.45, 8, 32), matFuro);
+    if (f.tipo === 'axial') {
+      mesh.position.set(f.x, f.y, 0);
+      if (q) mesh.rotation.set(0, 0, Math.PI / 4 + (f.giro || 0) * Math.PI / 180);
+    } else {
+      const a = f.ang * Math.PI / 180, rr = P.diametro / 2 + 0.2;
+      mesh.position.set(rr * Math.cos(a), rr * Math.sin(a), 0);
+      mesh.lookAt(2 * rr * Math.cos(a), 2 * rr * Math.sin(a), 0);
+      if (q) mesh.rotateZ(Math.PI / 4 + (f.giro || 0) * Math.PI / 180);
+    }
+    scene.add(mesh); marcasFuro.push({mesh, z: f.z, o});
+    if ((f.passa === 'tudo' || f.passa === 'inteira') && f.tipo !== 'axial') {
+      const m2 = mesh.clone(); const a2 = (f.ang + 180) * Math.PI / 180, rr2 = P.diametro / 2 + 0.2;
+      m2.position.set(rr2 * Math.cos(a2), rr2 * Math.sin(a2), 0); m2.rotation.set(0, 0, 0);
+      m2.lookAt(2 * rr2 * Math.cos(a2), 2 * rr2 * Math.sin(a2), 0);
+      if (q) m2.rotateZ(Math.PI / 4 - (f.giro || 0) * Math.PI / 180);
+      scene.add(m2); marcasFuro.push({mesh: m2, z: f.z, o});
+    }
+  }
+  layout(); aplicarOcultos();
+  if (primeira) { home(); primeira = false; }
+  if (typeof atualizarGuias === 'function') atualizarGuias();
+  if (typeof montarReferencias === 'function') montarReferencias();
+}
+// régua vista de ponta (eixo quase apontando para a câmera): os números se amontoam, então some com ela
+const eixosRegua = {x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1)};
+function reguasDePonta() {
+  const d = new THREE.Vector3(); cam.getWorldDirection(d);
+  const vis = {}; for (const k in eixosRegua) vis[k] = Math.abs(d.dot(eixosRegua[k])) < 0.8;
+  for (const c of refs.children) if (c.userData.eixo) c.visible = vis[c.userData.eixo];
+}
+function tag(el, ring, z) {
+  ring.visible = markOn && !!an; ring.position.z = z;
+  const dir = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);   // sempre à direita na tela
+  const v = new THREE.Vector3(0, 0, z).addScaledVector(dir, P.diametro / 2 + 6).project(cam);
+  el.style.display = markOn && an ? 'block' : 'none';
+  el.style.left = ((v.x + 1) / 2 * stage.clientWidth) + 'px'; el.style.top = ((1 - v.y) / 2 * stage.clientHeight) + 'px';
+}
+(function tick() {
+  animarVoo();
+  if (typeof atualizarCubo === 'function') atualizarCubo();
+  ctl.update();
+  if (an) {
+    tag($('tcg'), rings.cg, an.cg); tag($('tcp'), rings.cp, an.cp);
+    const a = $('tcg'), b = $('tcp');       // CG e CP no mesmo lugar (vista de topo/fundo): empilha
+    if (Math.abs(parseFloat(a.style.top) - parseFloat(b.style.top)) < 22 && Math.abs(parseFloat(a.style.left) - parseFloat(b.style.left)) < 40)
+      b.style.top = (parseFloat(a.style.top) + 24) + 'px';
+  }
+  if (typeof reguasProntas !== 'undefined' && refs.visible) reguasDePonta();
+  renderer.render(scene, cam); requestAnimationFrame(tick);
+})();
+// ---------- referências: plano vertical + 3 réguas (X, Y, Z)
+const refs = new THREE.Group(); scene.add(refs);          // réguas
+var reguasProntas = true;
+const planos = new THREE.Group(); scene.add(planos);      // plano vertical (o piso é o grid)
+let mostrarReguas = true, mostrarPlanos = true;
+const matPlano = new THREE.LineBasicMaterial({color: 0x9aa3ad, transparent: true, opacity: 0.35});
+const matRegua = new THREE.LineBasicMaterial({color: 0x6b7480, transparent: true, opacity: 0.9});
+const cacheTexto = new Map();
+function rotulo(txt) {
+  let tex = cacheTexto.get(txt);
+  if (!tex) {
+    const c = document.createElement('canvas'); c.width = 192; c.height = 96;
+    const x = c.getContext('2d'); x.font = '700 58px Archivo, system-ui, sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 12; x.strokeStyle = 'rgba(255,255,255,0.95)'; x.lineJoin = 'round'; x.strokeText(txt, 96, 50);   // contorno claro
+    x.fillStyle = '#1f2933'; x.fillText(txt, 96, 50);
+    tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; cacheTexto.set(txt, tex);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true, depthWrite: false}));
+  s.scale.set(22, 11, 1); return s;
+}
+function linhas(pares, mat) {
+  const g = new THREE.BufferGeometry().setFromPoints(pares.flat());
+  return new THREE.LineSegments(g, mat);
+}
+function montarReferencias() {
+  for (const grp of [refs, planos]) for (const c of [...grp.children]) { grp.remove(c); if (c.isSprite) c.material.dispose(); else if (c.geometry) c.geometry.dispose(); }
+  if (!res) return;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const e = +$('ex').value, H = res.comprimento + deslocamento(P.modulos.length - 1);
+  const X = Math.ceil((P.diametro / 2 + (+P.aletas.envergadura || 0) + 6) / 10) * 10;   // meia largura útil (réguas mais perto)
+  const Hz = Math.ceil((H + 20) / 10) * 10;
+  // plano vertical (XZ, passando pelo eixo), quadriculado de 20 mm
+  const pl = [];
+  for (let x = -X; x <= X + 0.01; x += 20) pl.push([V(x, 0, 0), V(x, 0, Hz)]);
+  for (let z = 0; z <= Hz + 0.01; z += 20) pl.push([V(-X, 0, z), V(X, 0, z)]);
+  planos.add(linhas(pl, matPlano));
+  // réguas: marcas a cada 10 mm, maiores e com número a cada 50 mm
+  const rx = [], ry = [], rz = [];
+  const yX = -X - 3, xY = X + 3, xZ = -X, yZ = 0;   // régua vertical na borda do plano vertical
+  rx.push([V(-X, yX, 0), V(X, yX, 0)]);
+  ry.push([V(xY, -X, 0), V(xY, X, 0)]);
+  rz.push([V(xZ, yZ, 0), V(xZ, yZ, Hz)]);
+  for (let v = -X; v <= X + 0.01; v += 10) {
+    const g = Math.abs(v % 50) < 0.01, t = g ? 5 : 2.5;
+    rx.push([V(v, yX, 0), V(v, yX - t, 0)]);
+    ry.push([V(xY, v, 0), V(xY + t, v, 0)]);
+    if (g) {
+      const a = rotulo(String(v)); a.position.set(v, yX - 14, 0); a.userData.eixo = 'x'; refs.add(a);
+      const b = rotulo(String(v)); b.position.set(xY + 17, v, 0); b.userData.eixo = 'y'; refs.add(b);
+    }
+  }
+  for (let z = 0; z <= Hz + 0.01; z += 10) {
+    const g = z % 50 === 0, t = g ? 5 : 2.5;
+    rz.push([V(xZ, yZ, z), V(xZ - t, yZ, z)]);
+    if (g) { const c = rotulo(String(z)); c.position.set(xZ - 17, yZ, z); c.userData.eixo = 'z'; refs.add(c); }
+  }
+  const lx = linhas(rx, matRegua), ly = linhas(ry, matRegua), lz = linhas(rz, matRegua);
+  lx.userData.eixo = 'x'; ly.userData.eixo = 'y'; lz.userData.eixo = 'z'; refs.add(lx, ly, lz);
+  for (const [t, p, e] of [['X', V(X + 12, yX, 0), 'x'], ['Y', V(xY, X + 12, 0), 'y'], ['Z mm', V(xZ, yZ, Hz + 12), 'z']]) {
+    const s = rotulo(t); s.position.copy(p); s.userData.eixo = e; refs.add(s);
+  }
+  refs.visible = mostrarReguas; planos.visible = mostrarPlanos; grid.visible = mostrarPlanos;
+}
+
+// ---------- destaque do furo quando o mouse passa sobre ele na lista
+const destaque = new THREE.Group(); destaque.renderOrder = 20; scene.add(destaque);
+var destaquePronto = true;   // a lista pode ser desenhada antes desta linha rodar
+const matDestaque = new THREE.MeshBasicMaterial({color: 0xffb000, depthTest: false, transparent: true, opacity: 0.95});
+function copiasFuro(f) {           // mesma regra dos padrões linear e circular da geometria
+  const p = f.padrao, n = Math.max(1, Math.min(72, Math.round(+(p && p.n) || 1)));
+  if (!p || p.tipo === 'nenhum' || n < 2) return [f];
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    if (p.tipo === 'linear') out.push({...f, z: f.z + k * (+p.passo || 0)});
+    else {
+      const a = 360 * k / n, r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+      if (f.tipo === 'axial' || f.tipo === 'face') out.push({...f, x: f.x * c - f.y * s, y: f.x * s + f.y * c, na: (f.na || 0) + a});
+      else out.push({...f, ang: (f.ang + a) % 360});
+    }
+  }
+  return out;
+}
+function limparDestaque() { for (const c of [...destaque.children]) { destaque.remove(c); c.geometry.dispose(); } }
+function destacarFuro(f) {
+  limparDestaque();
+  const o = objs.find(o => o.grupo === f.modulo && !o.tampa); if (!o || !o.mesh.visible) return;
+  const R = P.diametro / 2, z0 = o.mesh.position.z, x0 = o.mesh.position.x;
+  const anel = d => new THREE.Mesh(new THREE.TorusGeometry(d / 2 + 1.2, 0.7, 10, 40), matDestaque);
+  const atravessa = f.passa === 'tudo' || f.passa === 'inteira';
+  for (const c of copiasFuro(f)) {
+    const tam = Math.max(+c.d || 3, +(c.h || 0));
+    if (c.tipo === 'axial') {
+      const m = anel(tam); m.position.set(x0 + c.x, c.y, z0 + c.z); destaque.add(m);
+    } else if (c.tipo === 'face') {
+      const a = (c.na || 0) * Math.PI / 180;
+      for (const lado of [1, -1]) {
+        const m = anel(tam); m.position.set(x0 + c.x + lado * 1.5 * Math.cos(a), c.y + lado * 1.5 * Math.sin(a), z0 + c.z);
+        m.lookAt(m.position.x + Math.cos(a), m.position.y + Math.sin(a), m.position.z); destaque.add(m);
+      }
+    } else {
+      for (const extra of atravessa ? [0, 180] : [0]) {
+        const a = (c.ang + extra) * Math.PI / 180, rr = R + 0.6;
+        const m = anel(tam); m.position.set(x0 + rr * Math.cos(a), rr * Math.sin(a), z0 + c.z);
+        m.lookAt(x0 + 2 * rr * Math.cos(a), 2 * rr * Math.sin(a), z0 + c.z); destaque.add(m);
+      }
+    }
+  }
+}
+
+// ---------- linhas de construção (só no modo furação)
+const guias = new THREE.Group(); guias.visible = false; scene.add(guias);
+const matEixo = new THREE.LineDashedMaterial({color: 0x111111, dashSize: 6, gapSize: 3, depthTest: false});
+const matMeio = new THREE.LineDashedMaterial({color: 0x5a1fb8, dashSize: 4, gapSize: 2.5, depthTest: false});
+function montarGuias() {
+  for (const c of [...guias.children]) { guias.remove(c); c.geometry.dispose(); }
+  if (!res) return;
+  const e = +$('ex').value;
+  const topo = res.comprimento + deslocamento(P.modulos.length - 1) + 20;
+  const eixo = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -20), new THREE.Vector3(0, 0, topo)]), matEixo);
+  eixo.computeLineDistances(); eixo.renderOrder = 10; guias.add(eixo);
+  const R = P.diametro / 2 + 1.2;
+  for (const o of objs) {
+    if (o.tampa || ocultos.has(o.grupo)) continue;
+    for (const s of segmentos(o.grupo)) {
+      const z = o.mesh.position.z + (s.z0 + s.z1) / 2, pts = [];
+      for (let k = 0; k <= 96; k++) { const t = k / 96 * Math.PI * 2; pts.push(new THREE.Vector3(R * Math.cos(t), R * Math.sin(t), z)); }
+      const anel = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matMeio);
+      anel.computeLineDistances(); anel.renderOrder = 10; guias.add(anel);
+    }
+  }
+}
+function atualizarGuias() { guias.visible = modoFuro; if (modoFuro) montarGuias(); }
+
+// ---------- modo furo
+let modoFuro = false, apertou = null;
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+const marcaMat = new THREE.MeshBasicMaterial({color: 0xe4002b});
+const marcaRedonda = new THREE.SphereGeometry(1, 16, 12), marcaQuadrada = new THREE.BoxGeometry(1.6, 1.6, 1.6);
+const marca = new THREE.Mesh(marcaRedonda, marcaMat);
+marca.visible = false; scene.add(marca);
+function setFuro(on) {
+  modoFuro = on; canvas.classList.toggle('mira', on);
+  $('bFuro2').setAttribute('aria-pressed', on); $('bFuro2').textContent = on ? 'Modo furo ligado (Esc sai)' : 'Furar com o mouse';
+  if (!on) marca.visible = false;
+  atualizarGuias();
+}
+function acertar(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, cam);
+  const hits = ray.intersectObjects(objs.filter(o => o.mesh.visible).map(o => o.mesh));
+  for (const h of hits) {
+    if (cutOn && h.point.y < 0) continue;            // parte escondida pelo corte
+    const o = objs.find(o => o.mesh === h.object);
+    const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null;
+    return {o, p: h.point, n};
+  }
+  return null;
+}
+const TOL = 4;   // mm: distância para considerar concêntrico
+const TOL_MEIO = 3;   // mm: distância para oferecer o ponto médio
+const TOL_ANG = 2.5;  // mm (na superfície): distância para puxar para um ângulo notável
+// Faces cilíndricas de cada módulo (z local): encaixe de baixo e corpo.
+function segmentos(i) {
+  const m = P.modulos[i]; if (!m) return [];
+  const L = +m.comprimento, out = [];
+  if (i > 0) {
+    const j = P.modulos[i - 1].junta;
+    const zmin = j === 'rosca' ? -(P.rosca.comprimento - 0.5) : -P.ajuste.comprimento;
+    out.push({z0: zmin, z1: 0, nome: 'do encaixe'});
+  }
+  out.push({z0: 0, z1: L, nome: m.tipo === 'ogiva' ? 'da ogiva' : 'do módulo'});
+  return out;
+}
+const baseModulo = g => { const o = objs.find(o => o.grupo === g && !o.tampa); return o ? o.z : 0; };
+// Converte o ponto do mouse em furo; se estiver perto de um furo de OUTRA peça (posição montada), alinha a ele.
+function pontoFuro(a, livre) {
+  const zLocal = a.p.z - a.o.mesh.position.z;
+  // face plana (normal quase vertical): furo axial
+  if (a.n && Math.abs(a.n.z) > 0.9) {
+    const x = a.p.x - a.o.mesh.position.x, y = a.p.y;
+    let alvo = null, melhor = TOL;
+    if (!livre) {
+      const dEixo = Math.hypot(x, y);
+      if (dEixo < melhor) { melhor = dEixo; alvo = {x: 0, y: 0, txt: 'concêntrico com o eixo do foguete', conc: 'eixo'}; }
+      (P.furos || []).forEach((f, k) => {
+        if (f.tipo !== 'axial' || f.modulo === a.o.grupo) return;
+        const d = Math.hypot(f.x - x, f.y - y);
+        if (d < melhor) { melhor = d; alvo = {x: f.x, y: f.y, txt: `concêntrico com o furo ${k + 1}`, conc: k}; }
+      });
+    }
+    const r1 = v => Math.round(v * 10) / 10;
+    if (alvo) return {axial: true, x: alvo.x, y: alvo.y, z: r1(zLocal), conc: alvo.conc, txt: alvo.txt};
+    return {axial: true, x: r1(x), y: r1(y), z: r1(zLocal), conc: -1};
+  }
+  // face lateral que não é a parede do tubo (aleta, guia): furo perpendicular à face
+  if (a.n) {
+    const px = a.p.x - a.o.mesh.position.x, py = a.p.y, rr = Math.hypot(px, py) || 1;
+    const radial = Math.abs((a.n.x * px + a.n.y * py) / rr) / (Math.hypot(a.n.x, a.n.y) || 1);
+    if (radial < 0.7 && rr > P.diametro / 2 + 0.5) {
+      const r1 = v => Math.round(v * 10) / 10;
+      const na = Math.atan2(a.n.y, a.n.x) * 180 / Math.PI;
+      return {face: true, x: r1(px), y: r1(py), z: r1(zLocal), na: Math.round(((na % 360) + 360) % 360), conc: -1};
+    }
+  }
+  let ang = Math.atan2(a.p.y, a.p.x - a.o.mesh.position.x) * 180 / Math.PI; if (ang < 0) ang += 360;
+  const zMont = baseModulo(a.o.grupo) + zLocal, R = P.diametro / 2;
+  let alvo = null, melhor = Infinity;
+  if (!livre) (P.furos || []).forEach((f, k) => {
+    if (f.modulo === a.o.grupo || f.tipo === 'axial') return;
+    let da = Math.abs(f.ang - ang) % 360; if (da > 180) da = 360 - da;
+    const dist = Math.hypot(R * da * Math.PI / 180, baseModulo(f.modulo) + f.z - zMont);
+    if (dist < TOL && dist < melhor) { melhor = dist; alvo = {f, k}; }
+  });
+  if (alvo) return {z: Math.round((baseModulo(alvo.f.modulo) + alvo.f.z - baseModulo(a.o.grupo)) * 10) / 10, ang: alvo.f.ang, conc: alvo.k, txt: `concêntrico com o furo ${alvo.k + 1}`};
+  if (livre) return {z: Math.round(zLocal * 10) / 10, ang: Math.round(ang), conc: -1};
+  const avisos = [];
+  // ângulo: meio da vista, aletas e ângulos redondos (tolerância medida em mm na superfície)
+  let angF = ang, melhorA = TOL_ANG;
+  const testa = (alvoAng, txt) => {
+    let da = Math.abs(((alvoAng - ang) % 360 + 540) % 360 - 180);
+    const mm = R * da * Math.PI / 180;
+    if (mm < melhorA) { melhorA = mm; angF = ((alvoAng % 360) + 360) % 360; textoA = txt; }
+  };
+  let textoA = '';
+  const vista = Math.atan2(cam.position.y - ctl.target.y, cam.position.x - ctl.target.x) * 180 / Math.PI;
+  testa(vista, 'no meio da vista');
+  const nA = Math.round(P.aletas.quantidade);
+  if (a.o.grupo === 0) for (let k = 0; k < nA; k++) { testa(360 * k / nA, 'alinhado à aleta'); testa(360 * (k + 0.5) / nA, 'entre aletas'); }
+  for (let g = 0; g < 360; g += 45) testa(g, g + '°');
+  if (textoA) avisos.push(textoA);
+  // altura: ponto médio das faces (encaixe e corpo do módulo), como nos programas de CAD
+  let zF = zLocal;
+  for (const s of segmentos(a.o.grupo)) {
+    const meio = (s.z0 + s.z1) / 2;
+    if (zLocal >= s.z0 - 1 && zLocal <= s.z1 + 1 && Math.abs(zLocal - meio) < TOL_MEIO) { zF = meio; avisos.push('ponto médio ' + s.nome); break; }
+  }
+  return {z: Math.round(zF * 10) / 10, ang: textoA ? Math.round(angF * 10) / 10 : Math.round(ang), conc: -1, snap: avisos.length > 0, txt: avisos.join(' · ')};
+}
+canvas.addEventListener('pointermove', ev => {
+  if (!modoFuro) return;
+  const a = acertar(ev);
+  marca.visible = !!a;
+  const tc = $('tconc');
+  if (a) {
+    const pf = pontoFuro(a, ev.shiftKey);
+    if (pf.conc !== -1 || pf.snap) {                      // encaixa o marcador no ponto exato
+      if (pf.axial) a.p.set(pf.x + a.o.mesh.position.x, pf.y, a.p.z);
+      else { const R = P.diametro / 2 + 0.2, r = pf.ang * Math.PI / 180; a.p.set(R * Math.cos(r) + a.o.mesh.position.x, R * Math.sin(r), a.o.mesh.position.z + pf.z); }
+      const rc = canvas.getBoundingClientRect();
+      tc.textContent = pf.txt; tc.style.display = 'block'; tc.classList.toggle('meio', !!pf.snap);
+      tc.style.left = (ev.clientX - rc.left) + 'px'; tc.style.top = (ev.clientY - rc.top) + 'px';
+    } else tc.style.display = 'none';
+    const q = (P.furo_forma || 'redondo') !== 'redondo';
+    marca.geometry = q ? marcaQuadrada : marcaRedonda;
+    marca.position.copy(a.p); const s = Math.max(1, (P.furo_diametro || 3) / 2); marca.scale.set(s, s, s);
+    if (q && a.n && Math.abs(a.n.z) > 0.9) { marca.rotation.set(0, 0, (+P.furo_giro || 0) * Math.PI / 180); }
+    else if (q) { marca.rotation.set(0, 0, 0); marca.rotateZ(Math.atan2(a.p.y, a.p.x)); marca.rotateX((+P.furo_giro || 0) * Math.PI / 180); } else marca.rotation.set(0, 0, 0);
+  } else tc.style.display = 'none';
+});
+canvas.addEventListener('pointerdown', ev => { apertou = ev.button === 0 ? [ev.clientX, ev.clientY] : null; });
+canvas.addEventListener('pointerup', ev => {
+  if (!apertou) return;
+  const moveu = Math.hypot(ev.clientX - apertou[0], ev.clientY - apertou[1]); apertou = null;
+  if (moveu > 5) return;                              // foi arraste para girar, não clique
+  const a = acertar(ev); if (!a) return;
+  if (!modoFuro) { ultimoPonto = a; selecionarModulo(a.o.grupo); return; }
+  const pf = pontoFuro(a, ev.shiftKey);
+  P.furos = P.furos || [];
+  const forma = NOME_FORMA[P.furo_forma] ? P.furo_forma : 'redondo';
+  const novo = pf.face
+    ? {modulo: a.o.grupo, tipo: 'face', x: pf.x, y: pf.y, z: pf.z, na: pf.na, d: +P.furo_diametro || 3, forma}
+    : pf.axial
+    ? {modulo: a.o.grupo, tipo: 'axial', x: pf.x, y: pf.y, z: pf.z, d: +P.furo_diametro || 3, forma}
+    : {modulo: a.o.grupo, z: pf.z, ang: pf.ang, d: +P.furo_diametro || 3, forma};
+  if (forma !== 'redondo') novo.giro = +P.furo_giro || 0;
+  if (temAltura(forma)) novo.h = +P.furo_altura || novo.d;
+  if (P.furo_passa === 'tudo' || P.furo_passa === 'inteira') novo.passa = P.furo_passa;
+  if (pf.conc !== -1) novo.conc = pf.conc;
+  P.furos.push(novo);
+  $('tconc').style.display = 'none';
+  desenharFuros(); agendar(0);
+});
+// ---------- clique num módulo: abre ele no menu lateral
+function selecionarModulo(i) {
+  const sec = $('mods').closest('details');
+  if (sec && !sec.open) { sec.dataset.semRolar = 1; sec.open = true; }
+  const cards = $('mods').querySelectorAll('.cardmod');
+  cards.forEach(c => c.classList.toggle('sel', +c.dataset.i === i));
+  const c = $('mods').querySelector(`.cardmod[data-i="${i}"]`);
+  if (c) setTimeout(() => c.scrollIntoView({block: 'center', behavior: 'smooth'}), 30);
+}
+// ---------- vistas perpendiculares aos 3 planos iniciais
+function distAjuste(H) { return (H / 2) / Math.tan(cam.fov * Math.PI / 360) * 1.25 / Math.min(1, cam.aspect * 1.6); }
+function vistaDir(dir, plana = false) {
+  const H = (res ? res.comprimento : 300) + deslocamento(P.modulos.length - 1);
+  const alvo = new THREE.Vector3(0, 0, H / 2);
+  const dist = plana ? distAjuste(P.diametro * 4 + 120) + H / 2 : distAjuste(H) * 1.1;
+  voo = {t0: performance.now(), dur: 450, p0: cam.position.clone(), t0v: ctl.target.clone(), p1: alvo.clone().addScaledVector(dir, dist), t1: alvo};
+}
+function vista(qual) {
+  const e = +$('ex').value, ng = P.modulos.length - 1;
+  const H = (res ? res.comprimento : 300) + deslocamento(ng);
+  const alvo = new THREE.Vector3(0, 0, H / 2);
+  const dir = {frente: new THREE.Vector3(0, -1, 0), tras: new THREE.Vector3(0, 1, 0), lado: new THREE.Vector3(1, 0, 0), direita: new THREE.Vector3(1, 0, 0),
+    esquerda: new THREE.Vector3(-1, 0, 0), topo: new THREE.Vector3(0, -0.0001, 1).normalize(), baixo: new THREE.Vector3(0, -0.0001, -1).normalize(),
+    iso: new THREE.Vector3(1, -1, 0.82).normalize()}[qual];
+  const plana = qual === 'topo' || qual === 'baixo';
+  const dist = plana ? distAjuste(P.diametro * 4 + 120) + H / 2 : distAjuste(H) * (qual === 'iso' ? 1.1 : 1);
+  voo = {t0: performance.now(), dur: 450, p0: cam.position.clone(), t0v: ctl.target.clone(), p1: alvo.clone().addScaledVector(dir, dist), t1: alvo};
+}
+// ---------- menu de vistas (botão direito ou botão Vistas, como no SolidWorks)
+let mouseNoPalco = null;
+stage.addEventListener('pointermove', ev => { const r = stage.getBoundingClientRect(); mouseNoPalco = [ev.clientX - r.left, ev.clientY - r.top]; });
+stage.addEventListener('pointerleave', () => { mouseNoPalco = null; });
+function normalA(pt) {
+  if (!pt || !pt.n) return;
+  const dist = Math.max(60, Math.min(cam.position.distanceTo(ctl.target), 220)), n = pt.n.clone().normalize();
+  voo = {t0: performance.now(), dur: 450, p0: cam.position.clone(), t0v: ctl.target.clone(),
+         p1: pt.p.clone().addScaledVector(n, dist).add(new THREE.Vector3(0, Math.abs(n.z) > 0.99 ? -0.01 : 0, 0)), t1: pt.p.clone()};
+}
+const menu = $('menuVista');
+// ---------- cubo de vistas (como no SolidWorks): gira junto com a câmera
+const FACES = {   // normal (mundo, z para cima) e "para cima" do rótulo
+  frente: [[0, -1, 0], [0, 0, 1]], tras: [[0, 1, 0], [0, 0, 1]], direita: [[1, 0, 0], [0, 0, 1]],
+  esquerda: [[-1, 0, 0], [0, 0, 1]], topo: [[0, 0, 1], [0, 1, 0]], baixo: [[0, 0, -1], [0, -1, 0]],
+};
+const CUBO_H = 45;
+const cantos = [];
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+  const d = document.createElement('div'); d.className = 'canto'; d.title = 'Vista isométrica deste canto';
+  d.addEventListener('click', ev => { ev.stopPropagation(); fecharMenu(); vistaDir(new THREE.Vector3(sx, sy, sz * 0.82).normalize()); });
+  $('cuboArea').append(d); cantos.push({d, v: new THREE.Vector3(sx, sy, sz)});
+}
+function montarFacesCubo() {
+  for (const el of document.querySelectorAll('#cubo .face')) {
+    const [n, u] = FACES[el.dataset.v];
+    const N = new THREE.Vector3(...n), U = new THREE.Vector3(...u), Rr = new THREE.Vector3().crossVectors(U, N);
+    // colunas: x do div -> direita, y do div (para baixo) -> -cima, z -> normal; desloca meia aresta para fora
+    const m = [Rr.x, Rr.y, Rr.z, 0, -U.x, -U.y, -U.z, 0, N.x, N.y, N.z, 0, N.x * CUBO_H, N.y * CUBO_H, N.z * CUBO_H, 1];
+    el.style.transform = `matrix3d(${m.join(',')})`;   // o clique já é tratado pelo [data-v] do menu
+  }
+}
+montarFacesCubo();
+var cuboPronto = true;
+function atualizarCubo() {
+  if (!cuboPronto || menu.hidden) return;          // o laço de desenho começa antes do menu existir
+  // Cubo sempre simétrico (isométrico): mostra o canto do lado de onde você está olhando,
+  // com as duas faces laterais do mesmo tamanho e o topo (ou a base, se estiver olhando de baixo).
+  const d = new THREE.Vector3().subVectors(cam.position, ctl.target).normalize();
+  const az = Math.atan2(d.y, d.x), q = Math.PI / 2;
+  const azS = Math.round((az - q / 2) / q) * q + q / 2;
+  const elS = (d.z < -0.15 ? -1 : 1) * 0.6155;                 // ângulo isométrico (35,26°)
+  const olho = new THREE.Vector3(Math.cos(elS) * Math.cos(azS), Math.cos(elS) * Math.sin(azS), Math.sin(elS));
+  const Rm = new THREE.Matrix4().lookAt(olho, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 1)).transpose();   // mundo -> câmera do cubo
+  const R = Rm.elements;
+  // CSS: y para baixo -> inverte a linha y
+  const m = [R[0], -R[1], R[2], 0, R[4], -R[5], R[6], 0, R[8], -R[9], R[10], 0, 0, 0, 0, 1];
+  $('cubo').style.transform = `matrix3d(${m.join(',')})`;
+  const W = $('cuboArea').clientWidth / 2, Hc = $('cuboArea').clientHeight / 2;
+  for (const c of cantos) {
+    const p = c.v.clone().multiplyScalar(CUBO_H).applyMatrix4(Rm);
+    c.d.style.left = (W + p.x) + 'px'; c.d.style.top = (Hc - p.y) + 'px';
+    c.d.style.display = p.z > -CUBO_H * 0.9 ? 'block' : 'none';   // todos os cantos do contorno; só o de trás fica escondido
+  }
+}
+
+// ---------- tela de voo: simulação 2D (empuxo + gravidade + arrasto + vento + paraquedas)
+const MOTORES = {   // curvas de empuxo Estes 18 mm (t s, F N), massa do propelente e total (g)
+  'A8-3': {prop: 3.12, m: 16.2, atraso: 3, F: [[0,0],[.041,.512],[.084,2.115],[.127,4.358],[.166,6.794],[.192,8.588],[.206,9.294],[.226,9.73],[.236,8.845],[.247,7.179],[.261,5.063],[.277,3.718],[.306,3.141],[.351,2.564],[.405,2.243],[.467,2.179],[.532,2.051],[.597,1.987],[.656,1.923],[.693,1.923],[.713,1.282],[.726,.641],[.73,0]]},
+  'B6-4': {prop: 6.24, m: 19.6, atraso: 4, F: [[0,0],[.023,.688],[.057,2.457],[.089,4.816],[.116,7.274],[.148,9.929],[.171,12.14],[.191,11.695],[.2,10.719],[.209,9.24],[.23,7.667],[.255,6.488],[.305,5.505],[.375,4.816],[.477,4.62],[.58,4.62],[.671,4.521],[.746,4.226],[.786,4.325],[.802,3.145],[.825,1.572],[.86,0]]},
+};
+const C6 = [[0,0],[.031,.946],[.092,4.826],[.139,9.936],[.192,14.09],[.209,11.446],[.231,7.381],[.248,6.151],[.292,5.489],[.37,4.921],[.475,4.448],[.671,4.258],[.702,4.542],[.723,4.164],[.85,4.448],[1.063,4.353],[1.211,4.353],[1.242,4.069],[1.303,4.258],[1.468,4.353],[1.656,4.448],[1.821,4.448],[1.834,2.933],[1.847,1.325],[1.86,0]];
+for (const a of [3, 5, 7]) MOTORES['C6-' + a] = {prop: 12.48, m: 24, atraso: a, F: C6};
+for (const k of Object.keys(MOTORES)) {          // impulso total
+  const F = MOTORES[k].F; let I = 0; for (let i = 1; i < F.length; i++) I += (F[i][0] - F[i - 1][0]) * (F[i][1] + F[i - 1][1]) / 2; MOTORES[k].I = I;
+}
+function empuxo(mo, t) {
+  const F = mo.F; if (t <= 0 || t >= F[F.length - 1][0]) return 0;
+  for (let i = 1; i < F.length; i++) if (t <= F[i][0]) { const [t0, f0] = F[i - 1], [t1, f1] = F[i]; return f0 + (f1 - f0) * (t - t0) / (t1 - t0); }
+  return 0;
+}
+function simular(o) {
+  const mo = MOTORES[o.motor], rho = 1.2, g = 9.81, dt = 0.002;
+  const A = Math.PI * (o.d / 2) ** 2, cdA = 0.6 * A, cdApq = 1.5 * Math.PI * (o.pq / 2) ** 2;
+  const tq = mo.F[mo.F.length - 1][0], tEj = tq + mo.atraso, th = o.ang * Math.PI / 180;
+  let t = 0, x = 0, z = 0, vx = 0, vz = 0, I = 0, fase = 'motor', ux = Math.cos(th), uz = Math.sin(th);
+  const pts = [], r = {vmax: 0, ap: {x: 0, z: 0, t: 0}, saida: null, ej: null, tq};
+  let ult = -1;
+  while (t < 300) {
+    const F = empuxo(mo, t); I += F * dt;
+    const m = (o.massa - mo.m + mo.m - mo.prop * Math.min(1, I / mo.I)) / 1000;
+    if (!r.ej && t >= tEj) { fase = o.pq > 0 ? 'pq' : 'queda'; r.ej = {x, z, t, v: Math.hypot(vx, vz)}; }
+    else if (fase === 'motor' && t >= tq) fase = 'coast';
+    const ax0 = vx - o.vento, az0 = vz, V = Math.hypot(ax0, az0);
+    const D = 0.5 * rho * V * V * (fase === 'pq' ? cdA + cdApq : cdA);
+    const naGuia = Math.hypot(x, z) < o.guia && fase === 'motor';
+    let axx, azz;
+    if (naGuia) {          // preso na guia: só anda na direção dela
+      const v = vx * ux + vz * uz, a = (F - m * g * uz - 0.5 * rho * v * v * cdA) / m;
+      const an_ = (v <= 0 && a < 0) ? 0 : a; axx = an_ * ux; azz = an_ * uz;
+    } else {
+      if (fase !== 'pq' && V > 0.5) { ux = ax0 / V; uz = az0 / V; }      // o foguete aponta para o vento relativo
+      axx = (F * ux - (V > 0 ? D * ax0 / V : 0)) / m;
+      azz = (F * uz - (V > 0 ? D * az0 / V : 0)) / m - g;
+      if (!r.saida && fase === 'motor') r.saida = {v: Math.hypot(vx, vz), t};
+    }
+    vx += axx * dt; vz += azz * dt; x += vx * dt; z += vz * dt; t += dt;
+    if (z < 0 && t > 0.05) { z = 0; break; }
+    const sp = Math.hypot(vx, vz); if (sp > r.vmax) r.vmax = sp;
+    if (z > r.ap.z) r.ap = {x, z, t};
+    if (t - ult >= 0.02) { pts.push([x, z, fase, t, sp]); ult = t; }
+  }
+  pts.push([x, 0, fase, t, Math.hypot(vx, vz)]);
+  r.pts = pts; r.pouso = {x, t}; r.melhorAtraso = r.ap.t - tq;
+  return r;
+}
+function lerVoo() {
+  const v = P.voo || (P.voo = {motor: 'C6-5', angulo: 85, vento: 0, paraquedas: 30, guia: 1});
+  const num = (id, def, lo, hi) => { const n = parseFloat($(id).value); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def; };
+  v.motor = $('vMotor').value; v.angulo = num('vAng', 85, 45, 90); v.vento = num('vVento', 0, -40, 40);
+  v.paraquedas = num('vPq', 30, 0, 100); v.guia = num('vGuia', 1, 0.3, 3);
+  return v;
+}
+function preencherVoo() {
+  const v = P.voo || {motor: 'C6-5', angulo: 85, vento: 0, paraquedas: 30, guia: 1};
+  $('vMotor').value = MOTORES[v.motor] ? v.motor : 'C6-5';
+  $('vAng').value = v.angulo; $('vVento').value = v.vento; $('vPq').value = v.paraquedas; $('vGuia').value = v.guia;
+}
+let vooUlt = null, vooK = null, vooAnim = null, vooMassa = 0;
+function desenharVoo() {
+  if ($('telaVoo').hidden || !an) return;
+  const v = lerVoo(), mo = MOTORES[v.motor];
+  const massa = an.massaTotal - (+P.motor.massa || 0) + mo.m;     // troca o motor da conta pelo escolhido
+  const r = simular({motor: v.motor, ang: v.angulo, vento: v.vento / 3.6, pq: v.paraquedas / 100, guia: v.guia, d: P.diametro / 1000, massa});
+  vooUlt = r; vooMassa = massa; pararVoo(false); vooK = null;
+  $('vTempo').max = r.pouso.t; $('vTempo').value = r.pouso.t;
+  pintarVoo();
+  numerosVoo();
+}
+function pintarVoo() {
+  const r = vooUlt; if (!r || $('telaVoo').hidden) return; const v = P.voo;
+  const cv = $('vCanvas'), dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ink = getComputedStyle($('vRes')).color || '#111', mut = '#7a828b';
+  c.clearRect(0, 0, W, H);
+  let x0 = 0, x1 = 1, zmax = 1;
+  for (const [x, z] of r.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); zmax = Math.max(zmax, z); }
+  const mg = {l: 54, r: 24, t: 50, b: 34};
+  const sx = (W - mg.l - mg.r) / (x1 - x0), sz = (H - mg.t - mg.b) / zmax, s = Math.min(sx, sz);
+  const ox = mg.l + ((W - mg.l - mg.r) - (x1 - x0) * s) / 2 - x0 * s, oz = H - mg.b;
+  const X = x => ox + x * s, Z = z => oz - z * s;
+  // grade
+  const passo = (() => { const alvo = 80 / s, p = 10 ** Math.floor(Math.log10(alvo)); return [1, 2, 5, 10].map(k => k * p).find(k => k >= alvo); })();
+  c.font = '11px Archivo, system-ui, sans-serif'; c.lineWidth = 1;
+  for (let gx = Math.ceil((-ox / s) / passo) * passo; X(gx) < W; gx += passo) {
+    c.strokeStyle = 'rgba(128,128,128,.18)'; c.beginPath(); c.moveTo(X(gx), mg.t / 2); c.lineTo(X(gx), oz); c.stroke();
+    c.fillStyle = mut; c.textAlign = 'center'; c.fillText(Math.round(gx) + ' m', X(gx), oz + 16);
+  }
+  for (let gz = passo; Z(gz) > 0; gz += passo) {
+    c.strokeStyle = 'rgba(128,128,128,.18)'; c.beginPath(); c.moveTo(0, Z(gz)); c.lineTo(W, Z(gz)); c.stroke();
+    c.fillStyle = mut; c.textAlign = 'right'; c.fillText(Math.round(gz) + ' m', mg.l - 8, Z(gz) + 4);
+  }
+  c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(0, oz); c.lineTo(W, oz); c.stroke();
+  // trajetória por fase
+  const COR = {motor: '#e2001a', coast: '#2a6fdb', pq: '#1d9a5b', queda: '#8a929b'};
+  c.lineWidth = 3; c.lineJoin = 'round';
+  const kmax = vooK == null ? r.pts.length - 1 : vooK;
+  for (let i = 1; i < r.pts.length; i++) {
+    const [xa, za] = r.pts[i - 1], [xb, zb, f] = r.pts[i];
+    c.globalAlpha = i <= kmax ? 1 : 0.18;
+    c.strokeStyle = COR[f]; c.setLineDash(f === 'pq' ? [6, 5] : []);
+    c.beginPath(); c.moveTo(X(xa), Z(za)); c.lineTo(X(xb), Z(zb)); c.stroke();
+  }
+  c.globalAlpha = 1;
+  c.setLineDash([]);
+  const ponto = (x, z, cor, txt, lado) => {
+    c.fillStyle = cor; c.beginPath(); c.arc(X(x), Z(z), 5, 0, 7); c.fill();
+    c.font = '600 12px Archivo, system-ui, sans-serif'; c.fillStyle = ink; c.textAlign = lado || 'left';
+    c.fillText(txt, X(x) + (lado === 'right' ? -9 : 9), Z(z) - 8);
+  };
+  const tk = r.pts[kmax][3];
+  if (tk >= r.ap.t) ponto(r.ap.x, r.ap.z, '#2a6fdb', `Apogeu ${fmt(r.ap.z)} m`);
+  if (r.ej && tk >= r.ej.t && Math.hypot(r.ej.x - r.ap.x, r.ej.z - r.ap.z) * s > 30) ponto(r.ej.x, r.ej.z, '#1d9a5b', 'Ejeção');
+  if (vooK == null || vooK >= r.pts.length - 1) ponto(r.pouso.x, 0, ink, `Pouso a ${fmt(Math.abs(r.pouso.x))} m`, r.pouso.x < 0 ? 'left' : 'right');
+  // foguete e leitura no ponto atual (animação ou régua de tempo)
+  if (vooK != null) {
+    const [px, pz, f, pt, pv] = r.pts[kmax], [qx, qz] = r.pts[Math.max(0, kmax - 3)];
+    const ang = Math.atan2(-(pz - qz), px - qx || 1e-9);
+    c.save(); c.translate(X(px), Z(pz));
+    if (f === 'pq') {       // paraquedas aberto
+      c.strokeStyle = '#1d9a5b'; c.fillStyle = 'rgba(29,154,91,.25)'; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(0, -22, 12, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-12, -22); c.lineTo(0, 0); c.lineTo(12, -22); c.stroke();
+    }
+    c.rotate(f === 'pq' ? Math.PI / 2 : ang);
+    c.fillStyle = COR[f]; c.strokeStyle = ink; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(12, 0); c.lineTo(4, -4); c.lineTo(-9, -4); c.lineTo(-13, -8); c.lineTo(-13, 8); c.lineTo(-9, 4); c.lineTo(4, 4); c.closePath(); c.fill(); c.stroke();
+    if (f === 'motor') { c.fillStyle = '#ffb000'; c.beginPath(); c.moveTo(-13, -3); c.lineTo(-24 - 4 * Math.random(), 0); c.lineTo(-13, 3); c.fill(); }
+    c.restore();
+    const NOME = {motor: 'Motor ligado', coast: 'Subindo sem motor', pq: 'Paraquedas', queda: 'Queda'};
+    const linhasT = [NOME[f], `${fmt(pt, 1)} s`, `Altura ${fmt(pz)} m`, `Velocidade ${fmt(pv * 3.6)} km/h`, `Distância ${fmt(Math.abs(px))} m`];
+    c.font = '600 12px Archivo, system-ui, sans-serif';
+    const bw = Math.max(...linhasT.map(t => c.measureText(t).width)) + 16, bh = linhasT.length * 16 + 10;
+    let bx = X(px) + 18, by = Z(pz) - bh - 10;
+    if (bx + bw > W - 4) bx = X(px) - bw - 18; if (by < 4) by = Z(pz) + 14; if (by + bh > oz) by = oz - bh - 4;
+    c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = COR[f]; c.lineWidth = 2;
+    c.fillRect(bx, by, bw, bh); c.strokeRect(bx, by, bw, bh);
+    c.textAlign = 'left';
+    linhasT.forEach((t, j) => { c.fillStyle = j ? '#222' : COR[f]; c.fillText(t, bx + 8, by + 19 + j * 16); });
+  }
+  // legenda
+  let lx = mg.l; c.font = '12px Archivo, system-ui, sans-serif'; c.textAlign = 'left';
+  for (const [k, t] of [['motor', 'Motor'], ['coast', 'Subida sem motor'], [v.paraquedas > 0 ? 'pq' : 'queda', v.paraquedas > 0 ? 'Paraquedas' : 'Queda']]) {
+    c.fillStyle = COR[k]; c.fillRect(lx, 12, 16, 4); c.fillStyle = mut; c.fillText(t, lx + 22, 18); lx += c.measureText(t).width + 44;
+  }
+}
+function numerosVoo() {
+  const r = vooUlt, v = P.voo, massa = vooMassa;
+  const caixa = (val, rot) => `<div><b>${val}</b><span>${rot}</span></div>`;
+  $('vRes').innerHTML = [
+    caixa(fmt(r.ap.z) + ' m', 'apogeu'), caixa(fmt(Math.abs(r.pouso.x)) + ' m', 'alcance (pouso)'),
+    caixa(fmt(r.vmax * 3.6) + ' km/h', 'velocidade máx.'), caixa(r.saida ? fmt(r.saida.v * 3.6) + ' km/h' : '—', 'saída da guia'),
+    caixa(r.ej ? fmt(r.ej.v * 3.6) + ' km/h' : '—', 'na ejeção'), caixa(fmt(r.pouso.t, 1) + ' s', 'tempo de voo'),
+    caixa(fmt(massa) + ' g', 'massa'),
+  ].join('');
+  const av = [];
+  if (an.margem < 1) av.push(`Margem ${fmt(an.margem, 2)} cal: foguete instável, a trajetória real pode sair torta.`);
+  if (r.saida && r.saida.v < 12) av.push('Sai da guia devagar (menos de 43 km/h): use guia mais longa ou motor mais forte.');
+  if (r.ej && r.ej.v > 10) {
+    const ideal = Math.max(0, r.melhorAtraso), opcoes = Object.keys(MOTORES).filter(k => k.split('-')[0] === v.motor.split('-')[0]);
+    const melhor = opcoes.sort((a, b) => Math.abs(MOTORES[a].atraso - ideal) - Math.abs(MOTORES[b].atraso - ideal))[0];
+    av.push(`Ejeção ${r.ej.t < r.ap.t ? 'antes' : 'depois'} do apogeu (${fmt(r.ej.v * 3.6)} km/h). Atraso ideal ≈ ${fmt(ideal, 1)} s${melhor !== v.motor ? ': use ' + melhor : ''}.`);
+  }
+  if (massa > 113 && v.motor.startsWith('C6')) av.push('Acima de 113 g, massa máxima recomendada pela Estes para o C6.');
+  $('vAv').textContent = av.join(' ');
+}
+
+// ---------- animação do voo
+function indiceTempo(t) {
+  const p = vooUlt.pts; let a = 0, b = p.length - 1;
+  while (a < b) { const m = (a + b) >> 1; if (p[m][3] < t) a = m + 1; else b = m; }
+  return a;
+}
+function pararVoo(manterPonto = true) {
+  if (vooAnim) cancelAnimationFrame(vooAnim.raf); vooAnim = null;
+  $('vPlay').textContent = '▶'; $('vPlay').setAttribute('aria-label', 'Animar o voo');
+  if (!manterPonto) vooK = null;
+}
+function tocarVoo() {
+  if (!vooUlt) return;
+  if (vooAnim) { pararVoo(); pintarVoo(); return; }
+  let t0 = +$('vTempo').value; if (t0 >= vooUlt.pouso.t - 0.05) t0 = 0;
+  const vel = +$('vVel').value || 1;
+  vooAnim = {inicio: performance.now() - t0 * 1000 / vel, vel};
+  $('vPlay').textContent = '❚❚'; $('vPlay').setAttribute('aria-label', 'Pausar');
+  const passo = () => {
+    if (!vooAnim) return;
+    const t = Math.min(vooUlt.pouso.t, (performance.now() - vooAnim.inicio) / 1000 * vooAnim.vel);
+    vooK = indiceTempo(t); $('vTempo').value = t; pintarVoo();
+    if (t >= vooUlt.pouso.t) { pararVoo(); return; }
+    vooAnim.raf = requestAnimationFrame(passo);
+  };
+  vooAnim.raf = requestAnimationFrame(passo);
+}
+{
+  const sel = $('vMotor'); for (const k of Object.keys(MOTORES)) sel.add(new Option(k, k));
+  for (const id of ['vAng', 'vVento', 'vPq', 'vGuia']) stepper($(id));
+  for (const id of ['vMotor', 'vAng', 'vVento', 'vPq', 'vGuia']) $(id).addEventListener('input', () => { desenharVoo(); guardar(); });
+  $('vMotor').addEventListener('change', () => { desenharVoo(); guardar(); });
+  $('vPlay').addEventListener('click', tocarVoo);
+  $('vTempo').addEventListener('input', () => { pararVoo(); vooK = indiceTempo(+$('vTempo').value); pintarVoo(); });
+  $('vVel').addEventListener('change', () => { if (vooAnim) { pararVoo(); tocarVoo(); } });
+  $('bVoo').addEventListener('click', () => {
+    const t = $('telaVoo'); t.hidden = !t.hidden; $('bVoo').setAttribute('aria-pressed', !t.hidden);
+    if (!t.hidden) { preencherVoo(); desenharVoo(); }
+  });
+  $('vFechar').addEventListener('click', () => { pararVoo(); $('telaVoo').hidden = true; $('bVoo').setAttribute('aria-pressed', false); });
+  addEventListener('resize', () => pintarVoo());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('telaVoo').hidden) $('vFechar').click(); });
+}
+
+function abrirMenu() {
+  const W = stage.clientWidth, H = stage.clientHeight, mw = 200, mh = 190;
+  let [x, y] = mouseNoPalco || [W / 2, H / 2];
+  x = Math.max(8, Math.min(W - mw - 8, x - mw / 2)); y = Math.max(8, Math.min(H - mh - 8, y - mh / 2));
+  menu.style.left = x + 'px'; menu.style.top = y + 'px';
+  menu.hidden = false; atualizarCubo();
+}
+function fecharMenu() { menu.hidden = true; }
+$('bVistas').addEventListener('pointerdown', e => e.stopPropagation());
+$('bVistas').addEventListener('click', () => {
+  if (!menu.hidden) { fecharMenu(); return; }
+  const guarda = mouseNoPalco; mouseNoPalco = null; abrirMenu(); mouseNoPalco = guarda;
+});
+function escolher(v) { fecharMenu(); if (v === 'normal') normalA(ultimoPonto); else if (v === 'inicio') home(); else vista(v); }
+for (const b of menu.querySelectorAll('[data-v]')) b.addEventListener('click', () => escolher(b.dataset.v));
+const TECLAS = {0: 'inicio', 1: 'frente', 2: 'tras', 3: 'esquerda', 4: 'direita', 5: 'topo', 6: 'baixo', 7: 'iso', 8: 'normal'};
+document.addEventListener('keydown', e => {
+  const a = document.activeElement, tag = a ? a.tagName : '';
+  if (!menu.hidden) {
+    if (e.key === 'Escape') { e.preventDefault(); fecharMenu(); return; }
+    if (TECLAS[e.key] && !(e.key === '8' && !ultimoPonto)) { e.preventDefault(); escolher(TECLAS[e.key]); return; }
+    return;
+  }
+});
+document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target)) fecharMenu(); });
+
+
+// ---------- botão direito: cubo de vistas no mouse (arrastar com o direito continua movendo)
+let direito = null;
+canvas.addEventListener('pointerdown', ev => { if (ev.button === 2) direito = [ev.clientX, ev.clientY]; });
+canvas.addEventListener('contextmenu', ev => ev.preventDefault());
+addEventListener('pointerup', ev => {          // abre ao soltar (no Linux o contextmenu vem ao apertar)
+  if (ev.button !== 2 || !direito) return;
+  const longe = Math.hypot(ev.clientX - direito[0], ev.clientY - direito[1]) > 5; direito = null;
+  if (longe) return;
+  const a = acertar(ev); if (a) ultimoPonto = a;           // "de frente para o ponto" usa onde clicou
+  const r = stage.getBoundingClientRect(); mouseNoPalco = [ev.clientX - r.left, ev.clientY - r.top];
+  abrirMenu();
+});
+// ---------- duplo clique: câmera perpendicular ao ponto
+canvas.addEventListener('dblclick', ev => {
+  if (modoFuro) return;
+  const a = acertar(ev); if (!a || !a.n) return;
+  ultimoPonto = a;
+  const dist = Math.max(60, Math.min(cam.position.distanceTo(ctl.target), 220));
+  const n = a.n.clone().normalize();
+  voo = {t0: performance.now(), dur: 450, p0: cam.position.clone(), t0v: ctl.target.clone(),
+         p1: a.p.clone().addScaledVector(n, dist).add(new THREE.Vector3(0, Math.abs(n.z) > 0.99 ? -0.01 : 0, 0)), t1: a.p.clone()};
+});
+function animarVoo() {
+  if (!voo) return;
+  const k = Math.min(1, (performance.now() - voo.t0) / voo.dur), s = k * k * (3 - 2 * k);
+  cam.position.lerpVectors(voo.p0, voo.p1, s); ctl.target.lerpVectors(voo.t0v, voo.t1, s);
+  if (k >= 1) voo = null;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modoFuro) { setFuro(false); $('tconc').style.display = 'none'; } });
+$('bFuro2').addEventListener('click', () => setFuro(!modoFuro));
+$('ex').addEventListener('input', () => {
+  if (+$('ex').value < 4) $('ex').value = 0;       // perto do zero, encosta no zero
+  $('ex0').classList.toggle('ativo', +$('ex').value === 0);
+  layout(); atualizarGuias(); montarReferencias();
+});
+$('ex0').addEventListener('click', () => { $('ex').value = 0; $('ex').dispatchEvent(new Event('input')); });
+$('ex0').classList.add('ativo');
+$('bCut').addEventListener('click', () => setCut(!cutOn));
+$('bMark').addEventListener('click', () => { markOn = !markOn; $('bMark').setAttribute('aria-pressed', markOn); });
+$('bHome').addEventListener('click', home);
+$('bPlanos').addEventListener('click', () => {      // planos e réguas somem e voltam juntos
+  mostrarPlanos = mostrarReguas = !mostrarPlanos;
+  planos.visible = grid.visible = refs.visible = mostrarPlanos; $('bPlanos').setAttribute('aria-pressed', mostrarPlanos);
+});
+
+// ---------- geração
+const WASM_URL = 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.wasm';
+let wasmBin = null, geracao = 0;
+// Instância nova do WASM a cada geração: a memória da anterior é descartada inteira.
+async function novoG() {
+  if (wasmBin === null) {
+    try { const r = await fetch(WASM_URL); if (!r.ok) throw new Error(r.status); wasmBin = await r.arrayBuffer(); }
+    catch (e) { console.warn('wasm por fetch falhou, usando carregamento padrão', e); wasmBin = false; }
+  }
+  const w = await Module(wasmBin ? {wasmBinary: wasmBin.slice(0)} : {}); w.setup();
+  return criar(w);
+}
+function aviso(txt) {
+  $('aviso').style.display = txt ? 'flex' : 'none';
+  $('avisoTxt').textContent = txt || '';
+}
+let timer = null;
+function agendar(espera = 600) { autoPassos = 0; sincronizarAletasAuto(); sincronizarDiametro(); sincronizarMaterial(); guardar(); clearTimeout(timer); $('busy').style.display = 'block'; timer = setTimeout(gerar, espera); }
+// Histórico: cada versão que gerou certo. "Voltar um passo" volta para a última que deu certo.
+const historico = [];
+function registrarOk() {
+  const s = JSON.stringify(P);
+  if (historico[historico.length - 1] !== s) historico.push(s);
+  if (historico.length > 60) historico.shift();
+  $('bUndo').disabled = historico.length < 2;
+}
+function restaurar(s) { P = mesclar(PADRAO, JSON.parse(s)); preencher(); agendar(0); }
+function voltarUmPasso() {
+  // com erro na tela: volta para a última versão boa; sem erro: desfaz a última mudança boa
+  if (res === null && historico.length) restaurar(historico[historico.length - 1]);
+  else if (historico.length >= 2) { historico.pop(); restaurar(historico[historico.length - 1]); }
+}
+function status(t, err) { const s = $('st'); s.textContent = t; s.className = err ? 'err' : ''; }
+async function gerar() {
+  const minha = ++geracao;
+  try {
+    const t0 = performance.now();
+    const Gn = await novoG();
+    const r = Gn.gerar(P), a = Gn.analisar(P, r);
+    if (minha !== geracao) return;          // chegou uma mudança mais nova
+    G = Gn; res = r; an = a;
+    if (+P.aletas.auto === 1 && autoPassos < 4) {
+      const s = envergaduraIdeal(Gn, r, a);
+      if (s != null && s !== +P.aletas.envergadura) {
+        P.aletas.envergadura = s; autoPassos++;
+        const el = document.querySelector('[data-k="aletas.envergadura"]'); if (el) el.value = s;
+        guardar(); gerar(); return;          // gera de novo com a aleta nova (o peso dela muda um pouco o CG)
+      }
+    }
+    autoPassos = 0;
+    const novosAutos = r.autos || [];
+    if (JSON.stringify(novosAutos) !== JSON.stringify(autosUlt)) { autosUlt = novosAutos; desenharFuros(); }   // só redesenha se mudou (não tira o foco de quem está digitando)
+    mostrar(); resultados(); aviso(''); registrarOk();
+    if (!$('telaVoo').hidden) desenharVoo();
+    status(`${res.pecas.length} peças geradas em ${fmt((performance.now() - t0) / 1000, 1)} s`);
+    $('zip').disabled = false;
+  } catch (e) {
+    if (minha !== geracao) return;
+    res = null;
+    const txt = e instanceof ErroProjeto ? e.message : 'Erro: ' + (e && e.message || e);
+    status(txt, true);
+    aviso(txt + (objs.length ? ' (a imagem mostra a última versão que deu certo)' : ''));
+    if (!(e instanceof ErroProjeto)) console.error(e);
+    $('zip').disabled = true;
+  }
+  if (minha === geracao) $('busy').style.display = 'none';
+}
+function relatorio() {
+  const L = [`Comprimento total: ${fmt(an.comprimento)} mm   Diâmetro: ${fmt(P.diametro)} mm`, `Peças (${P.material === 'custom' ? 'material personalizado' : (NOME_MATERIAL[P.material] || P.material)} maciço, ${fmt(P.densidade, 2)} g/cm³, aproximado):`];
+  for (const p of res.pecas) L.push(`   ${p.nome.padEnd(24)} ${fmt(p.massa, 1).padStart(6)} g`);
+  L.push(`   ${'estrutura'.padEnd(24)} ${fmt(an.massaEstrutura, 1).padStart(6)} g`);
+  for (const [n, m] of an.cargas) if (m) L.push(`   + ${n.padEnd(22)} ${fmt(m, 1).padStart(6)} g`);
+  L.push(`Massa na decolagem: ${fmt(an.massaTotal)} g`, `CG a ${fmt(an.cg)} mm da base | CP a ${fmt(an.cp)} mm da base`,
+    `Margem de estabilidade: ${fmt(an.margem, 2)} calibres ${an.margem >= 1 ? '(OK)' : '(INSTÁVEL: precisa de 1,0 ou mais)'}`);
+  if (an.lastroExtra > 0.5) L.push(`Sugestão: +${Math.ceil(an.lastroExtra)} g de lastro na ponta da ogiva, ou aletas maiores.`);
+  return L.join('\r\n');
+}
+function resultados() {
+  $('kL').textContent = fmt(an.comprimento) + ' mm';
+  $('kM').textContent = fmt(an.massaTotal) + ' g';
+  $('kS').textContent = fmt(an.margem, 2);
+  $('kP').textContent = fmt(an.massaEstrutura) + ' g';
+  const m = $('msg');
+  if (an.margem >= 1 && an.margem <= 3) { m.className = 'msg ok'; m.textContent = `Estável: o CP fica ${fmt(an.cg - an.cp)} mm abaixo do CG.`; }
+  else if (an.margem > 3) { m.className = 'msg'; m.textContent = 'Margem muito alta: pode virar contra o vento. Dá para reduzir lastro ou aletas.'; }
+  else { m.className = 'msg bad'; m.textContent = `Instável. ` + (an.lastroExtra > 0.5 ? `Coloque +${Math.ceil(an.lastroExtra)} g de lastro na ponta da ogiva ou aumente as aletas.` : 'Aumente as aletas.'); }
+  $('avisos').textContent = (res.avisos || []).join(' ');
+  const tb = $('pecas'); tb.textContent = '';
+  for (const p of [...res.pecas].sort((x, y) => x.nome.localeCompare(y.nome))) {   // 01 ogiva primeiro
+    const [x, y, z] = p.tam;
+    const tr = tb.insertRow();
+    const a = tr.insertCell(); const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = p.cor;
+    a.append(sw, document.createTextNode(p.nome.replace(/_/g, ' ')));
+    const dim = document.createElement('span'); dim.className = 'note'; dim.style.display = 'block';
+    dim.textContent = `${fmt(x)} × ${fmt(y)} × ${fmt(z)} mm`; a.append(dim);
+    if (x > MESA - 12 || y > MESA - 12 || z > 250) { const w = document.createElement('span'); w.className = 'warn'; w.textContent = 'não cabe na mesa de 220 mm'; a.append(w); }
+    const b = tr.insertCell(); b.className = 'r'; b.textContent = fmt(p.massa, 1) + ' g';
+    const c = tr.insertCell(); c.className = 'r'; const bt = document.createElement('button'); bt.textContent = 'STL';
+    bt.setAttribute('aria-label', `Baixar STL de ${p.nome}`);
+    bt.addEventListener('click', () => baixar(new Blob([G.stl(p.mesh)], {type: 'model/stl'}), p.nome + '.stl'));
+    c.append(bt);
+  }
+}
+// online (artifact do Claude) o download passa pelo "downloads" do visualizador; aberto do computador, link normal
+const dlPronto = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+async function baixar(blob, nome) {
+  const dl = await dlPronto;
+  if (!dl) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return;
+  }
+  if (/\.stl$/i.test(nome)) {              // o visualizador não aceita .stl solto: vai dentro de um .zip
+    const z = new JSZip(); z.file(nome, blob);
+    blob = await z.generateAsync({type: 'blob', compression: 'DEFLATE'}); nome = nome.replace(/\.stl$/i, '.zip');
+  }
+  try { await dl.save({filename: nome, data: blob}); }
+  catch (e) { if (e && e.code !== 'declined') $('st').textContent = 'Não foi possível salvar o arquivo aqui.'; }
+}
+$('zip').addEventListener('click', async () => {
+  if (!res) return;
+  const z = new JSZip(), pasta = z.folder('FogueteModular');
+  for (const p of res.pecas) pasta.file(p.nome + '.stl', G.stl(p.mesh));
+  pasta.file('perfil_v3se_pla.ini', PERFIL_INI);
+  pasta.file('projeto.json', JSON.stringify(P, null, 1));
+  pasta.file('relatorio.txt', relatorio());
+  pasta.file('LEIA-ME.txt', 'Como gerar o G-code no PrusaSlicer:\r\n1. Arquivo > Importar > Importar configuração > perfil_v3se_pla.ini (só na primeira vez)\r\n2. Arraste um STL, clique em Fatiar e depois em Exportar G-code.\r\n\r\n' + relatorio());
+  baixar(await z.generateAsync({type: 'blob'}), 'FogueteModular.zip');
+});
+$('salvar').addEventListener('click', () => baixar(new Blob([JSON.stringify(P, null, 1)], {type: 'application/json'}), 'projeto_foguete.json'));
+$('abrir').addEventListener('click', () => $('arq').click());
+$('arq').addEventListener('change', async () => {
+  const f = $('arq').files[0]; if (!f) return;
+  try { P = deProjeto(JSON.parse(await f.text())); preencher(); primeira = true; agendar(); }
+  catch (e) { status('Não consegui abrir esse projeto: ' + e.message, true); }
+  $('arq').value = '';
+});
+function padrao() { P = structuredClone(PADRAO); preencher(); primeira = true; agendar(); }
+$('reset').addEventListener('click', padrao);
+$('avisoVoltar').addEventListener('click', voltarUmPasso);
+$('bUndo').addEventListener('click', voltarUmPasso);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { e.preventDefault(); voltarUmPasso(); }
+});
+
+// ---------- início
+aplicarSteppers(); montarFormas(); P = carregarEstado(); preencher(); size();
+try {
+  await gerar();
+  if (!res && !objs.length) {             // projeto salvo inválido: abre o padrão para ter o que mostrar
+    const salvo = P; P = structuredClone(PADRAO); preencher(); await gerar();
+    if (res) status('O último projeto salvo tinha uma medida que não fecha; abri o foguete padrão.', true);
+    else P = salvo;
+  }
+} catch (e) {
+  status('Não consegui carregar o motor de geometria. Verifique a internet e abra no Chrome ou Edge. (' + e.message + ')', true);
+}
+</script>
+</body>
+</html>
