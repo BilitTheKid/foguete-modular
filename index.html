@@ -91,8 +91,7 @@ header{align-items:center}
 .vis>button[aria-pressed=false] svg{opacity:.55}
 .vis>button:hover{border-color:var(--ink)}
 .vis>button.largo{grid-column:1 / -1}
-/* resultado preso no alto do menu */
-.resumo{position:sticky;top:-4px;z-index:3;background:var(--bg);margin:0 -16px;padding:10px 16px 8px;border-bottom:2px solid var(--ink)}
+/* aba Resultado */
 .resumo .big{gap:8px 10px}.resumo .msg{margin:6px 0 0;font-size:12px}.resumo .msg:empty{display:none}
 /* barra de vista dentro do desenho 3D */
 .stage>.vis{position:absolute;left:0;right:0;bottom:12px;margin:0 auto!important;width:max-content;z-index:4;display:flex;gap:4px;margin:0;padding:5px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 2px 8px rgba(0,0,0,.1);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
@@ -250,7 +249,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 </header>
 <main>
 <section class="col left" aria-label="Parâmetros">
- <div class="resumo" aria-label="Resultado">
+ <details class="sec" name="painel">
+  <summary>Resultado</summary>
+  <div class="corpo resumo">
   <div class="big">
    <div><b id="kL">—</b><span>comprimento</span></div>
    <div><b id="kM">—</b><span>massa na decolagem</span></div>
@@ -259,7 +260,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
   <p class="msg" id="msg"></p>
   <p class="msg bad" id="avisos"></p>
- </div>
+  </div>
+ </details>
  <details class="sec" name="painel">
   <summary>Foguete</summary>
   <div class="corpo">
