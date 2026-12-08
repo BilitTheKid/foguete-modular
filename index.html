@@ -1902,6 +1902,40 @@ function furoNoMouse(ev) {
   return melhor;
 }
 let arrasteFuro = null;
+// Ponto do arraste calculado direto na superfície "ideal" (cilindro do tubo, plano da face ou da aleta),
+// sem depender do que o mouse acerta na malha: assim o furo não trava em degraus, bordas ou no vão do próprio furo.
+function pontoArraste(ev, arr) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, cam);
+  const O = ray.ray.origin, D = ray.ray.direction, f = arr.f, c = copiasFuro(f)[arr.k] || f;
+  const oAtual = objs.find(o => o.grupo === f.modulo && !o.tampa); if (!oAtual) return null;
+  const x0 = oAtual.mesh.position.x;
+  const tipo = f.tipo || 'radial';
+  if (tipo === 'radial') {
+    const R = P.diametro / 2, ox = O.x - x0, oy = O.y;
+    const A = D.x * D.x + D.y * D.y, B = 2 * (ox * D.x + oy * D.y), C = ox * ox + oy * oy - R * R, disc = B * B - 4 * A * C;
+    let t;
+    if (A < 1e-9) return null;
+    if (disc >= 0) t = (-B - Math.sqrt(disc)) / (2 * A);          // lado da frente do tubo
+    else t = -B / (2 * A);                                          // mouse fora do tubo: ponto mais perto da borda
+    const p = O.clone().addScaledVector(D, t);
+    const ang = Math.atan2(p.y, p.x - x0);
+    p.x = x0 + R * Math.cos(ang); p.y = R * Math.sin(ang);
+    // módulo pela altura: primeiro o corpo de cada módulo, depois a parte do encaixe
+    let o = null;
+    for (const q of objs) { if (q.tampa || !q.mesh.visible) continue; const L = +P.modulos[q.grupo].comprimento; const z = p.z - q.mesh.position.z; if (z >= 0 && z <= L) { o = q; break; } }
+    if (!o) for (const q of objs) { if (q.tampa || !q.mesh.visible) continue; const s = segmentos(q.grupo)[0]; const z = p.z - q.mesh.position.z; if (s && z >= s.z0 && z < 0) { o = q; break; } }
+    if (!o) o = oAtual;
+    return {o, p, n: new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0)};
+  }
+  // axial: plano horizontal na altura do furo; face (aleta): plano da própria aleta
+  const n = tipo === 'axial' ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(Math.cos((c.na || 0) * Math.PI / 180), Math.sin((c.na || 0) * Math.PI / 180), 0);
+  const p0 = new THREE.Vector3(x0 + c.x, c.y, oAtual.mesh.position.z + c.z), den = n.dot(D);
+  if (Math.abs(den) < 1e-6) return null;
+  const p = O.clone().addScaledVector(D, n.dot(p0.clone().sub(O)) / den);
+  return {o: oAtual, p, n};
+}
 stage.addEventListener('pointerdown', ev => {
   if (ev.button !== 0 || ev.target !== canvas) return;       // funciona também com o modo furo ligado
   const alvo = furoNoMouse(ev); if (!alvo) return;
@@ -1913,7 +1947,7 @@ stage.addEventListener('pointerdown', ev => {
 }, true);
 canvas.addEventListener('pointermove', ev => {
   if (!arrasteFuro) { canvas.classList.toggle('pega', !!furoNoMouse(ev)); return; }
-  const a = acertar(ev); if (!a) return;
+  const a = pontoArraste(ev, arrasteFuro); if (!a) return;
   const f = arrasteFuro.f, pf = pontoFuro(a, ev.shiftKey), p = f.padrao || {}, n = Math.max(1, Math.round(+p.n || 1)), k = arrasteFuro.k;
   const tipo = f.tipo || 'radial', tipoNovo = pf.face ? 'face' : pf.axial ? 'axial' : 'radial';
   if (tipo !== tipoNovo) return;                            // furo lateral continua lateral, axial continua axial
