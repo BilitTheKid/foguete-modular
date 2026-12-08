@@ -191,10 +191,18 @@ ol.passos{padding-left:18px;margin:6px 0;font-size:13px}
 .mvt{font-weight:700;font-size:14px;display:flex;justify-content:space-between;margin-bottom:8px}
 .mvt span{font-weight:600;font-size:11px;color:var(--mut);border:1px solid var(--rule);padding:1px 6px}
 .mvr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:6px}
-.cubo-area{position:relative;height:280px;user-select:none;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--bg) 92%,transparent) 0 58%,transparent 71%)}
+.cubo-area{position:relative;height:280px;user-select:none;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--bg) 85%,transparent) 0 52%,transparent 70%)}
+.cubo-area .aba{position:absolute;z-index:2;min-height:0;padding:0;border:0;background:#8e959c;opacity:.85;cursor:pointer}
+.cubo-area .aba:hover{background:#2f7fe0;opacity:1}
+.cubo-area .aba-e,.cubo-area .aba-d{top:50%;width:26px;height:120px;margin-top:-60px}
+.cubo-area .aba-e{left:-6px;clip-path:polygon(0 18%,100% 0,100% 100%,0 82%)}
+.cubo-area .aba-d{right:-6px;clip-path:polygon(0 0,100% 18%,100% 82%,0 100%)}
+.cubo-area .aba-c,.cubo-area .aba-b{left:50%;height:26px;width:120px;margin-left:-60px}
+.cubo-area .aba-c{top:-8px;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+.cubo-area .aba-b{bottom:-8px;clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
 #cuboGL{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 #cubo,.canto{display:none!important}
-.cubo-nome{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-size:12px;font-weight:700;color:var(--ink);pointer-events:none}
+.cubo-nome{position:absolute;left:0;right:0;bottom:-30px;text-align:center;font-size:12px;font-weight:700;color:var(--ink);pointer-events:none}
 #menuVista{padding:6px 6px 22px;width:280px;background:transparent;border:0;box-shadow:none}
 .cubo{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 .cubo .face{position:absolute;width:90px;height:90px;left:-45px;top:-45px;display:flex;align-items:center;justify-content:center;
@@ -1990,89 +1998,119 @@ function montarFacesCubo() {
 }
 montarFacesCubo();
 var cuboPronto = true;
-// ---------- seletor de vistas (como o View Selector do SolidWorks): cubo transparente com o foguete dentro.
-// 26 regiões: 6 faces, 12 arestas e 8 cantos. Passe o mouse para destacar e clique para ir para aquela vista.
+// ---------- seletor de vistas no estilo do View Selector do SolidWorks:
+// cubo chanfrado transparente (6 faces, 12 arestas, 8 cantos = 26 regiões) com o foguete dentro.
+// Passe o mouse para destacar em azul e clique para ir para aquela vista. As abas cinzas giram 90°.
 const SEL = (() => {
+  const area = $('cuboArea');
   const cv = document.createElement('canvas'); cv.id = 'cuboGL'; cv.setAttribute('aria-label', 'Seletor de vistas: clique numa face, aresta ou canto');
-  $('cuboArea').append(cv);
-  const nome = document.createElement('div'); nome.className = 'cubo-nome'; $('cuboArea').append(nome);
+  area.append(cv);
+  for (const [lado, txt] of [['e', 'Girar 90° para a esquerda'], ['d', 'Girar 90° para a direita'], ['c', 'Girar 90° para cima'], ['b', 'Girar 90° para baixo']]) {
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'aba aba-' + lado; t.title = txt; t.setAttribute('aria-label', txt);
+    t.addEventListener('click', ev => { ev.stopPropagation(); girar90(lado); }); area.append(t);
+  }
+  const nome = document.createElement('div'); nome.className = 'cubo-nome'; area.append(nome);
   const rd = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
   rd.setPixelRatio(Math.min(devicePixelRatio, 2));
-  const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cm.up.set(0, 0, 1);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.9));
-  const luz = new THREE.DirectionalLight(0xffffff, 0.6); sc.add(luz);
-  const caixa = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2),
-    new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide}));
-  sc.add(caixa);
-  // linhas das 26 regiões (cada face dividida em 3 × 3, cortes a ±0,6)
-  const pts = [], k = 0.6, V = (x, y, z) => new THREE.Vector3(x, y, z);
-  for (const ax of [0, 1, 2]) for (const sgn of [-1, 1]) for (const c of [-k, k]) {
-    const a = [0, 0, 0], b = [0, 0, 0], u = (ax + 1) % 3, w = (ax + 2) % 3;
-    a[ax] = b[ax] = sgn; a[u] = c; b[u] = c; a[w] = -1; b[w] = 1; pts.push(V(...a), V(...b));
-    const a2 = [0, 0, 0], b2 = [0, 0, 0]; a2[ax] = b2[ax] = sgn; a2[w] = c; b2[w] = c; a2[u] = -1; b2[u] = 1; pts.push(V(...a2), V(...b2));
+  const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(28, 1, 0.1, 100); cm.up.set(0, 0, 1);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 1.0));
+  const luz = new THREE.DirectionalLight(0xffffff, 0.55); sc.add(luz);
+  const a = 0.62;                         // tamanho da face plana (o resto é chanfro)
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const regioes = [];
+  const matBase = () => new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide});
+  const linhaBase = () => new THREE.LineBasicMaterial({color: 0x8a939c, transparent: true, opacity: 0.95});
+  function regiao(verts, dir) {
+    // encolhe um pouco a região em direção ao centro: sobra um vão entre as regiões, como no SolidWorks
+    const c = verts.reduce((s, v) => s.add(v), V(0, 0, 0)).multiplyScalar(1 / verts.length);
+    const vs = verts.map(v => v.clone().lerp(c, 0.07));
+    const g = new THREE.BufferGeometry().setFromPoints(vs);
+    const idx = []; for (let i = 1; i < vs.length - 1; i++) idx.push(0, i, i + 1); g.setIndex(idx);
+    const m = new THREE.Mesh(g, matBase()); m.userData.dir = dir; m.renderOrder = 2; sc.add(m);
+    const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(vs), linhaBase()); l.renderOrder = 3; sc.add(l);
+    regioes.push({m, l, g});
   }
-  const linhasReg = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: 0x9aa3ad, transparent: true, opacity: 0.8}));
-  sc.add(linhasReg);
-  sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2)), new THREE.LineBasicMaterial({color: 0x6b7480})));
-  const realce = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({color: 0x3d8bfd, transparent: true, opacity: 0.45, depthWrite: false}));
-  realce.visible = false; sc.add(realce);
+  const S = [-1, 1], eixo = (i, val, rest) => { const p = [0, 0, 0]; p[i] = val; return p; };
+  // 6 faces
+  for (let i = 0; i < 3; i++) for (const s of S) {
+    const u = (i + 1) % 3, w = (i + 2) % 3, vs = [];
+    for (const [pu, pw] of [[-a, -a], [a, -a], [a, a], [-a, a]]) { const p = [0, 0, 0]; p[i] = s; p[u] = pu; p[w] = pw; vs.push(V(...p)); }
+    const d = {x: 0, y: 0, z: 0}; d['xyz'[i]] = s; regiao(vs, d);
+  }
+  // 12 arestas
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) for (const si of S) for (const sj of S) {
+    const k = 3 - i - j, vs = [];
+    for (const [ci, cj, ck] of [[si, sj * a, -a], [si, sj * a, a], [si * a, sj, a], [si * a, sj, -a]]) { const p = [0, 0, 0]; p[i] = ci; p[j] = cj; p[k] = ck; vs.push(V(...p)); }
+    const d = {x: 0, y: 0, z: 0}; d['xyz'[i]] = si; d['xyz'[j]] = sj; regiao(vs, d);
+  }
+  // 8 cantos
+  for (const sx of S) for (const sy of S) for (const sz of S)
+    regiao([V(sx, sy * a, sz * a), V(sx * a, sy, sz * a), V(sx * a, sy * a, sz)], {x: sx, y: sy, z: sz});
   const mini = new THREE.Group(); sc.add(mini);
+  // casca invisível um pouco menor: esconde as linhas e faces de trás do cubo (o foguete já foi desenhado antes)
+  const casca = new THREE.Group(); casca.renderOrder = 1;
+  for (const r of regioes) { const c = new THREE.Mesh(r.g, new THREE.MeshBasicMaterial({colorWrite: false, side: THREE.DoubleSide})); c.renderOrder = 1; casca.add(c); }
+  casca.scale.setScalar(0.97); sc.add(casca);
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-  let zona = null;
-  const NOMES = {x1: 'Direita', x_1: 'Esquerda', y_1: 'Frente', y1: 'Trás', z1: 'Topo', z_1: 'Baixo'};
+  let atual = null;
+  const NOMES = {x: ['Esquerda', 'Direita'], y: ['Frente', 'Trás'], z: ['Baixo', 'Topo']};
   const nomeZona = d => {
-    const partes = [];
-    if (d.y) partes.push(NOMES['y' + (d.y > 0 ? '1' : '_1')]);
-    if (d.x) partes.push(NOMES['x' + (d.x > 0 ? '1' : '_1')]);
-    if (d.z) partes.push(NOMES['z' + (d.z > 0 ? '1' : '_1')]);
-    return partes.length === 3 ? 'Isométrica · ' + partes.join(' / ') : partes.join(' / ');
+    const p = []; for (const k of ['y', 'x', 'z']) if (d[k]) p.push(NOMES[k][d[k] > 0 ? 1 : 0]);
+    return p.length === 3 ? 'Isométrica · ' + p.join(' / ') : p.join(' / ');
   };
   function montarMini() {          // cópia do foguete (mesmas malhas) cabendo dentro do cubo
     for (const c of [...mini.children]) mini.remove(c);
     if (!objs.length) return;
     let zmin = Infinity, zmax = -Infinity;
     for (const o of objs) { o.mesh.geometry.computeBoundingBox(); const b = o.mesh.geometry.boundingBox; zmin = Math.min(zmin, o.z + b.min.z); zmax = Math.max(zmax, o.z + b.max.z); }
-    const s = 1.7 / Math.max(1, zmax - zmin);
+    const s = 1.75 / Math.max(1, zmax - zmin);
     for (const o of objs) {
       if (ocultos.has(o.grupo)) continue;
-      const m = new THREE.Mesh(o.mesh.geometry, new THREE.MeshStandardMaterial({color: o.mesh.material.color, roughness: 0.55}));
-      m.position.set(o.tampa ? 0 : 0, 0, o.z); mini.add(m);
+      const m = new THREE.Mesh(o.mesh.geometry, new THREE.MeshStandardMaterial({color: o.mesh.material.color, roughness: 0.5}));
+      m.position.set(0, 0, o.z); mini.add(m);
     }
     mini.scale.setScalar(s); mini.position.z = -(zmin + zmax) / 2 * s;
   }
-  function regiao(ev) {
+  function apontada(ev) {
     const r = cv.getBoundingClientRect();
     ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, cm);
-    const h = ray.intersectObject(caixa)[0]; if (!h) return null;
-    const p = h.point, d = {x: 0, y: 0, z: 0};
-    for (const a of ['x', 'y', 'z']) if (Math.abs(p[a]) > k - 0.001) d[a] = Math.sign(p[a]);
-    return d;
+    const h = ray.intersectObjects(regioes.map(x => x.m))[0];
+    return h ? regioes.find(x => x.m === h.object) : null;
   }
-  function mostrarRealce(d) {
-    zona = d; realce.visible = !!d; nome.textContent = d ? nomeZona(d) : '';
-    if (!d) return;
-    const tam = [], pos = [];
-    for (const a of ['x', 'y', 'z']) { if (d[a]) { tam.push(0.4); pos.push(d[a] * 0.8); } else { tam.push(1.2); pos.push(0); } }
-    realce.scale.set(...tam.map(t => t + 0.02)); realce.position.set(...pos);
+  function realcar(rg) {
+    if (atual) { atual.m.material.color.set(0xffffff); atual.m.material.opacity = 0.32; atual.l.material.color.set(0x8a939c); }
+    atual = rg; nome.textContent = rg ? nomeZona(rg.m.userData.dir) : '';
+    if (rg) { rg.m.material.color.set(0x8fc3ff); rg.m.material.opacity = 0.6; rg.l.material.color.set(0x2f7fe0); }
   }
-  cv.addEventListener('pointermove', ev => mostrarRealce(regiao(ev)));
-  cv.addEventListener('pointerleave', () => mostrarRealce(null));
+  cv.addEventListener('pointermove', ev => realcar(apontada(ev)));
+  cv.addEventListener('pointerleave', () => realcar(null));
   cv.addEventListener('click', ev => {
-    const d = regiao(ev); if (!d) return;
-    const dir = new THREE.Vector3(d.x, d.y, d.z * (d.x || d.y ? 0.82 : 1)).normalize();
+    const rg = apontada(ev); if (!rg) return;
+    const d = rg.m.userData.dir, dir = V(d.x, d.y, d.z * (d.x || d.y ? 0.82 : 1)).normalize();
     if (Math.abs(dir.z) > 0.99) dir.y = -0.0001;
     fecharMenu(); vistaDir(dir.normalize(), !d.x && !d.y);
   });
+  function girar90(lado) {          // gira a vista atual 90° em volta do foguete
+    const d = new THREE.Vector3().subVectors(cam.position, ctl.target).normalize();
+    if (lado === 'e' || lado === 'd') d.applyAxisAngle(V(0, 0, 1), (lado === 'e' ? -1 : 1) * Math.PI / 2);
+    else {
+      const lat = new THREE.Vector3().crossVectors(d, V(0, 0, 1)).normalize();
+      if (lat.lengthSq() < 0.01) lat.set(1, 0, 0);
+      d.applyAxisAngle(lat, (lado === 'c' ? 1 : -1) * Math.PI / 2);
+      if (Math.abs(d.z) > 0.99) d.y -= 0.0001;
+    }
+    fecharMenu(); vistaDir(d.normalize(), Math.abs(d.z) > 0.99);
+  }
   return {
-    abrir() { montarMini(); mostrarRealce(null); },
+    abrir() { montarMini(); realcar(null); },
     desenhar() {
       const w = cv.clientWidth, hh = cv.clientHeight; if (!w) return;
       if (cv.width !== Math.round(w * rd.getPixelRatio())) rd.setSize(w, hh, false);
       cm.aspect = w / hh; cm.updateProjectionMatrix();
       const d = new THREE.Vector3().subVectors(cam.position, ctl.target).normalize();
-      cm.position.copy(d).multiplyScalar(6.2); cm.up.copy(cam.up); cm.lookAt(0, 0, 0);
-      luz.position.copy(cm.position).add(new THREE.Vector3(1, -1, 2));
+      cm.position.copy(d).multiplyScalar(5.4); cm.up.copy(cam.up); cm.lookAt(0, 0, 0);
+      luz.position.copy(cm.position).add(V(1, -1, 2));
       rd.render(sc, cm);
     },
   };
