@@ -139,6 +139,10 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .furo{display:flex;flex-direction:column;gap:6px;font-size:13px;border:1px solid var(--rule);padding:8px}
 .furo:hover,.furo:focus-within{border-color:#ffb000;box-shadow:0 0 0 2px rgba(255,176,0,.35)}
 .ftopo{display:flex;align-items:flex-start;gap:8px}.ftopo>span{flex:1}
+.furo.fechado{gap:0}.furo.fechado>.fctr{display:none}
+.furo .seta{min-height:32px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center}
+.furo .seta svg{width:18px;height:18px;transition:transform .15s}.furo:not(.fechado) .seta svg{transform:rotate(180deg)}
+#c.pega{cursor:grab}#c.pegando{cursor:grabbing}
 .fctr{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
 .fpad{border-top:1px dashed var(--rule);padding-top:6px}
 .fc select{min-height:32px;font-size:14px;padding:3px 6px}
@@ -239,6 +243,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
    <ul>
     <li>Esquerdo: girar · direito: arrastar · roda: zoom</li>
     <li>Clique num módulo: abre ele no menu</li>
+    <li>Arraste um <b>furo</b> no 3D para mudar ele de lugar (Shift: sem alinhar)</li>
     <li>Na lista de módulos, arraste um <b>tubo</b> (pelo número ou nome) para cima de outro: os dois trocam de lugar</li>
     <li>Duplo clique: fica de frente para o ponto</li>
     <li>Clique com o <b>direito</b>: vistas (1–8)</li>
@@ -1122,6 +1127,7 @@ function preencher() {
   for (const el of document.querySelectorAll('[data-k]')) { el.value = String(get(P, el.dataset.k)); if (el._mostrar) el._mostrar(); }
   desenharModulos(); desenharFuros(); sincronizarMaterial(); sincronizarAletasAuto();
 }
+const furosAbertos = new WeakSet();   // cartões de furo abertos (os outros ficam minimizados)
 let autosUlt = [];   // furos automáticos da última geração que deu certo
 function desenharFuros() {
   if (destaquePronto) limparDestaque();
@@ -1145,6 +1151,21 @@ function desenharFuros() {
     x.addEventListener('click', apagar);
     if (furo) { const ic = document.createElement('span'); ic.innerHTML = svgForma(furo.forma || 'redondo', 'ico-furo'); topo.append(ic.firstChild); }
     topo.append(t, x); row.append(topo);
+    if (furo) {          // cartão começa minimizado; clicar no título abre/fecha os campos
+      const aberto = furosAbertos.has(furo);
+      row.classList.toggle('fechado', !aberto);
+      const seta = document.createElement('button'); seta.type = 'button'; seta.className = 'seta';
+      seta.setAttribute('aria-expanded', aberto); seta.setAttribute('aria-label', (aberto ? 'Minimizar ' : 'Abrir ') + rotulo);
+      seta.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      const alternar = () => {
+        const ab = row.classList.toggle('fechado') === false;
+        if (ab) furosAbertos.add(furo); else furosAbertos.delete(furo);
+        seta.setAttribute('aria-expanded', ab); seta.setAttribute('aria-label', (ab ? 'Minimizar ' : 'Abrir ') + rotulo);
+      };
+      seta.addEventListener('click', alternar);
+      t.addEventListener('click', alternar); t.style.cursor = 'pointer';
+      topo.insertBefore(seta, x);
+    }
     if (furo) {
       const ctr = document.createElement('div'); ctr.className = 'fctr';
       const fm = furo.forma || 'redondo';
@@ -1836,10 +1857,74 @@ canvas.addEventListener('pointerup', ev => {
   if (temAltura(forma)) novo.h = +P.furo_altura || novo.d;
   if (P.furo_passa === 'tudo' || P.furo_passa === 'inteira') novo.passa = P.furo_passa;
   if (pf.conc !== -1) novo.conc = pf.conc;
-  P.furos.push(novo);
+  P.furos.push(novo); furosAbertos.add(novo);
   $('tconc').style.display = 'none';
   desenharFuros(); agendar(0);
 });
+// ---------- arrastar um furo já feito para outro lugar (no 3D, com o botão esquerdo)
+// Pega qualquer cópia do padrão; o furo base se move junto (o padrão continua igual).
+function posCopiaFuro(c, o) {
+  const x0 = o.mesh.position.x, z0 = o.mesh.position.z, R = P.diametro / 2 + 0.6;
+  if (c.tipo === 'axial' || c.tipo === 'face') return {p: new THREE.Vector3(x0 + c.x, c.y, z0 + c.z), n: null};
+  const a = c.ang * Math.PI / 180;
+  return {p: new THREE.Vector3(x0 + R * Math.cos(a), R * Math.sin(a), z0 + c.z), n: new THREE.Vector3(Math.cos(a), Math.sin(a), 0)};
+}
+function furoNoMouse(ev) {
+  const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  let melhor = null, dmin = 14;
+  const olhar = new THREE.Vector3(); cam.getWorldDirection(olhar);
+  (P.furos || []).forEach((f, idx) => {
+    const o = objs.find(o => o.grupo === f.modulo && !o.tampa); if (!o || !o.mesh.visible) return;
+    copiasFuro(f).forEach((c, k) => {
+      const {p, n} = posCopiaFuro(c, o);
+      if (n && n.dot(olhar) > 0.15) return;                 // lado de trás do tubo
+      if (cutOn && p.y < 0) return;
+      const s = p.clone().project(cam), sx = (s.x + 1) / 2 * r.width, sy = (1 - s.y) / 2 * r.height;
+      const d = Math.hypot(sx - mx, sy - my);
+      if (d < dmin) { dmin = d; melhor = {f, idx, k}; }
+    });
+  });
+  return melhor;
+}
+let arrasteFuro = null;
+stage.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0 || modoFuro || ev.target !== canvas) return;
+  const alvo = furoNoMouse(ev); if (!alvo) return;
+  ev.stopPropagation(); ev.preventDefault();                 // não deixa a câmera girar
+  arrasteFuro = {...alvo, antes: JSON.stringify(alvo.f), moveu: false};
+  canvas.setPointerCapture(ev.pointerId); canvas.classList.add('pegando'); ctl.enabled = false;
+  destacarFuro(alvo.f);
+}, true);
+canvas.addEventListener('pointermove', ev => {
+  if (!arrasteFuro) { if (!modoFuro) canvas.classList.toggle('pega', !!furoNoMouse(ev)); return; }
+  const a = acertar(ev); if (!a) return;
+  const f = arrasteFuro.f, pf = pontoFuro(a, ev.shiftKey), p = f.padrao || {}, n = Math.max(1, Math.round(+p.n || 1)), k = arrasteFuro.k;
+  const tipo = f.tipo || 'radial', tipoNovo = pf.face ? 'face' : pf.axial ? 'axial' : 'radial';
+  if (tipo !== tipoNovo) return;                            // furo lateral continua lateral, axial continua axial
+  const desfazCirc = (x, y, graus) => { const r = -graus * Math.PI / 180; return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]; };
+  const circ = p.tipo === 'circular' && n > 1 ? 360 * k / n : 0, lin = p.tipo === 'linear' && n > 1 ? k * (+p.passo || 0) : 0;
+  f.modulo = a.o.grupo;
+  if (tipo === 'radial') { f.z = Math.round((pf.z - lin) * 10) / 10; f.ang = Math.round((((pf.ang - circ) % 360) + 360) % 360 * 10) / 10; }
+  else {
+    const [x, y] = desfazCirc(pf.x, pf.y, circ); f.x = Math.round(x * 10) / 10; f.y = Math.round(y * 10) / 10; f.z = Math.round((pf.z - lin) * 10) / 10;
+    if (tipo === 'face') f.na = Math.round((((pf.na - circ) % 360) + 360) % 360);
+  }
+  if (pf.conc !== -1) f.conc = pf.conc; else delete f.conc;
+  arrasteFuro.moveu = true;
+  destacarFuro(f);
+  const tc = $('tconc'), rc = canvas.getBoundingClientRect();
+  if (pf.txt) { tc.textContent = pf.txt; tc.style.display = 'block'; tc.classList.toggle('meio', !!pf.snap); tc.style.left = (ev.clientX - rc.left) + 'px'; tc.style.top = (ev.clientY - rc.top) + 'px'; }
+  else tc.style.display = 'none';
+});
+function soltarFuro(ev) {
+  if (!arrasteFuro) return;
+  const {moveu} = arrasteFuro; arrasteFuro = null;
+  ctl.enabled = true; canvas.classList.remove('pegando'); $('tconc').style.display = 'none'; limparDestaque();
+  try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+  if (moveu) { desenharFuros(); agendar(0); }
+}
+canvas.addEventListener('pointerup', soltarFuro);
+canvas.addEventListener('pointercancel', soltarFuro);
 // ---------- clique num módulo: abre ele no menu lateral
 function selecionarModulo(i) {
   const sec = $('mods').closest('details');
