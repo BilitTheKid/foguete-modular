@@ -1890,13 +1890,17 @@ function furoNoMouse(ev) {
   const olhar = new THREE.Vector3(); cam.getWorldDirection(olhar);
   (P.furos || []).forEach((f, idx) => {
     const o = objs.find(o => o.grupo === f.modulo && !o.tampa); if (!o || !o.mesh.visible) return;
+    const atravessa = (f.passa === 'tudo' || f.passa === 'inteira') && (f.tipo || 'radial') === 'radial';
     copiasFuro(f).forEach((c, k) => {
-      const {p, n} = posCopiaFuro(c, o);
-      if (n && n.dot(olhar) > 0.15) return;                 // lado de trás do tubo
-      if (cutOn && p.y < 0) return;
-      const s = p.clone().project(cam), sx = (s.x + 1) / 2 * r.width, sy = (1 - s.y) / 2 * r.height;
-      const d = Math.hypot(sx - mx, sy - my);
-      if (d < dmin) { dmin = d; melhor = {f, idx, k}; }
+      // cada cópia do padrão pode ser pega; furo que atravessa também pela saída do outro lado do tubo
+      for (const oposto of atravessa ? [false, true] : [false]) {
+        const {p, n} = posCopiaFuro(oposto ? {...c, ang: c.ang + 180} : c, o);
+        if (n && n.dot(olhar) > 0.15) continue;               // lado de trás do tubo
+        if (cutOn && p.y < 0) continue;
+        const s = p.clone().project(cam), sx = (s.x + 1) / 2 * r.width, sy = (1 - s.y) / 2 * r.height;
+        const d = Math.hypot(sx - mx, sy - my);
+        if (d < dmin) { dmin = d; melhor = {f, idx, k, oposto}; }
+      }
     });
   });
   return melhor;
@@ -1952,7 +1956,7 @@ canvas.addEventListener('pointermove', ev => {
   const tipo = f.tipo || 'radial', tipoNovo = pf.face ? 'face' : pf.axial ? 'axial' : 'radial';
   if (tipo !== tipoNovo) return;                            // furo lateral continua lateral, axial continua axial
   const desfazCirc = (x, y, graus) => { const r = -graus * Math.PI / 180; return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]; };
-  const circ = p.tipo === 'circular' && n > 1 ? 360 * k / n : 0, lin = p.tipo === 'linear' && n > 1 ? k * (+p.passo || 0) : 0;
+  const circ = (p.tipo === 'circular' && n > 1 ? 360 * k / n : 0) + (arrasteFuro.oposto ? 180 : 0), lin = p.tipo === 'linear' && n > 1 ? k * (+p.passo || 0) : 0;
   f.modulo = a.o.grupo;
   if (tipo === 'radial') { f.z = Math.round((pf.z - lin) * 10) / 10; f.ang = Math.round((((pf.ang - circ) % 360) + 360) % 360 * 10) / 10; }
   else {
