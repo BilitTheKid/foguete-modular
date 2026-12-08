@@ -1484,9 +1484,9 @@ function home() {
   cam.up.set(0, 0, 1); voo = null;
   const e = +$('ex').value, ng = P.modulos.length - 1;
   const H = (res ? res.comprimento : 300) + deslocamento(ng);
-  const dist = (H / 2) / Math.tan(cam.fov * Math.PI / 360) * 1.25 / Math.min(1, cam.aspect * 1.6);
-  ctl.target.set(0, 0, H / 2);
-  cam.position.copy(ctl.target).addScaledVector(new THREE.Vector3(0.55, -0.8, 0.25).normalize(), dist); ctl.update();
+  const dir = new THREE.Vector3(0.55, -0.8, 0.25).normalize(), {alvo, dist} = enquadrar(dir);
+  ctl.target.copy(alvo);
+  cam.position.copy(alvo).addScaledVector(dir, dist); ctl.update();
 }
 // Separação: cada módulo sobe o vão escolhido + o comprimento do próprio encaixe (que fica dentro do de baixo),
 // assim o espaço VISÍVEL entre as peças é igual para todas. O encaixe sai aos poucos nos primeiros 15 mm.
@@ -1985,11 +1985,27 @@ function selecionarModulo(i) {
   if (c) setTimeout(() => c.scrollIntoView({block: 'center', behavior: 'smooth'}), 30);
 }
 // ---------- vistas perpendiculares aos 3 planos iniciais
-function distAjuste(H) { return (H / 2) / Math.tan(cam.fov * Math.PI / 360) * 1.25 / Math.min(1, cam.aspect * 1.6); }
-function vistaDir(dir, plana = false) {
+function distAjuste(H) { return (H / 2) / Math.tan(cam.fov * Math.PI / 360) * 1.1 / Math.min(1, cam.aspect * 1.6); }
+// Enquadra o foguete inteiro (com aletas e módulos separados) olhando na direção dir: testa os 8 cantos da caixa
+// em volta dele e calcula a menor distância em que todos cabem, com uma margem pequena e espaço para a barra de cima.
+function enquadrar(dir) {
   const H = (res ? res.comprimento : 300) + deslocamento(P.modulos.length - 1);
-  const alvo = new THREE.Vector3(0, 0, H / 2);
-  const dist = plana ? distAjuste(P.diametro * 4 + 120) + H / 2 : distAjuste(H) * 1.1;
+  const W = P.diametro / 2 + (+P.aletas.envergadura || 0);
+  const zmin = -(+P.motor.sobra || 0), alvo = new THREE.Vector3(0, 0, (H + zmin) / 2 + H * 0.02);
+  const d = dir.clone().normalize();
+  let dir_ = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1));
+  if (dir_.lengthSq() < 1e-6) dir_.set(1, 0, 0); dir_.normalize();
+  const cima = new THREE.Vector3().crossVectors(dir_, d).normalize();
+  const t = Math.tan(cam.fov * Math.PI / 360), m = 0.86;          // 86% da tela: sobra margem e lugar para a barra
+  let dist = 50;
+  for (const x of [-W, W]) for (const y of [-W, W]) for (const z of [zmin, H]) {
+    const v = new THREE.Vector3(x, y, z).sub(alvo), prof = v.dot(d);
+    dist = Math.max(dist, prof + Math.abs(v.dot(cima)) / (t * m), prof + Math.abs(v.dot(dir_)) / (t * cam.aspect * m));
+  }
+  return {alvo, dist};
+}
+function vistaDir(dir, plana = false) {
+  const {alvo, dist} = enquadrar(dir);
   voo = {t0: performance.now(), dur: 450, p0: cam.position.clone(), t0v: ctl.target.clone(), p1: alvo.clone().addScaledVector(dir, dist), t1: alvo};
 }
 function vista(qual) {
@@ -1999,9 +2015,8 @@ function vista(qual) {
   const dir = {frente: new THREE.Vector3(0, -1, 0), tras: new THREE.Vector3(0, 1, 0), lado: new THREE.Vector3(1, 0, 0), direita: new THREE.Vector3(1, 0, 0),
     esquerda: new THREE.Vector3(-1, 0, 0), topo: new THREE.Vector3(0, -0.0001, 1).normalize(), baixo: new THREE.Vector3(0, -0.0001, -1).normalize(),
     iso: new THREE.Vector3(1, -1, 0.82).normalize()}[qual];
-  const plana = qual === 'topo' || qual === 'baixo';
-  const dist = plana ? distAjuste(P.diametro * 4 + 120) + H / 2 : distAjuste(H) * (qual === 'iso' ? 1.1 : 1);
-  voo = {t0: performance.now(), dur: 450, p0: cam.position.clone(), t0v: ctl.target.clone(), p1: alvo.clone().addScaledVector(dir, dist), t1: alvo};
+  const q = enquadrar(dir);
+  voo = {t0: performance.now(), dur: 450, p0: cam.position.clone(), t0v: ctl.target.clone(), p1: q.alvo.clone().addScaledVector(dir, q.dist), t1: q.alvo};
 }
 // ---------- menu de vistas (botão direito ou botão Vistas, como no SolidWorks)
 let mouseNoPalco = null;
