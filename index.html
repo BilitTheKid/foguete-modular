@@ -2634,11 +2634,26 @@ $('zip').addEventListener('click', async () => {
   pasta.file('LEIA-ME.txt', 'Como gerar o G-code no PrusaSlicer:\r\n1. Arquivo > Importar > Importar configuração > perfil_v3se_pla.ini (só na primeira vez)\r\n2. Arraste um STL, clique em Fatiar e depois em Exportar G-code.\r\n\r\n' + relatorio());
   baixar(await z.generateAsync({type: 'blob'}), 'FogueteModular.zip');
 });
-$('salvar').addEventListener('click', () => baixar(new Blob([JSON.stringify(P, null, 1)], {type: 'application/json'}), 'projeto_foguete.json'));
+// Salvar projeto: no Chrome/Edge (GitHub ou arquivo aberto do PC) abre a janela "Salvar como" para escolher pasta e nome;
+// no visualizador do Claude usa o salvamento dele; nos outros navegadores baixa para a pasta Downloads
+let nomeProjeto = 'projeto_foguete';
+$('salvar').addEventListener('click', async () => {
+  const blob = new Blob([JSON.stringify(P, null, 1)], {type: 'application/json'});
+  const dl = await dlPronto;
+  if (!dl && window.showSaveFilePicker && window.self === window.top) {
+    try {
+      const h = await showSaveFilePicker({suggestedName: nomeProjeto + '.json', types: [{description: 'Projeto do Foguete Modular', accept: {'application/json': ['.json']}}]});
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      nomeProjeto = h.name.replace(/\.json$/i, ''); status('Projeto salvo: ' + h.name);
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  baixar(blob, nomeProjeto + '.json');
+});
 $('abrir').addEventListener('click', () => $('arq').click());
 $('arq').addEventListener('change', async () => {
   const f = $('arq').files[0]; if (!f) return;
-  try { P = deProjeto(JSON.parse(await f.text())); preencher(); primeira = true; agendar(); }
+  try { P = deProjeto(JSON.parse(await f.text())); nomeProjeto = f.name.replace(/\.json$/i, '') || nomeProjeto; preencher(); primeira = true; agendar(); }
   catch (e) { status('Não consegui abrir esse projeto: ' + e.message, true); }
   $('arq').value = '';
 });
