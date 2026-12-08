@@ -246,7 +246,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <li>Arraste um <b>furo</b> no 3D para mudar ele de lugar (Shift: sem alinhar)</li>
     <li>Na lista de módulos, arraste um <b>tubo</b> (pelo número ou nome) para cima de outro: os dois trocam de lugar</li>
     <li>Duplo clique: fica de frente para o ponto</li>
-    <li>Clique com o <b>direito</b>: vistas (1–8)</li>
+    <li><b>Espaço</b> ou clique com o <b>direito</b>: vistas (1–8)</li>
     <li><b>Ctrl+Z</b>: desfazer</li>
    </ul>
   </details>
@@ -438,7 +438,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <button id="bCut" aria-pressed="false" title="Ver em corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z" opacity=".35"/><path d="M12 2v20"/><path d="M12 4h8v16h-8" fill="currentColor" opacity=".25"/></svg><span>Corte</span></button>
   <button id="bMark" aria-pressed="true" title="Mostrar CG e CP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg><span>CG / CP</span></button>
   <button id="bPlanos" aria-pressed="true" title="Mostrar planos e réguas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l9-5 9 5-9 5z"/><path d="M12 10V3"/></svg><span>Planos</span></button>
-  <button id="bVistas" title="Vistas (ou botão direito no 3D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>Vistas</span></button>
+  <button id="bVistas" title="Vistas (Espaço ou botão direito no 3D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>Vistas</span></button>
   <button id="bVoo" title="Simular o voo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 20C7 6 15 4 21 18"/><path d="M3 20h18"/></svg><span>Voo</span></button>
  </div>
  <div class="tag cg" id="tcg">CG</div><div class="tag cp" id="tcp">CP</div><div class="tag conc" id="tconc">concêntrico</div>
@@ -2243,10 +2243,14 @@ const TECLAS = {0: 'inicio', 1: 'frente', 2: 'tras', 3: 'esquerda', 4: 'direita'
 document.addEventListener('keydown', e => {
   const a = document.activeElement, tag = a ? a.tagName : '';
   if (!menu.hidden) {
-    if (e.key === 'Escape') { e.preventDefault(); fecharMenu(); return; }
+    if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); fecharMenu(); return; }
     if (TECLAS[e.key] && !(e.key === '8' && !ultimoPonto)) { e.preventDefault(); escolher(TECLAS[e.key]); return; }
     return;
   }
+  // Espaço abre as vistas no mouse (menos quando está digitando num campo)
+  if (e.key !== ' ' || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
+  e.preventDefault(); if (a && a.blur && a !== document.body) a.blur(); abrirMenu();
 });
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target)) fecharMenu(); });
 
