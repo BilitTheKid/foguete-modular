@@ -1168,8 +1168,19 @@ for (const el of document.querySelectorAll('[data-k]')) {
   el.addEventListener('input', () => {
     const v = el.tagName === 'SELECT' && ['ogiva_formato', 'furo_forma', 'furo_passa', 'material'].includes(el.dataset.k) ? el.value : parseFloat(el.value);
     if (typeof v === 'number' && !isFinite(v)) return;
-    set(P, el.dataset.k, v); agendar(el.tagName === 'SELECT' ? 0 : 800);
+    set(P, el.dataset.k, v);
+    if (el.dataset.k === 'diametro_interno' || el.dataset.k === 'parede') roscaMinima();
+    agendar(el.tagName === 'SELECT' ? 0 : 800);
   });
+}
+// ao mudar o diâmetro (ou a parede), a rosca volta para a menor que ainda imprime bem com bico 0,4:
+// passo 2 mm, 0,8 mm de profundidade, 0,3 mm de folga e 8 mm de comprimento (4 voltas)
+const ROSCA_MINIMA = {passo: 2, profundidade: 0.8, folga: 0.3, comprimento: 8};
+function roscaMinima() {
+  Object.assign(P.rosca, ROSCA_MINIMA);
+  for (const k of Object.keys(ROSCA_MINIMA)) {
+    const c = document.querySelector(`[data-k="rosca.${k}"]`); if (c) c.value = ROSCA_MINIMA[k];
+  }
 }
 
 // número mostrado: 1 = ogiva (topo) ... último = motor (base), igual à lista
