@@ -481,6 +481,14 @@ const PADRAO = {
 
 class ErroProjeto extends Error {}
 
+// Comprimento do encaixe de ajuste da junta acima do módulo i: encurta sozinho quando o módulo de baixo é curto
+// (o encaixe entra nele e precisa sobrar 3 mm). Mínimo de 8 mm de encaixe.
+function comprimentoAjuste(P, i) {
+  const base = +P.ajuste.comprimento || 25, m = P.modulos[i];
+  if (!m || m.tipo === 'motor') return base;
+  return Math.max(8, Math.min(base, (+m.comprimento || 0) - 3));
+}
+
 function mesclar(base, novo) {
   const out = structuredClone(base);
   for (const [k, v] of Object.entries(novo || {})) {
@@ -608,9 +616,10 @@ function criar(wasm) {
       m = m.add(rampa(g, g.rFuro, rc));
       return [m, g.rFuro, -L];
     }
-    let m = tubo(g.shRo, g.shRi, -g.shL, 0);
+    const shL = g.shLinf ?? g.shL;
+    let m = tubo(g.shRo, g.shRi, -shL, 0);
     m = m.add(rampa(g, g.shRi, rc));
-    return [m, g.shRi, -g.shL];
+    return [m, g.shRi, -shL];
   }
   // Chanfro de 45° no topo do módulo de baixo, casando com a rampa do módulo de cima.
   function assento(g, L, junta) {
@@ -620,7 +629,7 @@ function criar(wasm) {
   }
   function zonaSuperior(g, junta) {
     if (junta === 'rosca') return g.tl + (g.RI + 0.1 - (g.rr + g.tc)) + 0.5;
-    return g.shL;
+    return g.shLsup ?? g.shL;
   }
   function buchaFemea(g, L) {
     const zf = L - g.tl, ri = g.rr + g.tc, larg = g.RI + 0.1 - ri;
@@ -822,6 +831,7 @@ function criar(wasm) {
       const cor = mod.tipo === 'ogiva' ? '#e8a21b' : cores[i % cores.length];
       let s, nome, tampa = null;
       g.autos = [];
+      g.shLsup = comprimentoAjuste(P, i); g.shLinf = i > 0 ? comprimentoAjuste(P, i - 1) : g.shL;
       if (mod.tipo === 'motor') { s = moduloMotor(g, L, ac); nome = `${num}_modulo_motor`; }
       else if (mod.tipo === 'tubo') { s = moduloTubo(g, L, ab, ac, fech); nome = `${num}_modulo_tubo`; }
       else if (mod.tipo === 'baia') {
@@ -1688,7 +1698,7 @@ function segmentos(i) {
   const L = +m.comprimento, out = [];
   if (i > 0) {
     const j = P.modulos[i - 1].junta;
-    const zmin = j === 'rosca' ? -(P.rosca.comprimento - 0.5) : -P.ajuste.comprimento;
+    const zmin = j === 'rosca' ? -(P.rosca.comprimento - 0.5) : -comprimentoAjuste(P, i - 1);
     out.push({z0: zmin, z1: 0, nome: 'do encaixe'});
   }
   out.push({z0: 0, z1: L, nome: m.tipo === 'ogiva' ? 'da ogiva' : 'do módulo'});
