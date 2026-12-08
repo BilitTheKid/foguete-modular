@@ -1072,16 +1072,15 @@ function sincronizarMaterial() {
 }
 // aletas automáticas: a envergadura é calculada para a margem alvo; o campo fica travado
 // Formato ideal (regras clássicas de minifoguete): trapézio com bordo de fuga reto,
-// raiz = 2 diâmetros, ponta = 0,75 diâmetro, 3 aletas; espessura em voltas inteiras do bico 0,4 (3 ou 4 linhas).
-// A envergadura sai depois, da margem alvo.
+// raiz = 2 diâmetros, ponta = 0,75 diâmetro; espessura em voltas inteiras do bico 0,4 (3 ou 4 linhas).
+// A quantidade (3 a 6) é escolha sua; a envergadura sai depois, da margem alvo.
 function formaIdealAletas() {
   const D = +P.diametro || 36, a = P.aletas, Lm = +P.modulos[0].comprimento || 105;
-  a.quantidade = 3;
   a.raiz = Math.max(20, Math.min(Math.round(2 * D), Math.floor(Lm - 5)));
   a.ponta = Math.round(Math.min(0.75 * D, a.raiz * 0.45));
   a.recuo = 0;
   a.espessura = D < 26 ? 1.35 : 1.8;
-  for (const k of ['quantidade', 'raiz', 'ponta', 'recuo', 'espessura']) {
+  for (const k of ['raiz', 'ponta', 'recuo', 'espessura']) {
     const c = document.querySelector(`[data-k="aletas.${k}"]`); if (c) { c.value = String(a[k]); if (c._mostrar) c._mostrar(); }
   }
 }
@@ -1089,7 +1088,7 @@ function sincronizarAletasAuto() {
   const auto = +P.aletas.auto === 1, el = document.querySelector('[data-k="aletas.envergadura"]');
   if (!el) return;
   if (auto) formaIdealAletas();
-  for (const k of ['envergadura', 'quantidade', 'raiz', 'ponta', 'recuo', 'espessura']) {
+  for (const k of ['envergadura', 'raiz', 'ponta', 'recuo', 'espessura']) {
     const c = document.querySelector(`[data-k="aletas.${k}"]`); if (!c) continue;
     const caixa = c.closest('.stp') || c;
     for (const x of caixa.querySelectorAll ? [c, ...caixa.querySelectorAll('button')] : [c]) x.disabled = auto;
