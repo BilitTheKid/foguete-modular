@@ -1907,6 +1907,7 @@ stage.addEventListener('pointerdown', ev => {
   arrasteFuro = {...alvo, antes: JSON.stringify(alvo.f), moveu: false};
   canvas.setPointerCapture(ev.pointerId); canvas.classList.add('pegando'); ctl.enabled = false;
   destacarFuro(alvo.f);
+  montarGuias(); guias.visible = true;                       // linhas de apoio (eixo e pontos médios) enquanto arrasta
 }, true);
 canvas.addEventListener('pointermove', ev => {
   if (!arrasteFuro) { canvas.classList.toggle('pega', !!furoNoMouse(ev)); return; }
@@ -1932,7 +1933,7 @@ canvas.addEventListener('pointermove', ev => {
 function soltarFuro(ev) {
   if (!arrasteFuro) return;
   const {moveu} = arrasteFuro; arrasteFuro = null;
-  ctl.enabled = true; canvas.classList.remove('pegando'); $('tconc').style.display = 'none'; limparDestaque();
+  ctl.enabled = true; canvas.classList.remove('pegando'); $('tconc').style.display = 'none'; limparDestaque(); atualizarGuias();
   try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
   if (moveu) { desenharFuros(); agendar(0); }
 }
