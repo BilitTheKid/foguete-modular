@@ -739,7 +739,8 @@ function criar(wasm) {
   }
   function moduloTubo(g, L, abaixo, acima, fechada) {
     const zona = acima ? zonaSuperior(g, acima) : 0;
-    if (L < zona + 15) throw new ErroProjeto(`Módulo tubo curto demais (mínimo ${Math.ceil(zona + 15)} mm).`);
+    // só precisa caber o encaixe do módulo de cima (que entra pelo topo) e mais 3 mm de folga
+    if (L < zona + 3) throw new ErroProjeto(`Módulo tubo curto demais: com essa junta em cima o mínimo é ${Math.ceil(zona + 3)} mm (o encaixe do módulo de cima entra ${Math.round(zona)} mm nele). Para encurtar mais, diminua o comprimento do ajuste ou da rosca em Encaixes.`);
     let m = tubo(g.R, g.RI, 0, L).add(acopladorInferior(g, abaixo, fechada)[0]);
     if (acima === 'rosca') m = m.add(buchaFemea(g, L));
     else if (acima === 'ajuste') g.autos.push({z: L - zona - 6});
