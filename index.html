@@ -2112,10 +2112,11 @@ const SEL = (() => {
       const dx = ev.clientX - giro.x, dy = ev.clientY - giro.y;
       if (!arrastou && Math.hypot(dx, dy) < 4) return;
       arrastou = true; cv.style.cursor = 'grabbing'; giro.x = ev.clientX; giro.y = ev.clientY;
-      dirSel.applyAxisAngle(V(0, 0, 1), -dx * 0.012);                         // gira em volta do eixo do foguete
-      const lat = new THREE.Vector3().crossVectors(V(0, 0, 1), dirSel).normalize();
-      const nova = dirSel.clone().applyAxisAngle(lat, dy * 0.012);           // sobe / desce
-      if (Math.abs(nova.z) < 0.985) dirSel.copy(nova);
+      // ângulos (azimute em volta do foguete, elevação para cima/baixo): funciona mesmo partindo do topo ou da base
+      let el = Math.asin(Math.max(-1, Math.min(1, dirSel.z))), az = Math.atan2(dirSel.y, dirSel.x);
+      if (Math.abs(dirSel.x) + Math.abs(dirSel.y) < 1e-3) az = -Math.PI / 2;      // olhando reto de cima/baixo
+      az -= dx * 0.012; el = Math.max(-1.553, Math.min(1.553, el + dy * 0.012));
+      dirSel.set(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el));
       realcar(null); return;
     }
     realcar(apontada(ev));
