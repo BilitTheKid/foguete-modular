@@ -191,8 +191,11 @@ ol.passos{padding-left:18px;margin:6px 0;font-size:13px}
 .mvt{font-weight:700;font-size:14px;display:flex;justify-content:space-between;margin-bottom:8px}
 .mvt span{font-weight:600;font-size:11px;color:var(--mut);border:1px solid var(--rule);padding:1px 6px}
 .mvr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:6px}
-.cubo-area{position:relative;height:170px;user-select:none}
-#menuVista{padding:6px}
+.cubo-area{position:relative;height:280px;user-select:none;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--bg) 92%,transparent) 0 58%,transparent 71%)}
+#cuboGL{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#cubo,.canto{display:none!important}
+.cubo-nome{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-size:12px;font-weight:700;color:var(--ink);pointer-events:none}
+#menuVista{padding:6px 6px 22px;width:280px;background:transparent;border:0;box-shadow:none}
 .cubo{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 .cubo .face{position:absolute;width:90px;height:90px;left:-45px;top:-45px;display:flex;align-items:center;justify-content:center;
   font:700 14px Archivo,system-ui,sans-serif;color:var(--ink);background:light-dark(#eef1f4,#23272c);border:2px solid light-dark(#5b6570,#8a939c);
@@ -1987,26 +1990,96 @@ function montarFacesCubo() {
 }
 montarFacesCubo();
 var cuboPronto = true;
+// ---------- seletor de vistas (como o View Selector do SolidWorks): cubo transparente com o foguete dentro.
+// 26 regiões: 6 faces, 12 arestas e 8 cantos. Passe o mouse para destacar e clique para ir para aquela vista.
+const SEL = (() => {
+  const cv = document.createElement('canvas'); cv.id = 'cuboGL'; cv.setAttribute('aria-label', 'Seletor de vistas: clique numa face, aresta ou canto');
+  $('cuboArea').append(cv);
+  const nome = document.createElement('div'); nome.className = 'cubo-nome'; $('cuboArea').append(nome);
+  const rd = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
+  rd.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cm.up.set(0, 0, 1);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.9));
+  const luz = new THREE.DirectionalLight(0xffffff, 0.6); sc.add(luz);
+  const caixa = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2),
+    new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide}));
+  sc.add(caixa);
+  // linhas das 26 regiões (cada face dividida em 3 × 3, cortes a ±0,6)
+  const pts = [], k = 0.6, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const ax of [0, 1, 2]) for (const sgn of [-1, 1]) for (const c of [-k, k]) {
+    const a = [0, 0, 0], b = [0, 0, 0], u = (ax + 1) % 3, w = (ax + 2) % 3;
+    a[ax] = b[ax] = sgn; a[u] = c; b[u] = c; a[w] = -1; b[w] = 1; pts.push(V(...a), V(...b));
+    const a2 = [0, 0, 0], b2 = [0, 0, 0]; a2[ax] = b2[ax] = sgn; a2[w] = c; b2[w] = c; a2[u] = -1; b2[u] = 1; pts.push(V(...a2), V(...b2));
+  }
+  const linhasReg = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: 0x9aa3ad, transparent: true, opacity: 0.8}));
+  sc.add(linhasReg);
+  sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2)), new THREE.LineBasicMaterial({color: 0x6b7480})));
+  const realce = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({color: 0x3d8bfd, transparent: true, opacity: 0.45, depthWrite: false}));
+  realce.visible = false; sc.add(realce);
+  const mini = new THREE.Group(); sc.add(mini);
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  let zona = null;
+  const NOMES = {x1: 'Direita', x_1: 'Esquerda', y_1: 'Frente', y1: 'Trás', z1: 'Topo', z_1: 'Baixo'};
+  const nomeZona = d => {
+    const partes = [];
+    if (d.y) partes.push(NOMES['y' + (d.y > 0 ? '1' : '_1')]);
+    if (d.x) partes.push(NOMES['x' + (d.x > 0 ? '1' : '_1')]);
+    if (d.z) partes.push(NOMES['z' + (d.z > 0 ? '1' : '_1')]);
+    return partes.length === 3 ? 'Isométrica · ' + partes.join(' / ') : partes.join(' / ');
+  };
+  function montarMini() {          // cópia do foguete (mesmas malhas) cabendo dentro do cubo
+    for (const c of [...mini.children]) mini.remove(c);
+    if (!objs.length) return;
+    let zmin = Infinity, zmax = -Infinity;
+    for (const o of objs) { o.mesh.geometry.computeBoundingBox(); const b = o.mesh.geometry.boundingBox; zmin = Math.min(zmin, o.z + b.min.z); zmax = Math.max(zmax, o.z + b.max.z); }
+    const s = 1.7 / Math.max(1, zmax - zmin);
+    for (const o of objs) {
+      if (ocultos.has(o.grupo)) continue;
+      const m = new THREE.Mesh(o.mesh.geometry, new THREE.MeshStandardMaterial({color: o.mesh.material.color, roughness: 0.55}));
+      m.position.set(o.tampa ? 0 : 0, 0, o.z); mini.add(m);
+    }
+    mini.scale.setScalar(s); mini.position.z = -(zmin + zmax) / 2 * s;
+  }
+  function regiao(ev) {
+    const r = cv.getBoundingClientRect();
+    ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, cm);
+    const h = ray.intersectObject(caixa)[0]; if (!h) return null;
+    const p = h.point, d = {x: 0, y: 0, z: 0};
+    for (const a of ['x', 'y', 'z']) if (Math.abs(p[a]) > k - 0.001) d[a] = Math.sign(p[a]);
+    return d;
+  }
+  function mostrarRealce(d) {
+    zona = d; realce.visible = !!d; nome.textContent = d ? nomeZona(d) : '';
+    if (!d) return;
+    const tam = [], pos = [];
+    for (const a of ['x', 'y', 'z']) { if (d[a]) { tam.push(0.4); pos.push(d[a] * 0.8); } else { tam.push(1.2); pos.push(0); } }
+    realce.scale.set(...tam.map(t => t + 0.02)); realce.position.set(...pos);
+  }
+  cv.addEventListener('pointermove', ev => mostrarRealce(regiao(ev)));
+  cv.addEventListener('pointerleave', () => mostrarRealce(null));
+  cv.addEventListener('click', ev => {
+    const d = regiao(ev); if (!d) return;
+    const dir = new THREE.Vector3(d.x, d.y, d.z * (d.x || d.y ? 0.82 : 1)).normalize();
+    if (Math.abs(dir.z) > 0.99) dir.y = -0.0001;
+    fecharMenu(); vistaDir(dir.normalize(), !d.x && !d.y);
+  });
+  return {
+    abrir() { montarMini(); mostrarRealce(null); },
+    desenhar() {
+      const w = cv.clientWidth, hh = cv.clientHeight; if (!w) return;
+      if (cv.width !== Math.round(w * rd.getPixelRatio())) rd.setSize(w, hh, false);
+      cm.aspect = w / hh; cm.updateProjectionMatrix();
+      const d = new THREE.Vector3().subVectors(cam.position, ctl.target).normalize();
+      cm.position.copy(d).multiplyScalar(6.2); cm.up.copy(cam.up); cm.lookAt(0, 0, 0);
+      luz.position.copy(cm.position).add(new THREE.Vector3(1, -1, 2));
+      rd.render(sc, cm);
+    },
+  };
+})();
 function atualizarCubo() {
   if (!cuboPronto || menu.hidden) return;          // o laço de desenho começa antes do menu existir
-  // Cubo sempre simétrico (isométrico): mostra o canto do lado de onde você está olhando,
-  // com as duas faces laterais do mesmo tamanho e o topo (ou a base, se estiver olhando de baixo).
-  const d = new THREE.Vector3().subVectors(cam.position, ctl.target).normalize();
-  const az = Math.atan2(d.y, d.x), q = Math.PI / 2;
-  const azS = Math.round((az - q / 2) / q) * q + q / 2;
-  const elS = (d.z < -0.15 ? -1 : 1) * 0.6155;                 // ângulo isométrico (35,26°)
-  const olho = new THREE.Vector3(Math.cos(elS) * Math.cos(azS), Math.cos(elS) * Math.sin(azS), Math.sin(elS));
-  const Rm = new THREE.Matrix4().lookAt(olho, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 1)).transpose();   // mundo -> câmera do cubo
-  const R = Rm.elements;
-  // CSS: y para baixo -> inverte a linha y
-  const m = [R[0], -R[1], R[2], 0, R[4], -R[5], R[6], 0, R[8], -R[9], R[10], 0, 0, 0, 0, 1];
-  $('cubo').style.transform = `matrix3d(${m.join(',')})`;
-  const W = $('cuboArea').clientWidth / 2, Hc = $('cuboArea').clientHeight / 2;
-  for (const c of cantos) {
-    const p = c.v.clone().multiplyScalar(CUBO_H).applyMatrix4(Rm);
-    c.d.style.left = (W + p.x) + 'px'; c.d.style.top = (Hc - p.y) + 'px';
-    c.d.style.display = p.z > -CUBO_H * 0.9 ? 'block' : 'none';   // todos os cantos do contorno; só o de trás fica escondido
-  }
+  SEL.desenhar();
 }
 
 // ---------- tela de voo: simulação 2D (empuxo + gravidade + arrasto + vento + paraquedas)
@@ -2225,11 +2298,11 @@ function tocarVoo() {
 }
 
 function abrirMenu() {
-  const W = stage.clientWidth, H = stage.clientHeight, mw = 200, mh = 190;
+  const W = stage.clientWidth, H = stage.clientHeight, mw = 280, mh = 300;
   let [x, y] = mouseNoPalco || [W / 2, H / 2];
   x = Math.max(8, Math.min(W - mw - 8, x - mw / 2)); y = Math.max(8, Math.min(H - mh - 8, y - mh / 2));
   menu.style.left = x + 'px'; menu.style.top = y + 'px';
-  menu.hidden = false; atualizarCubo();
+  menu.hidden = false; SEL.abrir(); atualizarCubo();
 }
 function fecharMenu() { menu.hidden = true; }
 $('bVistas').addEventListener('pointerdown', e => e.stopPropagation());
