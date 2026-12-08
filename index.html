@@ -258,7 +258,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <li>Arraste um <b>furo</b> no 3D para mudar ele de lugar (Shift: sem alinhar)</li>
     <li>Na lista de módulos, arraste um <b>tubo</b> (pelo número ou nome) para cima de outro: os dois trocam de lugar</li>
     <li>Duplo clique: fica de frente para o ponto</li>
-    <li><b>Espaço</b> ou clique com o <b>direito</b>: vistas (1–8)</li>
+    <li><b>Espaço</b> ou clique com o <b>direito</b>: vistas (arraste o cubo para ver os lados de trás)</li>
     <li><b>Ctrl+Z</b>: desfazer</li>
    </ul>
   </details>
@@ -2099,9 +2099,30 @@ const SEL = (() => {
     atual = rg; nome.textContent = rg ? nomeZona(rg.m.userData.dir) : '';
     if (rg) { rg.m.material.color.set(0x9cc8ff); rg.m.material.emissive.set(0x3a6fb0); rg.m.material.opacity = 0.62; rg.l.material.color.set(0x1f6fd6); }
   }
-  cv.addEventListener('pointermove', ev => realcar(apontada(ev)));
-  cv.addEventListener('pointerleave', () => realcar(null));
+  // arrastar dentro do cubo gira só o cubo (para alcançar os lados de trás); clicar escolhe a vista
+  const dirSel = new THREE.Vector3(1, -1, 1).normalize();
+  let giro = null, arrastou = false;
+  cv.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0) return;
+    giro = {x: ev.clientX, y: ev.clientY}; arrastou = false; cv.setPointerCapture(ev.pointerId);
+  });
+  cv.addEventListener('pointerup', ev => { giro = null; try { cv.releasePointerCapture(ev.pointerId); } catch (e) {} cv.style.cursor = ''; });
+  cv.addEventListener('pointermove', ev => {
+    if (giro) {
+      const dx = ev.clientX - giro.x, dy = ev.clientY - giro.y;
+      if (!arrastou && Math.hypot(dx, dy) < 4) return;
+      arrastou = true; cv.style.cursor = 'grabbing'; giro.x = ev.clientX; giro.y = ev.clientY;
+      dirSel.applyAxisAngle(V(0, 0, 1), -dx * 0.012);                         // gira em volta do eixo do foguete
+      const lat = new THREE.Vector3().crossVectors(V(0, 0, 1), dirSel).normalize();
+      const nova = dirSel.clone().applyAxisAngle(lat, dy * 0.012);           // sobe / desce
+      if (Math.abs(nova.z) < 0.985) dirSel.copy(nova);
+      realcar(null); return;
+    }
+    realcar(apontada(ev));
+  });
+  cv.addEventListener('pointerleave', () => { if (!giro) realcar(null); });
   cv.addEventListener('click', ev => {
+    if (arrastou) { arrastou = false; return; }                             // foi giro, não clique
     const rg = apontada(ev); if (!rg) return;
     const d = rg.m.userData.dir, dir = V(d.x, d.y, d.z * (d.x || d.y ? 0.82 : 1)).normalize();
     if (Math.abs(dir.z) > 0.99) dir.y = -0.0001;
@@ -2119,13 +2140,12 @@ const SEL = (() => {
     fecharMenu(); vistaDir(d.normalize(), Math.abs(d.z) > 0.99);
   }
   return {
-    abrir() { montarMini(); realcar(null); },
+    abrir() { montarMini(); realcar(null); dirSel.subVectors(cam.position, ctl.target).normalize(); },
     desenhar() {
       const w = cv.clientWidth, hh = cv.clientHeight; if (!w) return;
       if (cv.width !== Math.round(w * rd.getPixelRatio())) rd.setSize(w, hh, false);
       cm.aspect = w / hh; cm.updateProjectionMatrix();
-      const d = new THREE.Vector3().subVectors(cam.position, ctl.target).normalize();
-      cm.position.copy(d).multiplyScalar(6.0); cm.up.copy(cam.up); cm.lookAt(0, 0, 0);
+      cm.position.copy(dirSel).multiplyScalar(6.0); cm.up.set(0, 0, 1); cm.lookAt(0, 0, 0);
       luz.position.copy(cm.position).add(V(1, -1, 2));
       rd.render(sc, cm);
     },
