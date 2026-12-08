@@ -142,7 +142,7 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .furo.fechado{gap:0}.furo.fechado>.fctr{display:none}
 .furo .seta{min-height:32px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center}
 .furo .seta svg{width:18px;height:18px;transition:transform .15s}.furo:not(.fechado) .seta svg{transform:rotate(180deg)}
-#c.pega{cursor:grab}#c.pegando{cursor:grabbing}
+#c.pega,#c.mira.pega{cursor:grab}#c.pegando{cursor:grabbing}
 .fctr{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
 .fpad{border-top:1px dashed var(--rule);padding-top:6px}
 .fc select{min-height:32px;font-size:14px;padding:3px 6px}
@@ -382,6 +382,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
    <li>Ligue o modo furo e clique no foguete onde quer o furo. <b>Esc</b> sai do modo.</li>
    <li>Na parede do tubo o furo atravessa a parede; na face de uma aleta atravessa a aleta; numa face plana (parede fechada, borda) vai na direção do eixo.</li>
    <li>O furo se alinha sozinho quando aparece <b>concêntrico</b>, <b>ponto médio</b>, <b>meio da vista</b> ou um ângulo redondo. Segure <b>Shift</b> para não alinhar.</li>
+   <li>Para mudar um furo de lugar, <b>arraste</b> ele no 3D (a mãozinha aparece em cima dele). Num padrão, arrastar qualquer furo move o padrão todo.</li>
    <li>Duplo clique fica de frente para o ponto; <b>botão direito</b> abre as vistas.</li>
   </ul>
  </details>
@@ -1883,7 +1884,7 @@ function posCopiaFuro(c, o) {
 }
 function furoNoMouse(ev) {
   const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
-  let melhor = null, dmin = 14;
+  let melhor = null, dmin = 18;
   const olhar = new THREE.Vector3(); cam.getWorldDirection(olhar);
   (P.furos || []).forEach((f, idx) => {
     const o = objs.find(o => o.grupo === f.modulo && !o.tampa); if (!o || !o.mesh.visible) return;
@@ -1900,7 +1901,7 @@ function furoNoMouse(ev) {
 }
 let arrasteFuro = null;
 stage.addEventListener('pointerdown', ev => {
-  if (ev.button !== 0 || modoFuro || ev.target !== canvas) return;
+  if (ev.button !== 0 || ev.target !== canvas) return;       // funciona também com o modo furo ligado
   const alvo = furoNoMouse(ev); if (!alvo) return;
   ev.stopPropagation(); ev.preventDefault();                 // não deixa a câmera girar
   arrasteFuro = {...alvo, antes: JSON.stringify(alvo.f), moveu: false};
@@ -1908,7 +1909,7 @@ stage.addEventListener('pointerdown', ev => {
   destacarFuro(alvo.f);
 }, true);
 canvas.addEventListener('pointermove', ev => {
-  if (!arrasteFuro) { if (!modoFuro) canvas.classList.toggle('pega', !!furoNoMouse(ev)); return; }
+  if (!arrasteFuro) { canvas.classList.toggle('pega', !!furoNoMouse(ev)); return; }
   const a = acertar(ev); if (!a) return;
   const f = arrasteFuro.f, pf = pontoFuro(a, ev.shiftKey), p = f.padrao || {}, n = Math.max(1, Math.round(+p.n || 1)), k = arrasteFuro.k;
   const tipo = f.tipo || 'radial', tipoNovo = pf.face ? 'face' : pf.axial ? 'axial' : 'radial';
