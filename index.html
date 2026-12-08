@@ -381,7 +381,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <ul>
    <li>Ligue o modo furo e clique no foguete onde quer o furo. <b>Esc</b> sai do modo.</li>
    <li>Na parede do tubo o furo atravessa a parede; na face de uma aleta atravessa a aleta; numa face plana (parede fechada, borda) vai na direção do eixo.</li>
-   <li>O furo se alinha sozinho quando aparece <b>concêntrico</b>, <b>ponto médio</b>, <b>meio da vista</b> ou um ângulo redondo. Segure <b>Shift</b> para não alinhar.</li>
+   <li>O furo desliza livre e só encaixa bem em cima do <b>ponto médio</b>, de um furo <b>concêntrico</b> ou de uma aleta. Segure <b>Shift</b> para não encaixar.</li>
    <li>Para mudar um furo de lugar, <b>arraste</b> ele no 3D (a mãozinha aparece em cima dele). Num padrão, arrastar qualquer furo move o padrão todo.</li>
    <li>Duplo clique fica de frente para o ponto; <b>botão direito</b> abre as vistas.</li>
   </ul>
@@ -1771,7 +1771,7 @@ function pontoFuro(a, livre) {
   const zLocal = a.p.z - a.o.mesh.position.z;
   // tolerâncias medidas na tela: puxa só quando o mouse está a poucos pixels do ponto (de perto fica bem mais fácil soltar onde quer)
   const r0 = canvas.getBoundingClientRect(), mmPx = cam.position.distanceTo(a.p) * 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, r0.height);
-  const TOL = Math.min(4, 9 * mmPx), TOL_MEIO = Math.min(3, 6 * mmPx), TOL_ANG = Math.min(2.5, 6 * mmPx);
+  const TOL = Math.min(3, 6 * mmPx), TOL_MEIO = Math.min(2, 4 * mmPx), TOL_ANG = Math.min(2, 4 * mmPx);
   // face plana (normal quase vertical): furo axial
   if (a.n && Math.abs(a.n.z) > 0.9) {
     const x = a.p.x - a.o.mesh.position.x, y = a.p.y;
@@ -1820,10 +1820,9 @@ function pontoFuro(a, livre) {
   };
   let textoA = '';
   const vista = Math.atan2(cam.position.y - ctl.target.y, cam.position.x - ctl.target.x) * 180 / Math.PI;
-  testa(vista, 'no meio da vista');
+  // poucos pontos para o furo deslizar livre: só as aletas (no módulo do motor) e o ponto médio do módulo
   const nA = Math.round(P.aletas.quantidade);
   if (a.o.grupo === 0) for (let k = 0; k < nA; k++) { testa(360 * k / nA, 'alinhado à aleta'); testa(360 * (k + 0.5) / nA, 'entre aletas'); }
-  for (let g = 0; g < 360; g += 45) testa(g, g + '°');
   if (textoA) avisos.push(textoA);
   // altura: ponto médio das faces (encaixe e corpo do módulo), como nos programas de CAD
   let zF = zLocal;
