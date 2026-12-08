@@ -1769,6 +1769,9 @@ const baseModulo = g => { const o = objs.find(o => o.grupo === g && !o.tampa); r
 // Converte o ponto do mouse em furo; se estiver perto de um furo de OUTRA peça (posição montada), alinha a ele.
 function pontoFuro(a, livre) {
   const zLocal = a.p.z - a.o.mesh.position.z;
+  // tolerâncias medidas na tela: puxa só quando o mouse está a poucos pixels do ponto (de perto fica bem mais fácil soltar onde quer)
+  const r0 = canvas.getBoundingClientRect(), mmPx = cam.position.distanceTo(a.p) * 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, r0.height);
+  const TOL = Math.min(4, 9 * mmPx), TOL_MEIO = Math.min(3, 6 * mmPx), TOL_ANG = Math.min(2.5, 6 * mmPx);
   // face plana (normal quase vertical): furo axial
   if (a.n && Math.abs(a.n.z) > 0.9) {
     const x = a.p.x - a.o.mesh.position.x, y = a.p.y;
