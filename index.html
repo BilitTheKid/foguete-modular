@@ -420,7 +420,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <label class="f" id="lbAlt">Altura (mm)<input type="number" step="0.5" min="0.5" data-k="furo_altura"></label>
   <label class="f" id="lbGiro">Giro (°)<input type="number" step="5" data-k="furo_giro"></label>
   <label class="f" id="lbDob">Dobradiça<select data-k="furo_dobradica"><option value="dir">À direita</option><option value="esq">À esquerda</option><option value="baixo">Embaixo (flap)</option><option value="cima">Em cima (flap)</option></select></label>
-  <label class="f" id="lbTrava">Trava<select data-k="furo_trava"><option value="1">Com palito</option><option value="0">Sem trava</option></select></label>
+
   <label class="f" id="lbPassa">Profundidade<select data-k="furo_passa"><option value="peca">Só a superfície</option><option value="inteira">Peça inteira</option><option value="tudo">Tudo no caminho</option></select></label>
   <div style="grid-column:1 / 3"><button id="bFuro2" class="cico" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Furar com o mouse</button></div>
  </div>
@@ -571,7 +571,7 @@ const PADRAO = {
   furo_giro: 0,
   furo_passa: 'peca',          // 'peca' (só uma parede/peça) ou 'tudo' (atravessa tudo)
   furo_dobradica: 'dir',       // porta: lado da dobradiça
-  furo_trava: 1,               // porta: furo para palito
+  furo_trava: 0,               // antigo (porta sem furo de trava)
   furos: [],
   voo: {motor: 'C6-5', angulo: 85, vento: 0, paraquedas: 30, guia: 1},   // tela de voo
   furos_auto_removidos: [],
@@ -923,7 +923,7 @@ function criar(wasm) {
   // Porta com pivô impresso junto (print-in-place): nada fica para fora da parede e ela abre para FORA.
   // Dois pinos saem do corpo (em cima e embaixo, ou nos lados no flap) e entram em mancais da porta; o eixo fica um pouco
   // para dentro da borda, então a faixa estreita entra no tubo enquanto o resto da porta sai.
-  // Um batente por dentro na borda livre não deixa a porta afundar; trava: palito no furo que passa pela porta e pelo batente.
+  // Um batente por dentro na borda livre não deixa a porta afundar.
   // lado 'dir' / 'esq': eixo vertical perto da borda direita / esquerda (vista de fora); 'baixo' / 'cima': flap.
   // Tudo é montado com a porta virada para +y e depois girado para o ângulo escolhido. Folga de 0,4 mm em toda a volta.
   function portinhola(g, s, pt, num, zMin, zMax, aletas, guiaAng, nFuro) {
@@ -1019,11 +1019,6 @@ function criar(wasm) {
       corpo = corpo.add(batente(a, 1, zb, zb + 7)); zl = zt - 9; zh2 = zt; corpo = corpo.add(batente(a, 1, zl, zh2)); }
     else { if (sg > 0) { zh2 = zt; zl = zt - 9; } else { zl = zb; zh2 = zb + 9; }
       corpo = corpo.add(batente(a, 1, zl, zh2)).add(batente(-a, -1, zl, zh2)); }
-    if (+pt.trava) {
-      const zf = Math.min(zh2 - 2, (zl + 6 + zh2) / 2 + 0.5);
-      const furo = Manifold.cylinder(R + 4, 1, 1, 20).rotate([-90, 0, 0]).translate([a - 0.75, 0, zf]);
-      porta = porta.subtract(furo); corpo = corpo.subtract(furo);
-    }
     // de volta para o lugar: espelha (dobradiça à esquerda) e gira para o ângulo
     if (esq) { ep[0] = -ep[0]; ed = ed.map(v => -v); }
     const t = (ang - 90) * Math.PI / 180, gz = ([x, y, z]) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t), z];
@@ -1476,7 +1471,7 @@ function sincronizarFormaFuro() {
   const t = document.getElementById('txTam'); if (t) t.textContent = ROT_TAM[f] || 'Tamanho (mm)';
   const a = document.getElementById('lbAlt'); if (a) a.style.display = temAltura(f) ? '' : 'none';
   const g = document.getElementById('lbGiro'); if (g) g.style.display = f === 'redondo' || f === 'porta' ? 'none' : '';
-  for (const id of ['lbDob', 'lbTrava']) { const e = document.getElementById(id); if (e) e.style.display = f === 'porta' ? '' : 'none'; }
+  for (const id of ['lbDob']) { const e = document.getElementById(id); if (e) e.style.display = f === 'porta' ? '' : 'none'; }
   const pz = document.getElementById('lbPassa'); if (pz) pz.style.display = f === 'porta' ? 'none' : '';
   // porta: tamanho mínimo útil (largura e altura de pelo menos 10 mm)
   if (f === 'porta') { if (!(+P.furo_diametro >= 10)) P.furo_diametro = 16; if (!(+P.furo_altura >= 10)) P.furo_altura = 24;
@@ -1587,7 +1582,6 @@ function desenharFuros() {
           const s = document.createElement('select'); s.setAttribute('aria-label', txt + ' da ' + rotulo); for (const [v, x] of ops) s.add(new Option(x, v)); s.value = String(val);
           s.addEventListener('change', () => ao(s.value)); l.append(t, s); return l; };
         ctr.append(sl('Dobradiça', DOBRADICA, furo.lado || 'dir', v => { furo.lado = v; agendar(0); }));
-        ctr.append(sl('Trava', [['1', 'Com palito'], ['0', 'Sem trava']], +(furo.trava ?? 1), v => { furo.trava = +v; agendar(0); }));
         row.append(ctr);
         row.append(camposPosicao(furo, rotulo, campo));
         const ab = document.createElement('label'); ab.className = 'fc abrir3d'; ab.style.gridColumn = '1 / -1';
