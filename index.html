@@ -76,6 +76,7 @@ button:disabled{opacity:.45;cursor:default}
 .tag.cg{background:var(--blue)}.tag.cp{background:#8e24aa}
 .tag.conc.meio{background:#7a3fd1}
 .tag.conc{background:#1a8f4c;display:none;transform:translate(14px,-130%)}
+.tag.porta{background:#3a3f46;display:none;transform:translate(14px,-130%)}
 .tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tools label{display:flex;align-items:center;gap:8px;background:var(--bg);padding:0 10px;min-height:40px;border:2px solid var(--ink);font-size:13px}
 #ex0{min-height:26px;width:28px;padding:0;border-width:1px;font-size:13px;display:flex;align-items:center;justify-content:center}#ex0 svg{width:18px;height:18px}
@@ -507,7 +508,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
  </div>
  <div id="medida" role="region" aria-label="Medida" hidden><div class="mt"><b>Medir</b><span><button type="button" id="medLimpar" title="Limpar a medida">Limpar</button><button type="button" id="medFechar" class="x" title="Sair (Esc)" aria-label="Sair da medição">×</button></span></div><div id="medidaCorpo"></div></div>
  <div class="tag med" id="tmed"></div>
- <div class="tag cg" id="tcg">CG</div><div class="tag cp" id="tcp">CP</div><div class="tag conc" id="tconc">concêntrico</div>
+ <div class="tag cg" id="tcg">CG</div><div class="tag cp" id="tcp">CP</div><div class="tag conc" id="tconc">concêntrico</div><div class="tag porta" id="tporta"></div>
 </section>
 </main>
 
@@ -905,66 +906,117 @@ function criar(wasm) {
     aba = aba.subtract(canal).subtract(boca);
     return aba.rotate([0, 0, +an.angulo || 0]);
   }
-  // Portinhola com dobradiça impressa junto (print-in-place), para imprimir o módulo em pé:
-  // - porta = pedaço da parede em forma de paralelogramo (base e topo a 45°: imprime sem suporte), folga de 0,4 mm em volta;
-  // - dobradiça vertical por fora, numa das bordas: argolas alternadas (corpo / porta), pino contínuo preso às argolas do corpo,
-  //   cada argola com o fundo em cone de 45° e 0,4 mm de folga entre elas;
-  // - do outro lado, um batente por dentro impede a porta de afundar; um furo de 2 mm atravessa porta e batente (trava com palito).
-  // Tudo é montado com a porta virada para +y e depois girado para o ângulo escolhido.
+  // Portinhola com dobradiça impressa junto (print-in-place), toda por DENTRO do tubo: nada fica para fora da parede.
+  // Com o eixo por dentro, a porta abre para DENTRO (para fora ela travaria na borda da parede). Isso também serve de batente:
+  // a pressão de dentro (ejeção) empurra a porta contra a dobradiça e ela não abre sozinha.
+  // Trava: aba presa na porta, por trás da parede, com furo de 2 mm alinhado a um furo na parede (palito pelo lado de fora).
+  // lado 'dir' / 'esq': dobradiça vertical na borda direita / esquerda (vista de fora); 'baixo' / 'cima': flap.
+  // Tudo é montado com a porta virada para +y e depois girado para o ângulo escolhido. Folga de 0,4 mm em toda a volta.
   function portinhola(g, s, pt, num, zMin, zMax, aletas, guiaAng) {
     const R = g.R, RI = g.RI, folga = 0.4, k = folga * Math.SQRT2;
-    const w = Math.max(6, Math.min(+pt.largura || 16, 1.5 * RI)), a = w / 2, H = Math.max(10, +pt.altura || 30);
-    const zb = +pt.inicio || 0, zt = zb + H, zTopo = zt + 2 * a;
-    if (zb < zMin - 0.01 || zTopo + folga > zMax + 0.01)
-      throw new ErroProjeto(`A portinhola do módulo ${num} não cabe: com essa largura ela vai de ${Math.round(zb)} a ${Math.round(zTopo)} mm (a base inclinada sobe a largura da porta) e tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm. Diminua altura, largura ou início.`);
-    const ang = +pt.angulo || 0, meia = (a + 3) / R * 180 / Math.PI;
+    const flap = pt.lado === 'cima' || pt.lado === 'baixo', sg = pt.lado === 'cima' ? -1 : 1;
+    const w = Math.max(10, Math.min(+pt.largura || 16, 1.5 * RI)), a = w / 2, H = Math.max(flap ? 8 : 10, +pt.altura || 30);
+    const zb = +pt.inicio || 0, ext = flap ? H + a : H + 2 * a;
+    if (zb < zMin - 0.01 || zb + ext + folga > zMax + 0.01)
+      throw new ErroProjeto(`A portinhola do módulo ${num} não cabe: com essa largura ela vai de ${Math.round(zb)} a ${Math.round(zb + ext)} mm e tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm. Diminua altura, largura ou início.`);
+    const ang = +pt.angulo || 0, meia = (a + 5) / R * 180 / Math.PI;
     const perto = x => Math.abs(((x - ang) % 360 + 540) % 360 - 180) < meia;
     if (aletas) { const n = Math.round(+aletas.quantidade), za = +aletas.inicio || 0;
-      for (let j = 0; j < n; j++) if (perto(360 * j / n) && za < zTopo && za + +aletas.raiz > zb)
+      for (let j = 0; j < n; j++) if (perto(360 * j / n) && za < zb + ext + 3 && za + +aletas.raiz > zb - 3)
         throw new ErroProjeto(`A portinhola do módulo ${num} fica em cima de uma aleta: mude o ângulo (aletas em ${Array.from({length: n}, (_, j) => Math.round(360 * j / n)).join(', ')}°).`); }
     if (guiaAng !== null && perto(guiaAng)) throw new ErroProjeto(`A portinhola do módulo ${num} fica em cima da guia do canudo (${Math.round(guiaAng)}°): mude o ângulo.`);
     const prisma = (pts, y0, y1) => Manifold.extrude([pts], y1 - y0).rotate([90, 0, 0]).translate([0, y1, 0]);
-    const D = [[-a, zb], [a, zb + 2 * a], [a, zt + 2 * a], [-a, zt]];
-    const O = [[-a - folga, zb - folga - k], [a + folga, zb + 2 * a + folga - k], [a + folga, zt + 2 * a + folga + k], [-a - folga, zt - folga + k]];
-    const yIn = Math.sqrt(Math.max(1, RI * RI - (a + 1) ** 2)) - 1.5;
-    let porta = tubo(R, RI, zb - 5, zTopo + 5).intersect(prisma(D, yIn, R + 2));
-    const vao = tubo(R + 0.5, RI - 0.5, zb - 5, zTopo + 5).intersect(prisma(O, yIn - 1, R + 3));
-    // dobradiça: eixo um pouco para fora da borda x = -a
     const rk = 2.4, rp = 1.1, rh = 1.5;
-    const ye = Math.sqrt(R * R - a * a), fe = (R + 0.6) / R, ax = -a * fe, ay = ye * fe;
-    const cz = (r, z0, z1) => cil(r, z0, z1, ax, ay, 32);
-    const argola = (z0, z1, rin) => { const c = rk - rin;
-      return Manifold.cylinder(z1 - z0 - c, rk, rk, 32).translate([0, 0, c]).add(Manifold.cylinder(c, rin, rk, 32)).translate([ax, ay, z0]); };
-    let n = Math.max(3, Math.round(H / 6)); if (n % 2 === 0) n++;
-    const h = (H - (n - 1) * folga) / n;
-    if (h < 3) throw new ErroProjeto(`Portinhola do módulo ${num}: altura curta demais para a dobradiça.`);
-    // leva o módulo para o sistema da porta (porta virada para +y; espelha para dobradiça à esquerda)
+    // ---- contorno da porta (D) e do vão (O = D + folga), no plano xz
+    let D, O, zh = 0, Z = u => u;
+    if (!flap) {           // base em V e topo em V invertido, a 45°; dobradiça na borda x = -a, de zb + a até zb + a + H
+      const zt = zb + a + H;
+      D = [[-a, zb + a], [0, zb], [a, zb + a], [a, zt], [0, zt + a], [-a, zt]];
+      O = [[-a - folga, zb + a + folga - k], [0, zb - k], [a + folga, zb + a + folga - k], [a + folga, zt + k - folga], [0, zt + a + k], [-a - folga, zt + k - folga]];
+    } else {               // flap: borda da dobradiça reta, ponta livre em V a 45°
+      zh = sg > 0 ? zb : zb + ext; Z = u => zh + sg * u;
+      const poli = pts => { const q = pts.map(([x, u]) => [x, Z(u)]); return sg > 0 ? q : q.reverse(); };
+      D = poli([[-a, 0], [a, 0], [a, H], [0, H + a], [-a, H]]);
+      O = poli([[-a - folga, -folga], [a + folga, -folga], [a + folga, H + folga * (Math.SQRT2 - 1)], [0, H + a + k], [-a - folga, H + folga * (Math.SQRT2 - 1)]]);
+    }
+    const yIn = Math.sqrt(Math.max(1, RI * RI - (a + 6) ** 2)) - 2, z0 = zb - 6, z1 = zb + ext + 6;
     const esq = pt.lado === 'esq';
     let sL = s.rotate([0, 0, 90 - ang]); if (esq) sL = sL.mirror([1, 0, 0]);
-    let corpo = sL.subtract(vao);
-    const seg = Array.from({length: n}, (_, j) => [zb + j * (h + folga), zb + j * (h + folga) + h]);
-    // vão em volta de cada argola, com teto em cone de 45° (a parede de cima não fica no ar)
-    const vaoArg = (z0, z1) => { const r = rk + folga; return cz(r, z0 - folga, z1 + folga).add(Manifold.cylinder(r, r, 0, 32).translate([ax, ay, z1 + folga])); };
-    seg.forEach(([z0, z1], j) => { if (j % 2) corpo = corpo.subtract(vaoArg(z0, z1)); else porta = porta.subtract(vaoArg(z0, z1)); });
-    seg.forEach(([z0, z1], j) => { if (j % 2) porta = porta.add(argola(z0, z1, rh)); else corpo = corpo.add(argola(z0, z1, rp)); });
-    porta = porta.subtract(cz(rh, zb - 6, zTopo + 6));
-    corpo = corpo.add(cz(rp, zb, zt)).add(Manifold.cylinder(rp, 0, rp, 32).translate([ax, ay, zb - rp]));   // ponta do pino em cone (sem beirada no ar)
-    // batente por dentro, na borda livre (fundo a 45°), preso na parede logo depois da folga
-    const zl = zb + 2 * a, zh = zt + 2 * a, xm = a + folga + 0.3;
-    const Pl = [[a - 1.5, zl + 6], [a + 4.5, zl], [a + 4.5, zh], [a - 1.5, zh]], pl = prisma(Pl, 0, R + 3);
-    const bA = tubo(RI - folga, RI - folga - 1.2, zl - 1, zh + 1).intersect(pl).intersect(caixa(a - 2, xm, 0, R + 3, zl - 1, zh + 1));
-    const bB = tubo(RI + 0.3, RI - folga - 1.2, zl - 1, zh + 1).intersect(pl).intersect(caixa(xm, a + 5, 0, R + 3, zl - 1, zh + 1));
-    corpo = corpo.add(bA).add(bB);
+    let porta = tubo(R, RI, z0, z1).intersect(prisma(D, yIn, R + 2));
+    let corpo = sL.subtract(tubo(R + 0.5, RI - 0.5, z0, z1).intersect(prisma(O, yIn - 1, R + 3)));
+    const casco = pts => { pts = pts.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+      const cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]), lo = [], hi = [];
+      for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (const p of pts.slice().reverse()) { while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+      return lo.slice(0, -1).concat(hi.slice(0, -1)); };
+    const circ = (cx, cy, r, n = 28) => Array.from({length: n}, (_, i) => [cx + r * Math.cos(2 * Math.PI * i / n), cy + r * Math.sin(2 * Math.PI * i / n)]);
+    if (!flap) {
+      // eixo vertical em cima da borda x = -a, por dentro: as argolas ficam 0,3 mm abaixo da superfície de fora
+      const ax = -a, ay = Math.sqrt((R - rk - 0.3) ** 2 - a * a);
+      const cz = (r, za, zc) => cil(r, za, zc, ax, ay, 32);
+      const argola = (za, zc, rin) => { const c = rk - rin;
+        return Manifold.cylinder(zc - za - c, rk, rk, 32).translate([0, 0, c]).add(Manifold.cylinder(c, rin, rk, 32)).translate([ax, ay, za]); };
+      const vaoArg = (za, zc) => { const r = rk + folga; return cz(r, za - folga, zc + folga).add(Manifold.cylinder(r, r, 0, 32).translate([ax, ay, zc + folga])); };
+      let n = Math.max(3, Math.round(H / 6)); if (n % 2 === 0) n++;
+      const h = (H - (n - 1) * folga) / n;
+      if (h < 3) throw new ErroProjeto(`Portinhola do módulo ${num}: altura curta demais para a dobradiça.`);
+      const z0h = zb + a, seg = Array.from({length: n}, (_, j) => [z0h + j * (h + folga), z0h + j * (h + folga) + h]);
+      seg.forEach(([za, zc], j) => { if (j % 2) corpo = corpo.subtract(vaoArg(za, zc)); else porta = porta.subtract(vaoArg(za, zc)); });
+      seg.forEach(([za, zc], j) => { if (j % 2) porta = porta.add(argola(za, zc, rh)); else corpo = corpo.add(argola(za, zc, rp)); });
+      porta = porta.subtract(cz(rh, zb - 6, zb + ext + 6));
+      corpo = corpo.add(cz(rp, z0h, z0h + H)).add(Manifold.cylinder(rp, 0, rp, 32).translate([ax, ay, z0h - rp]));
+    } else {
+      // eixo reto (tangente) ao longo de x, por dentro: abaixo da parede mesmo nas pontas, onde a curva do tubo desce
+      const yA = Math.sqrt(R * R - (a + 2.5) ** 2) - rk - 0.3;
+      const secX = (pts, xa, xc) => Manifold.extrude([pts.map(([y, z]) => [-z, y])], xc - xa).rotate([0, 90, 0]).translate([xa, 0, 0]);
+      // argola: círculo no eixo + "pé" a 45° até a parede, do lado do dono (porta ou corpo).
+      // Pé para baixo ganha apoio a 45° vindo da parede (imprime sem suporte).
+      const argola = (sobe, xm, extra) => { const r = rk + extra, yF = Math.sqrt(R * R - xm * xm) - rk - 0.3, d = Math.max(0, yF - yA), zF = zh + (sobe ? d : -d);
+        const pts = [...circ(yA, zh, r), ...circ(yF, zF, r)];
+        if (!sobe) { const yw = Math.sqrt(RI * RI - xm * xm) + 0.3; pts.push([yw, zh + yA - yw - rk * Math.SQRT2 - extra * Math.SQRT2]); }
+        return casco(pts); };
+      let n = Math.max(3, Math.round(w / 5)); if (n % 2 === 0) n++;
+      const h = (w - (n - 1) * folga) / n;
+      if (h < 2.5) throw new ErroProjeto(`Portinhola do módulo ${num}: largura curta demais para a dobradiça.`);
+      const seg = Array.from({length: n}, (_, j) => [-a + j * (h + folga), -a + j * (h + folga) + h]);
+      seg[0][0] = -a - 2.5; seg[n - 1][1] = a + 2.5;          // argolas das pontas entram na parede dos lados
+      const xm = ([xa, xc]) => Math.min(a + 2.5, Math.max(Math.abs(xa), Math.abs(xc)));
+      const sobeCorpo = sg < 0, sobePorta = sg > 0;
+      seg.forEach((sx, j) => { const [xa, xc] = sx;
+        if (j % 2) corpo = corpo.subtract(secX(argola(sobePorta, xm(sx), folga), xa - folga, xc + folga));
+        else porta = porta.subtract(secX(argola(sobeCorpo, xm(sx), folga), xa - folga, xc + folga)); });
+      seg.forEach((sx, j) => { const [xa, xc] = sx;
+        if (j % 2) porta = porta.add(secX(argola(sobePorta, xm(sx), 0), xa, xc));
+        else corpo = corpo.add(secX(argola(sobeCorpo, xm(sx), 0), xa, xc)); });
+      porta = porta.subtract(secX(circ(yA, zh, rh, 24), -a - 3, a + 3));
+      corpo = corpo.add(secX(circ(yA, zh, rp, 24), -a - 2.5, a + 2.5));
+    }
+    // trava: aba da porta por trás da parede, na borda x = +a (fundo a 45° subindo a partir da porta)
     if (+pt.trava) {
-      const zm = Math.max(zl + 6.5, (zt + zl) / 2 + a);
-      if (zm < zh - 1.5) {
-        const furo = Manifold.cylinder(R + 4, 1, 1, 20).rotate([-90, 0, 0]).translate([a - 0.75, 0, Math.min(zm, zh - 2)]);
+      let zl, zt2;
+      if (!flap) { zl = zb + a; zt2 = zb + a + H; }
+      else if (sg > 0) { zt2 = zh + H; zl = zt2 - 10; }
+      else { zl = zh - H; zt2 = zl + 10; }
+      if (zt2 - zl >= 9) {
+        const Pl = [[a - 2, zl], [a + 4.5, zl + 6.5], [a + 4.5, zt2], [a - 2, zt2]], pl = prisma(Pl, 0, R + 3);
+        const ri = RI - folga - 1.2;
+        const abaA = tubo(RI + 0.3, ri, zl - 1, zt2 + 6).intersect(pl).intersect(caixa(a - 2, a - 0.01, 0, R + 3, zl - 1, zt2 + 6));
+        const abaB = tubo(RI - folga, ri, zl - 1, zt2 + 6).intersect(pl).intersect(caixa(a - 0.5, a + 4.5, 0, R + 3, zl - 1, zt2 + 6));
+        porta = porta.add(abaA).add(abaB);
+        const zf = Math.min(zt2 - 2, (zl + 6.5 + zt2) / 2 + 0.5);
+        const furo = Manifold.cylinder(R + 4, 1, 1, 20).rotate([-90, 0, 0]).translate([a + 2.6, 0, zf]);
         porta = porta.subtract(furo); corpo = corpo.subtract(furo);
       }
     }
-    let tudo = corpo.add(porta);        // como foi montado, olhando de fora a dobradiça fica à direita
-    if (esq) tudo = tudo.mirror([1, 0, 0]);
-    return tudo.rotate([0, 0, ang - 90]);
+    // eixo da dobradiça (para abrir a porta na tela): ponto, direção e sentido em que a porta abre para dentro
+    let ep, ed;
+    if (!flap) { ep = [-a, Math.sqrt((R - rk - 0.3) ** 2 - a * a), 0]; ed = [0, 0, -1]; }
+    else { ep = [0, Math.sqrt(R * R - (a + 2.5) ** 2) - rk - 0.3, zh]; ed = [sg, 0, 0]; }
+    if (esq) { ep[0] = -ep[0]; ed = ed.map(v => -v); }
+    const t = (ang - 90) * Math.PI / 180, gz = ([x, y, z]) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t), z];
+    const fim = m => { if (esq) m = m.mirror([1, 0, 0]); return m.rotate([0, 0, ang - 90]); };
+    const portaW = fim(porta);
+    return {s: fim(corpo).add(portaW), porta: portaW, eixo: {p: gz(ep), d: gz(ed)}};
   }
   function moduloMotor(g, L, acima) {
     // Módulo do motor: só tubo oco + aletas + guia (sem suporte interno).
@@ -1094,7 +1146,7 @@ function criar(wasm) {
       const fech = i > 0 && !!M[i - 1].fechada;
       const num = String(P.modulos.length - i).padStart(2, '0');   // 01 = ogiva (topo)
       const cor = mod.tipo === 'ogiva' ? '#e8a21b' : cores[i % cores.length];
-      let s, nome, tampa = null;
+      let s, nome, tampa = null; const portas = [];
       g.autos = []; g.fechAbaixo = fech; g.fechAcima = !!mod.fechada;
       g.corteAbaixo = g.corteAcima = true;           // o corte agora vem da largura de cada junta (0 = sem)
       g.jA = variantes[i] || null; g.jB = i > 0 ? variantes[i - 1] : null;
@@ -1121,7 +1173,8 @@ function criar(wasm) {
           }
         }
         const pt = portaDe(mod);
-        if (pt) s = portinhola(g, s, pt, +num, mod.tipo === 'motor' ? (g.topoBat || 0) + 1.5 : 1.5, (g.livre ?? L) - 1, al, gu ? 180 / nAletasRef(P) : null);
+        if (pt) { const r = portinhola(g, s, pt, +num, mod.tipo === 'motor' ? (g.topoBat || 0) + 1.5 : 1.5, (g.livre ?? L) - 1, al, gu ? 180 / nAletasRef(P) : null);
+          s = r.s; portas.push({solido: r.porta, eixo: r.eixo}); }
       }
       // furos automáticos (palito da cordinha): aparecem na lista e podem ser apagados
       g.autos = [];   // sem furos automáticos: todo furo é feito pelo usuário
@@ -1154,9 +1207,10 @@ function criar(wasm) {
           fu = solidoRadial(f, C, atravessa).translate([0, 0, zl]).rotate([0, 0, f.ang]);
         }
         s = s.subtract(fu);
+        for (const q of portas) q.solido = q.solido.subtract(fu);
       }
       if (s.status() !== 'NoError') throw new ErroProjeto(`Falha geométrica no módulo ${i + 1}: ${s.status()}`);
-      pecas.push({nome, solido: s, z, grupo: i, cor});
+      pecas.push({nome, solido: s, z, grupo: i, cor, portas});
       if (tampa) pecas.push(tampa);
       if ((mod.junta === 'ajuste' || mod.junta === 'engate') && extras.separacao === undefined && i < n - 1) extras.separacao = z + L;
       z += L;
@@ -1176,6 +1230,12 @@ function criar(wasm) {
       const r = gerarPecas(P);
       for (const p of r.pecas) {
         p.mesh = p.solido.getMesh();
+        // portinhola: na tela a porta é um objeto à parte (gira na dobradiça); no STL vai junto (imprime montada)
+        if (p.portas && p.portas.length) {
+          let c = p.solido; for (const q of p.portas) c = c.subtract(q.solido);
+          p.meshCorpo = c.getMesh();
+          p.portas = p.portas.map(q => ({mesh: q.solido.getMesh(), eixo: q.eixo}));
+        } else p.portas = [];
         const b = p.solido.boundingBox();
         p.tam = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]];
         delete p.solido;
@@ -1749,18 +1809,18 @@ const ICO_EXTRA = {
 };
 const NOME_EXTRA = {aletas: 'Aletas', guia: 'Guia', ancora: 'Barbante', porta: 'Porta'};
 const TITULO_EXTRA = {aletas: 'Aletas deste módulo', guia: 'Guia do canudo (vareta de lançamento)', ancora: 'Ponto para amarrar o barbante do paraquedas', porta: 'Portinhola (com dobradiça impressa)'};
-const SEL_EXTRA = {porta: [['lado', 'Dobradiça', [['dir', 'À direita'], ['esq', 'À esquerda']]], ['trava', 'Trava', [['1', 'Furo para palito'], ['0', 'Sem trava']]]]};
+const SEL_EXTRA = {porta: [['lado', 'Dobradiça', [['dir', 'À direita'], ['esq', 'À esquerda'], ['baixo', 'Embaixo (flap)'], ['cima', 'Em cima (flap)']]], ['trava', 'Trava', [['1', 'Furo para palito'], ['0', 'Sem trava']]]]};
 const CAMPOS_EXTRA = {
   aletas: [['quantidade', 'Quantidade', 1, 2, 8], ['espessura', 'Espessura (mm)', 0.1, 0.4], ['raiz', 'Raiz (mm)', 1, 5], ['ponta', 'Ponta (mm)', 1, 0],
            ['envergadura', 'Envergadura (mm)', 1, 1], ['recuo', 'Recuo da ponta (mm)', 1, -200], ['inicio', 'Início (mm da base)', 5, 0]],
   guia: [['diametro', 'Diâmetro interno (mm)', 0.1, 1], ['parede', 'Parede (mm)', 0.1, 0.4], ['comprimento', 'Comprimento (mm)', 5, 5], ['inicio', 'Início (mm da base)', 5, 0]],
   ancora: [['furo', 'Furo do barbante (mm)', 0.5, 1.5], ['altura', 'Altura da aba (topo, mm)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
-  porta: [['largura', 'Largura (mm)', 1, 6], ['altura', 'Altura da dobradiça (mm)', 1, 10], ['inicio', 'Início (mm da base)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
+  porta: [['largura', 'Largura (mm)', 1, 6], ['altura', 'Altura (mm)', 1, 8], ['inicio', 'Início (mm da base)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
 };
 function dicaExtra(t, m, i) {
   if (t === 'aletas') return i === 0 ? 'No ideal, o formato sai do diâmetro e a envergadura é calculada para a margem alvo.'
     : 'Aletas mais para a frente tiram estabilidade: confira a margem em Resultado. Use a mesma quantidade do módulo do motor para a guia não bater nelas.';
-  if (t === 'porta') return 'Imprime já montada, com o módulo em pé: a dobradiça fica por fora e a porta abre para fora. Base e topo a 45° (sem suporte). Depois de imprimir, gire a porta devagar para soltar. Trava: enfie um palito no furo.';
+  if (t === 'porta') return 'No 3D: dê dois cliques na porta e arraste para abrir e fechar. Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
   if (t === 'guia') return 'A guia fica sempre entre duas aletas, alinhada de um módulo para o outro. Acima da base ganha rampa de 45° por baixo.';
   return i === 0 ? 'Aba acima do batente. O furo entra pelo topo e sai virado para o centro: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático; ângulo 0 = na linha da aleta 1.'
     : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (logo abaixo do encaixe de cima).';
@@ -1775,18 +1835,21 @@ function garantirExtra(m, t) {
 }
 function extrasDoCartao(card, m, i) {
   const fila = document.createElement('div'); fila.className = 'extras';
-  const paineis = [];
+  const paineis = [], fechadores = [];
   for (const t of ['aletas', 'guia', 'ancora', 'porta']) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'xbtn';
-    const chave = `${i}.${t}`, aberto = extrasAbertos.has(chave);
+    const chave = `${i}.${t}`, aberto = extrasAbertos.has(chave) && !['aletas', 'guia', 'ancora', 'porta'].slice(0, ['aletas', 'guia', 'ancora', 'porta'].indexOf(t)).some(u => extrasAbertos.has(`${i}.${u}`));
     const marca = () => { const on = !!extraDe(m, t); b.classList.toggle('on', on);
       b.title = `${TITULO_EXTRA[t]}: ${on ? 'ligado' : 'desligado'}. Toque para ${b.getAttribute('aria-expanded') === 'true' ? 'fechar' : 'abrir'}.`; };
     b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_EXTRA[t]}</svg>${NOME_EXTRA[t]}`;
     b.setAttribute('aria-expanded', aberto); b.setAttribute('aria-label', `${TITULO_EXTRA[t]} do módulo ${numMod(i)}`);
     const pn = painelExtra(m, i, t, marca); pn.hidden = !aberto;
-    b.addEventListener('click', () => { const ab = pn.hidden; pn.hidden = !ab; b.setAttribute('aria-expanded', ab);
+    const fechar = () => { pn.hidden = true; b.setAttribute('aria-expanded', false); extrasAbertos.delete(chave); marca(); };
+    b.addEventListener('click', () => { const ab = pn.hidden;
+      if (ab) for (const f of fechadores) if (f !== fechar) f();       // um painel aberto por vez
+      pn.hidden = !ab; b.setAttribute('aria-expanded', ab);
       if (ab) extrasAbertos.add(chave); else extrasAbertos.delete(chave); marca(); });
-    marca(); fila.append(b); paineis.push(pn);
+    marca(); fila.append(b); paineis.push(pn); fechadores.push(fechar);
   }
   card.append(fila, ...paineis);
 }
@@ -1993,26 +2056,39 @@ function layout() {
 }
 function setCut(on) {
   cutOn = on; $('bCut').setAttribute('aria-pressed', on);
-  for (const o of objs) for (const m of [o.mesh, ...o.mesh.children]) { m.material.clippingPlanes = on ? [cut] : []; m.material.needsUpdate = true; }
+  for (const o of objs) o.mesh.traverse(m => { if (m.material) { m.material.clippingPlanes = on ? [cut] : []; m.material.needsUpdate = true; } });
 }
 function mostrar() {
   if (medPronto) limparMedida();
-  for (const o of objs) { scene.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh.material.dispose(); for (const c of o.mesh.children) c.material.dispose(); }
-  objs = [];
-  for (const p of res.pecas) {
-    const m = p.mesh, np = m.numProp, v = m.vertProperties, nv = v.length / np;
+  for (const o of objs) { scene.remove(o.mesh); o.mesh.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
+  objs = []; portasVis = []; portaAtiva = null;
+  const geoDe = m => {
+    const np = m.numProp, v = m.vertProperties, nv = v.length / np;
     const pos = new Float32Array(nv * 3);
     for (let i = 0; i < nv; i++) { pos[i * 3] = v[i * np]; pos[i * 3 + 1] = v[i * np + 1]; pos[i * 3 + 2] = v[i * np + 2]; }
     let geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(m.triVerts, 1));
-    geo = geo.toNonIndexed(); geo.computeVertexNormals();
+    geo = geo.toNonIndexed(); geo.computeVertexNormals(); return geo;
+  };
+  for (const p of res.pecas) {
+    const geo = geoDe(p.meshCorpo || p.mesh);
     const mat = new THREE.MeshStandardMaterial({color: p.cor, roughness: 0.55, metalness: 0.05, side: THREE.FrontSide, clippingPlanes: cutOn ? [cut] : []});
     const mesh = new THREE.Mesh(geo, mat); scene.add(mesh);
     // por dentro do material (visível só no corte): cor escura, para a parede parecer maciça
     const cor = new THREE.Color(p.cor).multiplyScalar(0.35);
     const dentro = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color: cor, side: THREE.BackSide, clippingPlanes: cutOn ? [cut] : []}));
     mesh.add(dentro);
-    objs.push({mesh, z: p.z, grupo: p.grupo, tampa: !!p.tampa});
+    const o = {mesh, z: p.z, grupo: p.grupo, tampa: !!p.tampa};
+    objs.push(o);
+    // portinholas: objeto à parte, preso num pivô no eixo da dobradiça (dois cliques + arrastar abre e fecha)
+    (p.portas || []).forEach((q, k) => {
+      const [px, py, pz] = q.eixo.p, g2 = geoDe(q.mesh); g2.translate(-px, -py, -pz);
+      const dm = new THREE.Mesh(g2, mat.clone()); dm.add(new THREE.Mesh(g2, dentro.material.clone()));
+      const piv = new THREE.Group(); piv.position.set(px, py, pz); piv.add(dm); mesh.add(piv);
+      const info = {piv, dm, o, d: new THREE.Vector3(...q.eixo.d).normalize(), chave: `${p.grupo}.${k}`};
+      dm.userData.porta = info; girarPorta(info, aberturaPorta[info.chave] || 0);
+      portasVis.push(info);
+    });
   }
   const r = P.diametro / 2 + 3;
   for (const k of ['cg', 'cp']) rings[k].scale.set(r, r, r);
@@ -2336,9 +2412,11 @@ function acertar(ev) {
   const hits = ray.intersectObjects(objs.filter(o => o.mesh.visible).map(o => o.mesh));
   for (const h of hits) {
     if (cutOn && h.point.y < 0) continue;            // parte escondida pelo corte
-    const o = objs.find(o => o.mesh === h.object);
+    let ob = h.object; while (ob && !objs.some(o => o.mesh === ob)) ob = ob.parent;
+    const o = objs.find(o => o.mesh === ob);
+    let porta = null; for (let x = h.object; x && !porta; x = x.parent) porta = x.userData.porta || null;
     const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null;
-    return {o, p: h.point, n, face: h.face};
+    return {o, p: h.point, n, face: h.face, porta};
   }
   return null;
 }
@@ -3076,10 +3154,73 @@ addEventListener('pointerup', ev => {          // abre ao soltar (no Linux o con
   const r = stage.getBoundingClientRect(); mouseNoPalco = [ev.clientX - r.left, ev.clientY - r.top];
   abrirMenu();
 });
+// ---------- portinhola na tela: dois cliques nela e arrastar abre e fecha (gira na dobradiça, para dentro)
+let portasVis = [], portaAtiva = null, arrastePorta = null;
+const aberturaPorta = {};                     // graus abertos de cada porta (continua depois de gerar de novo)
+const PORTA_MAX = 100;
+function girarPorta(info, graus) {
+  graus = Math.max(0, Math.min(PORTA_MAX, graus));
+  aberturaPorta[info.chave] = graus;
+  info.piv.quaternion.setFromAxisAngle(info.d, graus * Math.PI / 180);
+}
+function ativarPorta(info) {
+  if (portaAtiva) portaAtiva.dm.material.emissive.setHex(0x000000);
+  portaAtiva = info;
+  if (info) { info.dm.material.emissive.setHex(0x553300); status('Porta solta: arraste para abrir ou fechar. Dois cliques fora (ou Esc) para sair.'); }
+  dicaPorta(null);
+}
+const dicaPortaEl = $('tporta');
+function dicaPorta(ev, txt) {
+  if (!ev || !txt) { dicaPortaEl.style.display = 'none'; return; }
+  const rc = canvas.getBoundingClientRect();
+  dicaPortaEl.textContent = txt; dicaPortaEl.style.display = 'block';
+  dicaPortaEl.style.left = (ev.clientX - rc.left) + 'px'; dicaPortaEl.style.top = (ev.clientY - rc.top) + 'px';
+}
+// direção, na tela, em que o centro da porta anda quando ela abre um pouco (para o arrasto ser natural)
+function direcaoTelaPorta(info) {
+  const box = new THREE.Box3().setFromObject(info.dm), c = box.getCenter(new THREE.Vector3());
+  const piv = info.piv.getWorldPosition(new THREE.Vector3()), q = new THREE.Quaternion().setFromAxisAngle(info.d, 5 * Math.PI / 180);
+  const c2 = c.clone().sub(piv).applyQuaternion(q).add(piv);
+  const rc = canvas.getBoundingClientRect(), tela = v => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * rc.width, (1 - p.y) / 2 * rc.height]; };
+  const [x1, y1] = tela(c), [x2, y2] = tela(c2);
+  return [x2 - x1, y2 - y1];
+}
+stage.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0 || ev.target !== canvas || !portaAtiva) return;
+  const a = acertar(ev); if (!a || a.porta !== portaAtiva) return;
+  ev.stopPropagation(); ev.preventDefault();
+  const [vx, vy] = direcaoTelaPorta(portaAtiva), l2 = vx * vx + vy * vy;
+  arrastePorta = {x: ev.clientX, y: ev.clientY, g0: aberturaPorta[portaAtiva.chave] || 0, vx, vy, l2: Math.max(l2, 1)};
+  canvas.setPointerCapture(ev.pointerId); ctl.enabled = false; canvas.classList.add('pegando');
+}, true);
+canvas.addEventListener('pointermove', ev => {
+  if (arrastePorta) {
+    const dx = ev.clientX - arrastePorta.x, dy = ev.clientY - arrastePorta.y;
+    girarPorta(portaAtiva, arrastePorta.g0 + 5 * (dx * arrastePorta.vx + dy * arrastePorta.vy) / arrastePorta.l2);
+    dicaPorta(ev, `${Math.round(aberturaPorta[portaAtiva.chave])}° aberta`);
+    return;
+  }
+  if (!portasVis.length || arrasteFuro || modoMedir || ev.buttons) { if (!ev.buttons) dicaPorta(null); return; }
+  const a = acertar(ev);
+  if (a && a.porta) dicaPorta(ev, a.porta === portaAtiva ? 'Arraste para abrir ou fechar' : 'Dois cliques: abrir e fechar arrastando');
+  else dicaPorta(null);
+});
+function soltarPorta(ev) {
+  if (!arrastePorta) return;
+  arrastePorta = null; ctl.enabled = true; canvas.classList.remove('pegando'); dicaPorta(null);
+  try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+}
+canvas.addEventListener('pointerup', soltarPorta);
+canvas.addEventListener('pointercancel', soltarPorta);
+canvas.addEventListener('pointerleave', () => { if (!arrastePorta) dicaPorta(null); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && portaAtiva) ativarPorta(null); });
 // ---------- duplo clique: câmera perpendicular ao ponto
 canvas.addEventListener('dblclick', ev => {
   if (modoFuro) return;
-  const a = acertar(ev); if (!a || !a.n) return;
+  const a = acertar(ev);
+  if (a && a.porta) { ativarPorta(portaAtiva === a.porta ? null : a.porta); return; }   // dois cliques na porta: solta para arrastar
+  if (portaAtiva) { ativarPorta(null); return; }
+  if (!a || !a.n) return;
   ultimoPonto = a;
   const dist = Math.max(60, Math.min(cam.position.distanceTo(ctl.target), 220));
   const n = a.n.clone().normalize();
