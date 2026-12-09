@@ -178,6 +178,14 @@ button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7p
 .xbtn.on{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
 .xbtn[aria-expanded=true]{box-shadow:inset 0 -3px 0 var(--c)}
 .cardmod .encpanel{margin:4px 0 2px}
+.cardmod.redutivel{position:relative;padding-bottom:16px}
+.cardmod.fechado{padding-bottom:4px;cursor:pointer}
+.cardmod.fechado>.peso,.cardmod.fechado>.extras,.cardmod.fechado>.encpanel{display:none}
+.cardmod .mini{display:inline-flex;gap:2px;margin-left:5px;vertical-align:-2px;color:var(--c)}.cardmod .mini svg{width:13px;height:13px}
+.cardmod .seta{position:absolute;left:50%;bottom:0;transform:translateX(-50%);min-height:0;height:15px;width:34px;padding:0;border:0;background:none;color:var(--c);display:flex;align-items:center;justify-content:center}
+.cardmod .seta svg{width:16px;height:16px}
+.cardmod.fechado .seta{position:static;transform:none;margin:0 auto;display:none}
+.cardmod:not(.fechado) .seta svg{transform:rotate(180deg)}
 .cardmod .encpanel select{min-height:28px;font-size:13px;padding:2px 4px}
 .jcfg{min-height:28px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center;flex:none}.jcfg svg{width:17px;height:17px}.jcfg[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 .encpanel{border:1px dashed var(--rule);padding:8px;margin:4px 0 6px;background:var(--bg)}.encpanel[hidden]{display:none}.encpanel>.f{margin-bottom:4px}
@@ -1650,6 +1658,7 @@ function encaixesIdeais() {
 
 // número mostrado: 1 = ogiva (topo) ... último = motor (base), igual à lista
 function numMod(i) { return P.modulos.length - i; }
+let moduloAberto = -1;      // tubo aberto em Outros módulos (os outros ficam reduzidos)
 function desenharModulos() {
   const box = $('mods'); box.textContent = '';
   const n = P.modulos.length;
@@ -1707,6 +1716,27 @@ function desenharModulos() {
     ip.addEventListener('input', () => { const v = parseFloat(ip.value); if (isFinite(v) && v >= 0) { m.carga = v; agendar(600); } });
     lp.append(tp, ip); card.append(lp);
     if (m.tipo !== 'ogiva') extrasDoCartao(card, m, i);   // aletas, guia e barbante: qualquer módulo menos a ogiva
+    if (i > 0 && i < n - 1) {
+      // tubos ficam reduzidos (só a linha de cima) até você entrar neles: clique no cartão
+      const fechado = moduloAberto !== i;
+      card.classList.add('redutivel'); card.classList.toggle('fechado', fechado);
+      card.title = fechado ? 'Clique para abrir este módulo' : '';
+      const ic = document.createElement('span'); ic.className = 'mini'; ic.setAttribute('aria-hidden', 'true');
+      for (const t of ['aletas', 'guia', 'ancora', 'porta']) if (extraDe(m, t))
+        ic.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO_EXTRA[t]}</svg>`);
+      tipo.append(ic);
+      const seta = document.createElement('button'); seta.type = 'button'; seta.className = 'seta';
+      seta.setAttribute('aria-expanded', !fechado); seta.setAttribute('aria-label', `${fechado ? 'Abrir' : 'Fechar'} o módulo ${numMod(i)}`);
+      seta.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      card.append(seta);
+      const alternar = () => { moduloAberto = moduloAberto === i ? -1 : i; desenharModulos(); };
+      seta.addEventListener('click', ev => { ev.stopPropagation(); alternar(); });
+      card.addEventListener('click', ev => {
+        if (!card.classList.contains('fechado')) return;             // aberto: fecha pela setinha
+        if (ev.target.closest('input,select,button,.encpanel')) return;
+        alternar();
+      });
+    }
     box.prepend(card);            // lista de cima (ogiva) para baixo (motor), igual à imagem
     if (i < n - 1) box.prepend(criarJunta(m, i));
   });
@@ -1900,6 +1930,7 @@ function trocarModulos(a, b) {
   Object.assign(M[a], ja); Object.assign(M[b], jb);
   for (const m of [M[a], M[b]]) { if (m.fechada === undefined) delete m.fechada; if (m.enc === undefined) delete m.enc; }
   P.furos = (P.furos || []).map(f => f.modulo === a ? {...f, modulo: b} : f.modulo === b ? {...f, modulo: a} : f);
+  if (moduloAberto === a) moduloAberto = b; else if (moduloAberto === b) moduloAberto = a;
   const oa = ocultos.has(a), ob = ocultos.has(b);
   ocultos.delete(a); ocultos.delete(b); if (oa) ocultos.add(b); if (ob) ocultos.add(a);
   P.furos_auto_removidos = [];
@@ -2660,6 +2691,7 @@ function selecionarModulo(i) {
   const c = document.querySelector(`.left .cardmod[data-i="${i}"]`);
   const sec = c && c.closest('details');
   if (sec && !sec.open) { sec.dataset.semRolar = 1; sec.open = true; }
+  if (i > 0 && i < P.modulos.length - 1 && moduloAberto !== i) { moduloAberto = i; desenharModulos(); return selecionarModulo(i); }
   document.querySelectorAll('.left .cardmod').forEach(k => k.classList.toggle('sel', +k.dataset.i === i));
   if (c) setTimeout(() => c.scrollIntoView({block: 'center', behavior: 'smooth'}), 30);
 }
