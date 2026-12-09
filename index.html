@@ -364,6 +364,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <summary>Encaixes</summary>
   <div class="corpo">
  <div class="g2">
+  <label class="f" style="grid-column:1 / 3">Medidas da rosca e do ajuste<select data-k="encaixes_auto"><option value="1">Ideal pelo diâmetro interno (auto)</option><option value="0">Manual</option></select></label>
+  <p class="note" style="grid-column:1 / 3;margin:0">No automático, mudar o diâmetro interno recalcula tudo. Se você editar um valor, passa para manual.</p>
   <label class="f">Rosca: passo (mm)<input type="number" step="0.5" data-k="rosca.passo"></label>
   <label class="f">Rosca: profundidade<input type="number" step="0.1" data-k="rosca.profundidade"></label>
   <label class="f">Rosca: folga (mm)<input type="number" step="0.05" data-k="rosca.folga"></label>
@@ -522,6 +524,7 @@ const PADRAO = {
   voo: {motor: 'C6-5', angulo: 85, vento: 0, paraquedas: 30, guia: 1},   // tela de voo
   furos_auto_removidos: [],
   furos_auto: false,          // furos de palito automáticos: desligados por padrão
+  encaixes_auto: 1,           // rosca e ajuste calculados pelo diâmetro interno (editar um valor passa para manual)
 };
 
 class ErroProjeto extends Error {}
@@ -1194,6 +1197,7 @@ function envergaduraIdeal(Gn, r, a) {
 }
 function preencher() {
   sincronizarDiametro();
+  if (+P.encaixes_auto) encaixesIdeais();
   for (const el of document.querySelectorAll('[data-k]')) { el.value = String(get(P, el.dataset.k)); if (el._mostrar) el._mostrar(); }
   desenharModulos(); desenharFuros(); sincronizarMaterial(); sincronizarAletasAuto();
 }
@@ -1302,18 +1306,32 @@ for (const el of document.querySelectorAll('[data-k]')) {
     const v = el.tagName === 'SELECT' && ['ogiva_formato', 'furo_forma', 'furo_passa', 'material'].includes(el.dataset.k) ? el.value : parseFloat(el.value);
     if (typeof v === 'number' && !isFinite(v)) return;
     set(P, el.dataset.k, v);
-    if (el.dataset.k === 'diametro_interno' || el.dataset.k === 'parede') roscaMinima();
+    if (el.dataset.k === 'diametro_interno' || el.dataset.k === 'parede' || el.dataset.k === 'encaixes_auto') { if (+P.encaixes_auto) encaixesIdeais(); }
+    else if (+P.encaixes_auto && /^(rosca\.(passo|profundidade|folga|comprimento)|ajuste\.)/.test(el.dataset.k)) {
+      P.encaixes_auto = 0; const sel = document.querySelector('[data-k="encaixes_auto"]'); if (sel) sel.value = '0';
+      status('Encaixes em modo manual (você editou um valor)');
+    }
     passagemRosca();
     agendar(el.tagName === 'SELECT' ? 0 : 800);
   });
 }
-// ao mudar o diâmetro (ou a parede), a rosca volta para a menor que ainda imprime bem com bico 0,4:
-// passo 2 mm, 0,8 mm de profundidade, 0,3 mm de folga e 8 mm de comprimento (4 voltas)
-const ROSCA_MINIMA = {passo: 2, profundidade: 0.8, folga: 0.3, comprimento: 8};
-function roscaMinima() {
-  Object.assign(P.rosca, ROSCA_MINIMA);
-  for (const k of Object.keys(ROSCA_MINIMA)) {
-    const c = document.querySelector(`[data-k="rosca.${k}"]`); if (c) c.value = ROSCA_MINIMA[k];
+// Encaixes ideais pelo diâmetro interno (variável mestre), para bico 0,4 e camada 0,2:
+// rosca: passo 1,5 / 2 / 2,5 / 3 mm conforme o diâmetro, profundidade 40% do passo (filete forte, imprime sem suporte),
+//        pelo menos 4 voltas encaixadas (e ~1/4 do diâmetro), folga 0,25–0,3 mm;
+// ajuste: folga 0,2 mm e comprimento ~70% do diâmetro (12 a 30 mm).
+function encaixesIdeaisPara(Di) {
+  const passo = Di < 22 ? 1.5 : Di < 40 ? 2 : Di < 60 ? 2.5 : 3;
+  return {
+    rosca: {passo, profundidade: Math.round(0.4 * passo * 10) / 10, folga: Di < 22 ? 0.25 : 0.3,
+      comprimento: Math.max(6, Math.ceil(4 * passo), Math.round(0.25 * Di))},
+    ajuste: {folga: 0.2, comprimento: Math.max(12, Math.min(30, Math.round(0.7 * Di)))},
+  };
+}
+function encaixesIdeais() {
+  const id = encaixesIdeaisPara(+P.diametro_interno || (+P.diametro - 2 * +P.parede));
+  Object.assign(P.rosca, id.rosca); Object.assign(P.ajuste, id.ajuste);
+  for (const g of ['rosca', 'ajuste']) for (const k of Object.keys(id[g])) {
+    const c = document.querySelector(`[data-k="${g}.${k}"]`); if (c) c.value = id[g][k];
   }
 }
 
@@ -2974,7 +2992,9 @@ $('salvar').addEventListener('click', async () => {
 $('abrir').addEventListener('click', () => $('arq').click());
 $('arq').addEventListener('change', async () => {
   const f = $('arq').files[0]; if (!f) return;
-  try { P = deProjeto(JSON.parse(await f.text())); nomeProjeto = f.name.replace(/\.json$/i, '') || nomeProjeto; preencher(); primeira = true; agendar(); }
+  try { const obj = JSON.parse(await f.text());
+    if (obj && obj.encaixes_auto === undefined) obj.encaixes_auto = 0;   // projeto antigo: mantém a rosca dele (pode já ter peças impressas)
+    P = deProjeto(obj); nomeProjeto = f.name.replace(/\.json$/i, '') || nomeProjeto; preencher(); primeira = true; agendar(); }
   catch (e) { status('Não consegui abrir esse projeto: ' + e.message, true); }
   $('arq').value = '';
 });
