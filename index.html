@@ -529,21 +529,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary><span class="stt" style="--ic:#55606b"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l1.5 12h-17z"/><path d="M9 9a3 3 0 0 1 6 0"/><path d="M10 15h4"/></svg>Cargas dentro do foguete</span></summary>
-  <div class="corpo">
-
- <div class="grupo" style="--gc:#55606b">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l1.5 12h-17z"/><path d="M9 9a3 3 0 0 1 6 0"/><path d="M10 15h4"/></svg>Pesos dentro do foguete</div>
-  <p class="gd">Entram na massa e no centro de gravidade. Lastro na ogiva deixa o foguete mais estável.</p>
-  <div class="g2">
-   <label class="f">Eletrônica (g)<input type="number" step="1" data-k="cargas.eletronica"></label>
-   <label class="f">Paraquedas (g)<input type="number" step="1" data-k="cargas.paraquedas"></label>
-   <label class="f">Lastro na ogiva (g)<input type="number" step="1" data-k="cargas.lastro"></label>
-  </div>
- </div>
-  </div>
- </details>
- <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#d2782f"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 14h10v7H7z"/><path d="M17.5 11.5h.01"/></svg>Peças para imprimir</span></summary>
   <div class="corpo">
 
@@ -648,8 +633,8 @@ const PADRAO = {
   motor: {diametro: 18, comprimento: 70, massa: 24, sobra: 3},
   modulos: [
     {tipo: 'motor', comprimento: 105, junta: 'rosca', guia: true},
-    {tipo: 'tubo', comprimento: 115, junta: 'ajuste'},
-    {tipo: 'ogiva', comprimento: 80},
+    {tipo: 'tubo', comprimento: 115, junta: 'ajuste', carga: 15},   // eletrônica + paraquedas
+    {tipo: 'ogiva', comprimento: 80, carga: 10},                    // lastro
   ],
   ogiva_formato: 'tangente',
   aletas: {quantidade: 3, raiz: 72, ponta: 27, envergadura: 55, espessura: 1.8, recuo: 0, auto: 1, margem_alvo: 1.3},   // auto: formato ideal pelo diâmetro + envergadura para a margem alvo
@@ -657,7 +642,7 @@ const PADRAO = {
   engate: {passo: 3, profundidade: 0.45, folga: 0.3, comprimento: 10},   // junta que rosqueia fácil e solta reto com pouca força
   rosca: {passo: 2, profundidade: 0.8, folga: 0.3, comprimento: 8, corte: 0, corte_ang: 0},   // corte: largura do rasgo para passar peças (0 = sem)
   baia: {altura: 0.55},
-  cargas: {eletronica: 9, paraquedas: 6, lastro: 10},
+  cargas: {eletronica: 0, paraquedas: 0, lastro: 0},   // antigo: agora o peso fica em cada módulo (campo Peso do cartão)
   guia_vareta: 4.2,
   guia: {ativo: 1, diametro: 4.2, parede: 0.6, comprimento: 60, inicio: 0},
   batente: {ativo: 1, altura: 67, espessura: 2, furo: 14},
@@ -1207,7 +1192,7 @@ function criar(wasm) {
     // peso colocado dentro de cada módulo (no meio dele)
     { let base = 0; mods.forEach((m, i) => {
         const c = +m.carga || 0, L = +m.comprimento;
-        if (c > 0) cargas.push([m.tipo === 'ogiva' ? 'Peso na ogiva' : `Peso no módulo ${i + 1}`, c, base + L / 2]);
+        if (c > 0) cargas.push([m.tipo === 'ogiva' ? 'Peso na ogiva' : `Peso no módulo ${mods.length - i}`, c, base + L / 2]);
         base += L;
     }); }
     for (const [, mm, z] of cargas) { M += mm; MOM += mm * z; }
@@ -1266,8 +1251,21 @@ let P, G, res = null, an = null;
 
 // ---------- estado e formulário
 // Projetos antigos só tinham o diâmetro externo: calcula o interno a partir dele.
+// Projetos antigos tinham eletrônica, paraquedas e lastro numa seção separada: passa cada um para o módulo onde ele ficava
+// (eletrônica no 1º tubo, paraquedas logo abaixo da junta que separa, lastro na ogiva) e zera os antigos.
+function migrarCargas(p) {
+  const c = p.cargas || {}, M = p.modulos, n = M.length;
+  if (!(+c.eletronica || +c.paraquedas || +c.lastro)) return;
+  const sep = M.findIndex((m, i) => i < n - 1 && (m.junta === 'ajuste' || m.junta === 'engate'));
+  const add = (i, g) => { if (+g > 0) M[i].carga = Math.round(((+M[i].carga || 0) + +g) * 10) / 10; };
+  add(n > 2 ? 1 : 0, c.eletronica);
+  add(sep >= 0 ? sep : n - 2, c.paraquedas);
+  add(n - 1, c.lastro);
+  p.cargas = {eletronica: 0, paraquedas: 0, lastro: 0};
+}
 function deProjeto(obj) {
   const p = mesclar(PADRAO, obj);
+  migrarCargas(p);
   if (obj && obj.guia === undefined && obj.guia_vareta !== undefined) p.guia.diametro = +obj.guia_vareta;
   // projetos antigos: a guia era só do módulo do motor (ligada ou desligada)
   if (!p.modulos.some(m => 'guia' in m)) p.modulos[0].guia = !(obj && obj.guia && +obj.guia.ativo === 0);
@@ -1579,7 +1577,8 @@ function desenharModulos() {
       });
     }
     const lp = document.createElement('label'); lp.className = 'peso';
-    const tp = document.createElement('span'); tp.textContent = 'Peso (g)';
+    const tp = document.createElement('span'); tp.textContent = m.tipo === 'ogiva' ? 'Lastro (g)' : 'Peso dentro (g)';
+    tp.title = m.tipo === 'ogiva' ? 'Peso colocado na ponta (deixa o foguete mais estável)' : 'Eletrônica, paraquedas, sementes… o que vai dentro deste módulo';
     const ip = document.createElement('input'); ip.type = 'number'; ip.step = '1'; ip.min = '0'; ip.value = +m.carga || 0;
     ip.setAttribute('aria-label', `Peso dentro do módulo ${numMod(i)} em gramas`);
     ip.addEventListener('input', () => { const v = parseFloat(ip.value); if (isFinite(v) && v >= 0) { m.carga = v; agendar(600); } });
