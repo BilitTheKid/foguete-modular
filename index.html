@@ -337,7 +337,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary><span class="stt" style="--ic:#e07a10"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/></svg>Motor</span></summary>
+  <summary><span class="stt" style="--ic:#e07a10"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/></svg>Módulo do motor</span></summary>
   <div class="corpo">
 
  <div class="grupo" style="--gc:#e07a10">
@@ -971,7 +971,7 @@ function criar(wasm) {
       const piso = topoBat + 1, teto = livre - 1, temBat = +bt.ativo;
       const hChanfro = dx + saida + (xp - xi), hSentada = dx + saida + 0.3;
       const zMin = temBat ? topoBat - 0.3 + hSentada : piso + hChanfro, zMax = teto;
-      if (zMax < zMin) throw new ErroProjeto(`Não cabe o ponto do barbante no módulo do motor: aumente o módulo em ${Math.ceil(zMin - zMax)} mm ou desligue o ponto (seção Motor).`);
+      if (zMax < zMin) throw new ErroProjeto(`Não cabe o ponto do barbante no módulo do motor: aumente o módulo em ${Math.ceil(zMin - zMax)} mm ou desligue o ponto (seção Módulo do motor).`);
       const zt = +an.altura > 0 ? +an.altura : zMax;
       if (zt < zMin - 0.01 || zt > zMax + 0.01) throw new ErroProjeto(`Ponto do barbante fora do lugar: o topo da aba tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm (0 = automático).`);
       const zb = zt - hChanfro, sentada = zb < piso;                                // sem espaço para o 45°: apoia no batente
