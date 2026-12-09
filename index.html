@@ -585,7 +585,9 @@ function criar(wasm) {
   // corte (rasgo) na rosca: tira uma faixa de largura w atravessando de um lado ao outro (no ângulo a e no oposto),
   // até a parede de dentro do tubo, para passar peças mais largas que o furo da rosca. A rosca continua funcionando.
   // (recortado num cilindro do raio de dentro: a parede do tubo não é tocada)
-  const rasgo = (g, z0, z1) => caixa(-g.RI - 1, g.RI + 1, -g.corte / 2, g.corte / 2, z0, z1).intersect(cil(g.RI + 0.05, z0 - 1, z1 + 1, 0, 0, SEG)).rotate([0, 0, g.corteAng]);
+  // o topo do corte sobe em cone de 45° (em vez de teto reto): a borda que sobra por cima imprime sem suporte
+  const rasgo = (g, z0, z1) => { const ro = g.RI + 0.05;
+    return caixa(-ro - 1, ro + 1, -g.corte / 2, g.corte / 2, z0, z1 + ro + 1).intersect(rev([[0, z0 - 1], [ro, z0 - 1], [ro, z1], [0, z1 + ro]])).rotate([0, 0, g.corteAng]); };
   class Geo {
     constructor(P) {
       this.P = P; this.R = P.diametro / 2; this.RI = this.R - P.parede;
@@ -641,6 +643,9 @@ function criar(wasm) {
   }
 
   // ---------------- juntas
+  // corte no macho: feito depois de juntar o encaixe com o corpo do módulo, para o topo em 45° pegar a borda de cima também
+  // junta fechada: a tampa do macho já bloqueia, ele fica sem corte
+  const corteMacho = (g, m, junta) => g.corte > 0 && junta === 'rosca' && !g.fechAbaixo ? m.subtract(rasgo(g, -g.tl - 1, 0.7)) : m;
   function acopladorInferior(g, junta, fechada = false) {
     const [m, ri, zmin] = acopladorBase(g, junta);
     // junta fechada: parede de 1,6 mm no fundo do encaixe (fica na mesa, imprime sem suporte)
@@ -664,7 +669,6 @@ function criar(wasm) {
       const corte = rev([[0, -L], [g.rr - 0.2, -L], [big, -L + big - g.rr + 0.2], [big, 0.01], [0, 0.01]]);
       m = m.intersect(corte).subtract(cil(g.rFuro, -L - 1, 1, 0, 0, SEG));
       m = m.add(rampa(g, g.rFuro, rc));
-      if (g.corte > 0 && !g.fechAbaixo) m = m.subtract(rasgo(g, -L - 1, 0.7));   // junta fechada: a tampa do macho já bloqueia, ele fica sem corte
       return [m, g.rFuro, -L];
     }
     const shL = g.shLinf ?? g.shL;
@@ -805,7 +809,7 @@ function criar(wasm) {
     const zona = acima ? zonaSuperior(g, acima) : 0;
     // só precisa caber o encaixe do módulo de cima (que entra pelo topo) e mais 3 mm de folga
     if (L < zona + 3) throw new ErroProjeto(`Módulo tubo curto demais: com essa junta em cima o mínimo é ${Math.ceil(zona + 3)} mm (o encaixe do módulo de cima entra ${Math.round(zona)} mm nele). Para encurtar mais, diminua o comprimento do ajuste ou da rosca em Encaixes.`);
-    let m = tubo(g.R, g.RI, 0, L).add(acopladorInferior(g, abaixo, fechada)[0]);
+    let m = corteMacho(g, tubo(g.R, g.RI, 0, L).add(acopladorInferior(g, abaixo, fechada)[0]), abaixo);
     if (acima === 'rosca') m = m.add(buchaFemea(g, L));
     else if (acima === 'ajuste') g.autos.push({z: L - zona - 6});
     return acima ? m.subtract(assento(g, L, acima)) : m;
@@ -863,7 +867,7 @@ function criar(wasm) {
     const pts = [[g.RI - 0.3, 0], [g.R, 0], ...ext.slice(1), [0, zc], ...inner, [g.RI - 0.3, 1]];
     const [ac, riAc, zmin] = acopladorInferior(g, abaixo, fechada);
     g.autos.push({z: zmin + 6});
-    return rev(pts).add(ac);
+    return corteMacho(g, rev(pts).add(ac), abaixo);
   }
 
   // ---------------- montagem
