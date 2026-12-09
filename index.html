@@ -56,6 +56,8 @@ body.arrastando-mod,body.arrastando-mod *{cursor:grabbing!important;user-select:
 .cardmod .peso{margin:3px 64px 0 30px;grid-template-columns:1fr 116px}.cardmod .peso>span{white-space:nowrap}
 .cardmod .peso .stp>button{min-height:24px;width:26px;font-size:15px}.cardmod .peso input{min-height:24px;font-size:13px}
 .junta{margin:-3px 0 0}.junta select{min-height:28px;padding:2px 6px}
+.junta select{font-size:13px;padding:2px 3px;min-width:0}
+.cardmod+.junta,.junta{padding-left:6px;gap:4px}.junta::before{width:10px}.junta select:last-child{flex:1.25}
 .mods{gap:4px}
 .mod{display:grid;grid-template-columns:24px 1fr 116px 30px 30px;gap:6px;align-items:center}
 .mod .n{font-weight:800;font-stretch:112%;font-size:18px;text-align:center}
@@ -648,7 +650,7 @@ function criar(wasm) {
   // No macho, o ombro (rampa entre o encaixe e o tubo) também sai na faixa do corte: senão sobra uma aba solta no ar.
   // O topo do corte vira então a borda do tubo (1 mm de largura), uma ponte curta de lado a lado do corte.
   const corteMacho = (g, m, junta) => {
-    if (!(g.corte > 0 && junta === 'rosca' && !g.fechAbaixo)) return m;
+    if (!(g.corte > 0 && junta === 'rosca' && !g.fechAbaixo && g.corteAbaixo)) return m;
     const z0 = -g.tl - 1, w = g.corte / 2, ombro = caixa(-g.R - 1, g.R + 1, -w, w, z0, 0).rotate([0, 0, g.corteAng]);
     return m.subtract(rasgo(g, z0, 0.7)).subtract(ombro);
   };
@@ -700,7 +702,7 @@ function criar(wasm) {
     const zMacho = L - (g.tl - 0.5), zs = zMacho - g.tp * Math.ceil((zMacho - (zf - larg - 1)) / g.tp);
     m = m.subtract(roscaSolida(ri, g.td, g.tp, L + 1 - zs).translate([0, 0, zs]));
     m = m.subtract(rev([[0, L + 1], [ri + g.td + 0.6, L + 1], [ri + g.td + 0.6, L + 0.01], [ri - 0.01, L - g.td - 0.6], [0, L - g.td - 0.6]]));
-    if (g.corte > 0) m = m.subtract(rasgo(g, zf - larg - 1, L + 1));   // a fêmea (módulo de baixo) sempre tem o corte: é por ela que as peças entram
+    if (g.corte > 0 && g.corteAcima) m = m.subtract(rasgo(g, zf - larg - 1, L + 1));   // a fêmea (módulo de baixo) sempre tem o corte: é por ela que as peças entram
     return m;
   }
   const furosCordinha = (g, z) => Manifold.cylinder(g.P.diametro + 10, 1.6, 1.6, 24, true).rotate([90, 0, 0]).translate([0, 0, z]);
@@ -905,6 +907,7 @@ function criar(wasm) {
       const cor = mod.tipo === 'ogiva' ? '#e8a21b' : cores[i % cores.length];
       let s, nome, tampa = null;
       g.autos = []; g.fechAbaixo = fech; g.fechAcima = !!mod.fechada;
+      g.corteAbaixo = i > 0 && M[i - 1].corte !== false; g.corteAcima = mod.corte !== false;   // corte na rosca escolhido em cada junta
       g.shLsup = comprimentoAjuste(P, i); g.shLinf = i > 0 ? comprimentoAjuste(P, i - 1) : g.shL;
       if (mod.tipo === 'motor') { s = moduloMotor(g, L, ac); nome = `${num}_modulo_motor`; }
       else if (mod.tipo === 'tubo') { s = moduloTubo(g, L, ab, ac, fech); nome = `${num}_modulo_tubo`; }
@@ -1096,7 +1099,7 @@ function passagemRosca() {
   const el = document.getElementById('passaRosca'); if (!el || !P) return;
   const RI = (+P.diametro_interno || (+P.diametro - 2 * +P.parede)) / 2, r = P.rosca;
   const d = 2 * (RI - 0.5 - +r.profundidade - +r.folga - 0.8);
-  el.textContent = d > 0 ? `Passagem livre na rosca: Ø ${fmt(d, 1)} mm${+r.corte > 0 ? ` + corte de ${fmt(+r.corte, 1)} mm de parede a parede` : ''}. Corte 0 = sem corte.` : '';
+  el.textContent = d > 0 ? `Passagem livre na rosca: Ø ${fmt(d, 1)} mm${+r.corte > 0 ? ` + corte de ${fmt(+r.corte, 1)} mm de parede a parede` : ''}. Corte 0 = sem corte; com largura, ligue ou desligue em cada junta na lista de Módulos.` : '';
 }
 function sincronizarDiametro() {
   setTimeout(passagemRosca, 0);
@@ -1376,12 +1379,21 @@ function desenharModulos() {
       const j = document.createElement('div'); j.className = 'junta';
       const s = document.createElement('select'); s.setAttribute('aria-label', `Junta entre os módulos ${numMod(i + 1)} e ${numMod(i)}`);
       s.add(new Option('Rosca', 'rosca')); s.add(new Option('Ajuste', 'ajuste'));
-      s.value = m.junta || 'rosca'; s.addEventListener('change', () => { m.junta = s.value; agendar(); });
+      s.value = m.junta || 'rosca'; s.addEventListener('change', () => { m.junta = s.value; desenharModulos(); agendar(); });
       const f = document.createElement('select'); f.setAttribute('aria-label', `Junta ${numMod(i + 1)}/${numMod(i)} aberta ou fechada`);
       f.add(new Option('Aberta', 'aberta')); f.add(new Option('Fechada', 'fechada'));
       f.value = m.fechada ? 'fechada' : 'aberta'; f.addEventListener('change', () => { m.fechada = f.value === 'fechada'; agendar(); });
-      const t = document.createElement('span'); t.textContent = 'junta';
-      j.append(t, s, f); box.prepend(j);
+      const t = document.createElement('span'); t.textContent = 'junta'; t.className = 'oculto-vis';   // a linha tracejada já indica a junta
+      j.append(t, s, f);
+      if ((m.junta || 'rosca') === 'rosca') {        // corte na rosca: escolhido em cada junta (a largura fica em Encaixes)
+        const c = document.createElement('select'); c.setAttribute('aria-label', `Corte na rosca da junta ${numMod(i + 1)}/${numMod(i)}`);
+        c.add(new Option('Com corte', 'sim')); c.add(new Option('Sem corte', 'nao'));
+        c.value = m.corte === false ? 'nao' : 'sim';
+        c.title = +P.rosca.corte > 0 ? `Corte de ${fmt(+P.rosca.corte, 1)} mm (largura em Encaixes)` : 'A largura do corte está em 0: defina em Encaixes';
+        c.addEventListener('change', () => { if (c.value === 'nao') m.corte = false; else delete m.corte; agendar(0); });
+        j.append(c);
+      }
+      box.prepend(j);
     }
   });
   $('add').disabled = n >= 8;
@@ -1406,10 +1418,10 @@ function desenharGuiaMods() {
 function trocarModulos(a, b) {
   const M = P.modulos, n = M.length;
   if (a === b || a < 1 || b < 1 || a > n - 2 || b > n - 2) return;
-  const ja = {junta: M[a].junta, fechada: M[a].fechada}, jb = {junta: M[b].junta, fechada: M[b].fechada};
+  const ja = {junta: M[a].junta, fechada: M[a].fechada, corte: M[a].corte}, jb = {junta: M[b].junta, fechada: M[b].fechada, corte: M[b].corte};
   [M[a], M[b]] = [M[b], M[a]];
   Object.assign(M[a], ja); Object.assign(M[b], jb);
-  for (const m of [M[a], M[b]]) if (m.fechada === undefined) delete m.fechada;
+  for (const m of [M[a], M[b]]) { if (m.fechada === undefined) delete m.fechada; if (m.corte === undefined) delete m.corte; }
   P.furos = (P.furos || []).map(f => f.modulo === a ? {...f, modulo: b} : f.modulo === b ? {...f, modulo: a} : f);
   const oa = ocultos.has(a), ob = ocultos.has(b);
   ocultos.delete(a); ocultos.delete(b); if (oa) ocultos.add(b); if (ob) ocultos.add(a);
