@@ -962,25 +962,32 @@ function criar(wasm) {
     const e = PIVO_E, hb = 4;                      // e: distância do eixo à borda; hb: altura (comprimento) de cada mancal
     if (w < e + 8) throw new ErroProjeto(`${qual}: largura mínima ${e + 8} mm (o eixo fica ${e} mm para dentro da borda).`);
     if (H < (flap ? e + 8 : 2 * hb + 4)) throw new ErroProjeto(`${qual}: altura mínima ${flap ? e + 8 : 2 * hb + 4} mm.`);
-    const rk = 2.2, rp = 1.0, rh = 1.4;           // mancal, pino e furo do mancal (0,4 mm de folga no raio)
     const zt = zb + H;
     let ep, ed;
     if (!flap) {
-      // eixo vertical em x = -a + e; mancais e pinos ficam 0,3 mm abaixo da superfície de fora (nada aparece)
+      // eixo vertical em x = -a + e. O corpo tem só dois pinos simples (embaixo subindo, em cima descendo), cada um preso
+      // na parede por uma mão-francesa a 45°; a porta tem um ressalto pequeno em cima e outro embaixo, com o furo (mancal).
+      const rk = 1.9, rp = 0.75, rh = 1.1, hb = 3.5;                 // ressalto, pino, furo (0,35 mm de folga no raio)
       const ax = -a + e, ay = Math.sqrt((R - rk - 0.3) ** 2 - ax * ax);
+      const yW = Math.sqrt(R * R - ax * ax) - (rp + 0.5) - 0.15, dW = yW - ay;   // a mão-francesa entra na parede sem sair por fora
       const cz = (r, za, zc) => cil(r, za, zc, ax, ay, 32);
+      const cw = (r, za, zc) => cil(r, za, zc, ax, yW, 24);
       const cone = (r0, r1, za, h) => Manifold.cylinder(h, r0, r1, 32).translate([ax, ay, za]);
-      const furoMancal = (za, zc) => cz(rh, za, zc).add(cone(rh, 0, zc, rh));        // furo com teto em cone de 45°
-      // embaixo: mancal do corpo (com fundo em cone) + pino subindo para dentro do mancal da porta
-      corpo = corpo.add(cz(rk, zb - folga - hb, zb - folga)).add(cone(0.4, rk, zb - folga - hb - (rk - 0.4), rk - 0.4))
-                   .add(cz(rp, zb - folga - 0.1, zb + hb - 1));
-      porta = porta.add(cz(rk, zb, zb + hb).subtract(furoMancal(zb - 1, zb + hb - 0.6)));
-      // em cima: mancal da porta (fundo em cone) com pino subindo para dentro do mancal do corpo
-      porta = porta.add(cz(rk, zt - hb, zt)).add(cone(0.4, rk, zt - hb - (rk - 0.4), rk - 0.4)).add(cz(rp, zt - 0.1, zt + folga + hb - 1));
-      corpo = corpo.add(cz(rk, zt + folga, zt + folga + hb).subtract(furoMancal(zt, zt + folga + hb - 0.6)));
+      // ressaltos da porta: embaixo com furo passante e teto em cone; em cima com furo cego aberto para cima e fundo em cone
+      porta = porta.add(cz(rk, zb, zb + hb).subtract(cz(rh, zb - 1, zb + hb - 0.8)).subtract(cone(rh, 0, zb + hb - 0.8, rh)));
+      porta = porta.add(cz(rk, zt - hb, zt).add(cone(0.4, rk, zt - hb - (rk - 0.4), rk - 0.4)).subtract(cz(rh, zt - hb + 0.8, zt + 1)));
+      // pino de baixo: sobe do corpo até perto do teto do furo; mão-francesa com fundo a 45° vindo da parede
+      const zA = zb - folga;
+      corpo = corpo.add(cz(rp, zA - 1.5, zb + hb - 1.2))
+        .add(Manifold.hull([cz(rp + 0.5, zA - 1.5, zA), cw(rp + 0.5, zA - 1.5 - dW, zA)]));
+      // pino de cima: desce até 0,4 mm do fundo do furo cego; mão-francesa por cima, subindo a 45° da parede até o eixo
+      const zC = zt + folga;
+      corpo = corpo.add(cz(rp, zt - hb + 0.8 + folga, zC + dW + 1.5))
+        .add(Manifold.hull([cw(rp + 0.5, zC, zC + 1.5), cz(rp + 0.5, zC + dW, zC + dW + 1.5)]));
       ep = [ax, ay, 0]; ed = [0, 0, 1];
     } else {
       // eixo horizontal (ao longo de x) a "e" mm da borda de baixo (sg = 1) ou de cima (sg = -1); mancais nos lados da porta
+      const rk = 1.9, rp = 0.75, rh = 1.1;
       const zp = sg > 0 ? zb + e : zt - e, xb = a + folga + hb;
       const yA = Math.sqrt(R * R - xb * xb) - rk - 0.3;
       const secX = (pts, xa, xc) => Manifold.extrude([pts.map(([y, z]) => [-z, y])], xc - xa).rotate([0, 90, 0]).translate([xa, 0, 0]);
@@ -1008,7 +1015,8 @@ function criar(wasm) {
         .add(tubo(RI + 0.3, RI - folga - 1.2, zl - 1, zh2 + 1).intersect(pl).intersect(bx(xm, xa + 5 * sx)));
     };
     let zl, zh2;
-    if (!flap) { zl = zb; zh2 = zt; corpo = corpo.add(batente(a, 1, zl, zh2)); }
+    if (!flap) {           // dois tocos pequenos na borda livre (embaixo e em cima); a trava passa pelo de cima
+      corpo = corpo.add(batente(a, 1, zb, zb + 7)); zl = zt - 9; zh2 = zt; corpo = corpo.add(batente(a, 1, zl, zh2)); }
     else { if (sg > 0) { zh2 = zt; zl = zt - 9; } else { zl = zb; zh2 = zb + 9; }
       corpo = corpo.add(batente(a, 1, zl, zh2)).add(batente(-a, -1, zl, zh2)); }
     if (+pt.trava) {
