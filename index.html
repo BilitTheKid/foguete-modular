@@ -160,6 +160,13 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .furo .seta svg{width:18px;height:18px;transition:transform .15s}.furo:not(.fechado) .seta svg{transform:rotate(180deg)}
 #c.pega,#c.mira.pega{cursor:grab}#c.pegando{cursor:grabbing}
 .fctr{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.grupo{border:1px solid var(--rule);border-left:4px solid var(--gc);padding:8px 10px 10px;margin:0 0 10px;background:color-mix(in srgb,var(--gc) 6%,var(--bg))}
+.gt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:0 0 2px}
+.gt svg,.gsub svg{width:22px;height:22px;flex:none;color:var(--gc)}
+.gtag{margin-left:auto;font-size:11px;font-weight:600;color:var(--gc);border:1px solid var(--gc);padding:1px 6px;border-radius:10px}
+.gd{font-size:12px;color:var(--mut);margin:2px 0 8px}.gd:empty{display:none}
+.gsub{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin:10px 0 6px;padding-top:8px;border-top:1px dashed var(--rule)}.gsub svg{width:18px;height:18px}
+.grupo>.f{margin-bottom:2px}
 .fpad,.fpos{border-top:1px dashed var(--rule);padding-top:6px}
 .fc select{min-height:32px;font-size:14px;padding:3px 6px}
 .fc{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}
@@ -376,23 +383,48 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
  <details class="sec" name="painel">
   <summary>Encaixes</summary>
   <div class="corpo">
- <div class="g2">
-  <label class="f" style="grid-column:1 / 3">Medidas da rosca e do ajuste<select data-k="encaixes_auto"><option value="1">Ideal pelo diâmetro interno (auto)</option><option value="0">Manual</option></select></label>
-  <p class="note" style="grid-column:1 / 3;margin:0">No automático, mudar o diâmetro interno recalcula tudo. Se você editar um valor, passa para manual.</p>
-  <label class="f">Rosca: passo (mm)<input type="number" step="0.5" data-k="rosca.passo"></label>
-  <label class="f">Rosca: profundidade<input type="number" step="0.1" data-k="rosca.profundidade"></label>
-  <label class="f">Rosca: folga (mm)<input type="number" step="0.05" data-k="rosca.folga"></label>
-  <label class="f">Rosca: comprimento<input type="number" step="1" data-k="rosca.comprimento"></label>
-  <label class="f">Corte na rosca (mm)<input type="number" step="1" min="0" data-k="rosca.corte"></label>
-  <label class="f">Corte: ângulo (°)<input type="number" step="15" data-k="rosca.corte_ang"></label>
-  <p class="note" id="passaRosca" style="grid-column:1 / 3;margin:0"></p>
-  <label class="f">Engate: passo (mm)<input type="number" step="0.5" data-k="engate.passo"></label>
-  <label class="f">Engate: profundidade<input type="number" step="0.05" data-k="engate.profundidade"></label>
-  <label class="f">Engate: folga (mm)<input type="number" step="0.05" data-k="engate.folga"></label>
-  <label class="f">Engate: comprimento<input type="number" step="1" data-k="engate.comprimento"></label>
-  <p class="note" style="grid-column:1 / 3;margin:0">Engate: rosqueia com a mão e solta reto com um empurrão (a ejeção). Quanto mais perto a folga fica da profundidade, mais fácil solta.</p>
-  <label class="f">Ajuste: folga (mm)<input type="number" step="0.05" data-k="ajuste.folga"></label>
-  <label class="f">Ajuste: comprimento<input type="number" step="1" data-k="ajuste.comprimento"></label>
+
+ <div class="grupo" style="--gc:#6b7280">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5 12h14M8 9l-3 3 3 3M16 9l3 3-3 3"/></svg>Medidas</div>
+  <label class="f">Rosca, engate e ajuste<select data-k="encaixes_auto"><option value="1">Automático (pelo diâmetro)</option><option value="0">Manual</option></select></label>
+  <p class="gd">No automático, mudar o diâmetro interno recalcula tudo. Editar um valor passa para manual.</p>
+ </div>
+
+ <div class="grupo" style="--gc:#2f7fd2">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18H7z"/><path d="M7 7l10 2M7 11l10 2M7 15l10 2"/></svg>Rosca<span class="gtag">firme</span></div>
+  <p class="gd">Junta que fica bem presa. Use entre módulos que não se separam no voo.</p>
+  <div class="g2">
+   <label class="f">Passo (mm)<input type="number" step="0.5" data-k="rosca.passo" aria-label="Rosca: passo"></label>
+   <label class="f">Profundidade (mm)<input type="number" step="0.1" data-k="rosca.profundidade" aria-label="Rosca: profundidade"></label>
+   <label class="f">Folga (mm)<input type="number" step="0.05" data-k="rosca.folga" aria-label="Rosca: folga"></label>
+   <label class="f">Comprimento (mm)<input type="number" step="1" data-k="rosca.comprimento" aria-label="Rosca: comprimento"></label>
+  </div>
+  <div class="gsub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>Corte na rosca (para passar peças)</div>
+  <div class="g2">
+   <label class="f">Largura (mm)<input type="number" step="1" min="0" data-k="rosca.corte" aria-label="Corte na rosca: largura"></label>
+   <label class="f">Ângulo (°)<input type="number" step="15" data-k="rosca.corte_ang" aria-label="Corte na rosca: ângulo"></label>
+  </div>
+  <p class="gd" id="passaRosca"></p>
+ </div>
+
+ <div class="grupo" style="--gc:#e07a10">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21v-8h10v8"/><path d="M9 13c0-1 6-1 6 0M9 16c0-1 6-1 6 0"/><path d="M12 10V3M8.5 6.5L12 3l3.5 3.5"/></svg>Engate<span class="gtag">solta fácil</span></div>
+  <p class="gd">Rosqueia com a mão e solta reto com o empurrão da ejeção. Quanto mais perto a folga fica da profundidade, mais fácil solta.</p>
+  <div class="g2">
+   <label class="f">Passo (mm)<input type="number" step="0.5" data-k="engate.passo" aria-label="Engate: passo"></label>
+   <label class="f">Profundidade (mm)<input type="number" step="0.05" data-k="engate.profundidade" aria-label="Engate: profundidade"></label>
+   <label class="f">Folga (mm)<input type="number" step="0.05" data-k="engate.folga" aria-label="Engate: folga"></label>
+   <label class="f">Comprimento (mm)<input type="number" step="1" data-k="engate.comprimento" aria-label="Engate: comprimento"></label>
+  </div>
+ </div>
+
+ <div class="grupo" style="--gc:#2fa36b">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v18M18 3v18"/><path d="M9 8v13M15 8v13"/><path d="M9 8h6"/></svg>Ajuste<span class="gtag">encaixe liso</span></div>
+  <p class="gd">Um tubo entra no outro, sem filete. Solta com o empurrão da ejeção.</p>
+  <div class="g2">
+   <label class="f">Folga (mm)<input type="number" step="0.05" data-k="ajuste.folga" aria-label="Ajuste: folga"></label>
+   <label class="f">Comprimento (mm)<input type="number" step="1" data-k="ajuste.comprimento" aria-label="Ajuste: comprimento"></label>
+  </div>
  </div>
   </div>
  </details>
