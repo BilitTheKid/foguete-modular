@@ -172,7 +172,7 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
 .jwrap{display:flex;flex-direction:column}
-.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 0}
+.extras{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 0}
 .xbtn{min-height:26px;padding:0 1px;border-width:1px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:2px;color:var(--mut);white-space:nowrap;overflow:hidden}
 .xbtn svg{width:13px;height:13px;flex:none}
 .xbtn.on{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
@@ -414,12 +414,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <div class="g2">
   <div class="f" style="grid-column:1 / 3">Formato do furo
    <div class="formas" id="formas" role="radiogroup" aria-label="Formato do furo"></div>
-     <label class="f oculto-vis">Formato do furo<select data-k="furo_forma"><option value="redondo">Redondo</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option><option value="elipse">Elipse</option><option value="triangulo">Triângulo</option><option value="hexagono">Hexágono</option></select></label>
+     <label class="f oculto-vis">Formato do furo<select data-k="furo_forma"><option value="redondo">Redondo</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option><option value="elipse">Elipse</option><option value="triangulo">Triângulo</option><option value="hexagono">Hexágono</option><option value="porta">Porta</option></select></label>
   </div>
   <label class="f" id="lbTam"><span id="txTam">Diâmetro (mm)</span><input type="number" step="0.5" min="0.5" data-k="furo_diametro"></label>
   <label class="f" id="lbAlt">Altura (mm)<input type="number" step="0.5" min="0.5" data-k="furo_altura"></label>
   <label class="f" id="lbGiro">Giro (°)<input type="number" step="5" data-k="furo_giro"></label>
-  <label class="f">Profundidade<select data-k="furo_passa"><option value="peca">Só a superfície</option><option value="inteira">Peça inteira</option><option value="tudo">Tudo no caminho</option></select></label>
+  <label class="f" id="lbDob">Dobradiça<select data-k="furo_dobradica"><option value="dir">À direita</option><option value="esq">À esquerda</option><option value="baixo">Embaixo (flap)</option><option value="cima">Em cima (flap)</option></select></label>
+  <label class="f" id="lbTrava">Trava<select data-k="furo_trava"><option value="1">Com palito</option><option value="0">Sem trava</option></select></label>
+  <label class="f" id="lbPassa">Profundidade<select data-k="furo_passa"><option value="peca">Só a superfície</option><option value="inteira">Peça inteira</option><option value="tudo">Tudo no caminho</option></select></label>
   <div style="grid-column:1 / 3"><button id="bFuro2" class="cico" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Furar com o mouse</button></div>
  </div>
  <details class="ajuda">
@@ -568,6 +570,8 @@ const PADRAO = {
   furo_altura: 4,              // altura do furo (retângulo e elipse)
   furo_giro: 0,
   furo_passa: 'peca',          // 'peca' (só uma parede/peça) ou 'tudo' (atravessa tudo)
+  furo_dobradica: 'dir',       // porta: lado da dobradiça
+  furo_trava: 1,               // porta: furo para palito
   furos: [],
   voo: {motor: 'C6-5', angulo: 85, vento: 0, paraquedas: 30, guia: 1},   // tela de voo
   furos_auto_removidos: [],
@@ -922,33 +926,27 @@ function criar(wasm) {
   // Trava: aba presa na porta, por trás da parede, com furo de 2 mm alinhado a um furo na parede (palito pelo lado de fora).
   // lado 'dir' / 'esq': dobradiça vertical na borda direita / esquerda (vista de fora); 'baixo' / 'cima': flap.
   // Tudo é montado com a porta virada para +y e depois girado para o ângulo escolhido. Folga de 0,4 mm em toda a volta.
-  function portinhola(g, s, pt, num, zMin, zMax, aletas, guiaAng) {
+  function portinhola(g, s, pt, num, zMin, zMax, aletas, guiaAng, nFuro) {
     const R = g.R, RI = g.RI, folga = 0.4, k = folga * Math.SQRT2;
     const flap = pt.lado === 'cima' || pt.lado === 'baixo', sg = pt.lado === 'cima' ? -1 : 1;
     const w = Math.max(10, Math.min(+pt.largura || 16, 1.5 * RI)), a = w / 2, H = Math.max(flap ? 8 : 10, +pt.altura || 30);
-    const zb = +pt.inicio || 0, ext = flap ? H + a : H + 2 * a;
+    const zb = +pt.inicio || 0, ext = H, qual = nFuro ? `A porta (furo ${nFuro}) do módulo ${num}` : `A portinhola do módulo ${num}`;
     if (zb < zMin - 0.01 || zb + ext + folga > zMax + 0.01)
-      throw new ErroProjeto(`A portinhola do módulo ${num} não cabe: com essa largura ela vai de ${Math.round(zb)} a ${Math.round(zb + ext)} mm e tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm. Diminua altura, largura ou início.`);
+      throw new ErroProjeto(`${qual} não cabe: ela vai de ${Math.round(zb)} a ${Math.round(zb + ext)} mm e tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm (fora dos encaixes). Mude a altura ou a posição.`);
     const ang = +pt.angulo || 0, meia = (a + 5) / R * 180 / Math.PI;
     const perto = x => Math.abs(((x - ang) % 360 + 540) % 360 - 180) < meia;
     if (aletas) { const n = Math.round(+aletas.quantidade), za = +aletas.inicio || 0;
       for (let j = 0; j < n; j++) if (perto(360 * j / n) && za < zb + ext + 3 && za + +aletas.raiz > zb - 3)
-        throw new ErroProjeto(`A portinhola do módulo ${num} fica em cima de uma aleta: mude o ângulo (aletas em ${Array.from({length: n}, (_, j) => Math.round(360 * j / n)).join(', ')}°).`); }
-    if (guiaAng !== null && perto(guiaAng)) throw new ErroProjeto(`A portinhola do módulo ${num} fica em cima da guia do canudo (${Math.round(guiaAng)}°): mude o ângulo.`);
+        throw new ErroProjeto(`${qual} fica em cima de uma aleta: mude o ângulo (aletas em ${Array.from({length: n}, (_, j) => Math.round(360 * j / n)).join(', ')}°).`); }
+    if (guiaAng !== null && perto(guiaAng)) throw new ErroProjeto(`${qual} fica em cima da guia do canudo (${Math.round(guiaAng)}°): mude o ângulo.`);
     const prisma = (pts, y0, y1) => Manifold.extrude([pts], y1 - y0).rotate([90, 0, 0]).translate([0, y1, 0]);
     const rk = 2.4, rp = 1.1, rh = 1.5;
     // ---- contorno da porta (D) e do vão (O = D + folga), no plano xz
     let D, O, zh = 0, Z = u => u;
-    if (!flap) {           // base em V e topo em V invertido, a 45°; dobradiça na borda x = -a, de zb + a até zb + a + H
-      const zt = zb + a + H;
-      D = [[-a, zb + a], [0, zb], [a, zb + a], [a, zt], [0, zt + a], [-a, zt]];
-      O = [[-a - folga, zb + a + folga - k], [0, zb - k], [a + folga, zb + a + folga - k], [a + folga, zt + k - folga], [0, zt + a + k], [-a - folga, zt + k - folga]];
-    } else {               // flap: borda da dobradiça reta, ponta livre em V a 45°
-      zh = sg > 0 ? zb : zb + ext; Z = u => zh + sg * u;
-      const poli = pts => { const q = pts.map(([x, u]) => [x, Z(u)]); return sg > 0 ? q : q.reverse(); };
-      D = poli([[-a, 0], [a, 0], [a, H], [0, H + a], [-a, H]]);
-      O = poli([[-a - folga, -folga], [a + folga, -folga], [a + folga, H + folga * (Math.SQRT2 - 1)], [0, H + a + k], [-a - folga, H + folga * (Math.SQRT2 - 1)]]);
-    }
+    // porta retangular; o vão é a porta com 0,4 mm de folga em volta
+    D = [[-a, zb], [a, zb], [a, zb + H], [-a, zb + H]];
+    O = [[-a - folga, zb - folga], [a + folga, zb - folga], [a + folga, zb + H + folga], [-a - folga, zb + H + folga]];
+    if (flap) { zh = sg > 0 ? zb : zb + H; Z = u => zh + sg * u; }
     const yIn = Math.sqrt(Math.max(1, RI * RI - (a + 6) ** 2)) - 2, z0 = zb - 6, z1 = zb + ext + 6;
     const esq = pt.lado === 'esq';
     let sL = s.rotate([0, 0, 90 - ang]); if (esq) sL = sL.mirror([1, 0, 0]);
@@ -970,7 +968,7 @@ function criar(wasm) {
       let n = Math.max(3, Math.round(H / 6)); if (n % 2 === 0) n++;
       const h = (H - (n - 1) * folga) / n;
       if (h < 3) throw new ErroProjeto(`Portinhola do módulo ${num}: altura curta demais para a dobradiça.`);
-      const z0h = zb + a, seg = Array.from({length: n}, (_, j) => [z0h + j * (h + folga), z0h + j * (h + folga) + h]);
+      const z0h = zb, seg = Array.from({length: n}, (_, j) => [z0h + j * (h + folga), z0h + j * (h + folga) + h]);
       seg.forEach(([za, zc], j) => { if (j % 2) corpo = corpo.subtract(vaoArg(za, zc)); else porta = porta.subtract(vaoArg(za, zc)); });
       seg.forEach(([za, zc], j) => { if (j % 2) porta = porta.add(argola(za, zc, rh)); else corpo = corpo.add(argola(za, zc, rp)); });
       porta = porta.subtract(cz(rh, zb - 6, zb + ext + 6));
@@ -1004,7 +1002,7 @@ function criar(wasm) {
     // trava: aba da porta por trás da parede, na borda x = +a (fundo a 45° subindo a partir da porta)
     if (+pt.trava) {
       let zl, zt2;
-      if (!flap) { zl = zb + a; zt2 = zb + a + H; }
+      if (!flap) { zl = zb; zt2 = zb + H; }
       else if (sg > 0) { zt2 = zh + H; zl = zt2 - 10; }
       else { zl = zh - H; zt2 = zl + 10; }
       if (zt2 - zl >= 9) {
@@ -1026,7 +1024,7 @@ function criar(wasm) {
     const t = (ang - 90) * Math.PI / 180, gz = ([x, y, z]) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t), z];
     const fim = m => { if (esq) m = m.mirror([1, 0, 0]); return m.rotate([0, 0, ang - 90]); };
     const portaW = fim(porta);
-    return {s: fim(corpo).add(portaW), porta: portaW, eixo: {p: gz(ep), d: gz(ed)}};
+    return {s: fim(corpo).add(portaW), porta: portaW, eixo: {p: gz(ep), d: gz(ed), max: flap ? 85 : 100}};
   }
   function moduloMotor(g, L, acima) {
     // Módulo do motor: só tubo oco + aletas + guia (sem suporte interno).
@@ -1182,9 +1180,13 @@ function criar(wasm) {
               if (d < 12) { avisosGuia.push(`No módulo ${+num} a guia bate numa aleta: use a mesma quantidade de aletas do módulo do motor.`); break; } }
           }
         }
-        const pt = portaDe(mod);
-        if (pt) { const r = portinhola(g, s, pt, +num, mod.tipo === 'motor' ? (g.topoBat || 0) + 1.5 : 1.5, (g.livre ?? L) - 1, al, gu ? 180 / nAletasRef(P) : null);
-          s = r.s; portas.push({solido: r.porta, eixo: r.eixo}); }
+        // portas (tipo de furo "porta"): só nesta peça
+        (P.furos || []).forEach((f, idx) => {
+          if (f.forma !== 'porta' || f.modulo !== i) return;
+          const H = Math.max(10, +f.h || 24), pt = {largura: f.d, altura: H, inicio: +f.z - H / 2, angulo: +f.ang || 0, lado: f.lado || 'dir', trava: +(f.trava ?? 1)};
+          const r = portinhola(g, s, pt, +num, mod.tipo === 'motor' ? (g.topoBat || 0) + 1.5 : 1.5, (g.livre ?? L) - 1, al, gu ? 180 / nAletasRef(P) : null, idx + 1);
+          s = r.s; portas.push({solido: r.porta, eixo: r.eixo, chave: 'f' + idx});
+        });
       }
       // furos automáticos (palito da cordinha): aparecem na lista e podem ser apagados
       g.autos = [];   // sem furos automáticos: todo furo é feito pelo usuário
@@ -1194,7 +1196,7 @@ function criar(wasm) {
         autos.push({id, modulo: i, z: Math.round(a.z * 10) / 10, d: 3.2, ativo});
         if (ativo) s = s.subtract(furosCordinha(g, a.z));
       });
-      for (const f of expandirPadroes(P.furos || [])) {
+      for (const f of expandirPadroes((P.furos || []).filter(f => f.forma !== 'porta'))) {
         const tudo = f.passa === 'tudo';
         if (f.modulo !== i && !tudo) continue;
         if (tudo && bases[f.modulo] === undefined) continue;
@@ -1244,7 +1246,7 @@ function criar(wasm) {
         if (p.portas && p.portas.length) {
           let c = p.solido; for (const q of p.portas) c = c.subtract(q.solido);
           p.meshCorpo = c.getMesh();
-          p.portas = p.portas.map(q => ({mesh: q.solido.getMesh(), eixo: q.eixo}));
+          p.portas = p.portas.map(q => ({mesh: q.solido.getMesh(), eixo: q.eixo, chave: q.chave}));
         } else p.portas = [];
         const b = p.solido.boundingBox();
         p.tam = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]];
@@ -1386,7 +1388,13 @@ function migrarEncaixes(p) {
 function migrarExtras(p, obj) {
   const semGuia = !p.modulos.some(m => 'guia' in m);
   p.modulos.forEach((m, i) => {
-    if (m.tipo === 'ogiva') { delete m.guia; delete m.aletas; delete m.ancora; delete m.porta; return; }
+    if (m.porta) {   // portinhola do cartão virou um tipo de furo
+      const q = {...PORTA_PADRAO, ...m.porta};
+      if (+q.ativo && m.tipo !== 'ogiva') { p.furos = p.furos || [];
+        p.furos.push({modulo: i, z: +q.inicio + +q.altura / 2, ang: +q.angulo || 0, d: +q.largura || 16, h: +q.altura || 24, forma: 'porta', lado: q.lado || 'dir', trava: +(q.trava ?? 1)}); }
+      delete m.porta;
+    }
+    if (m.tipo === 'ogiva') { delete m.guia; delete m.aletas; delete m.ancora; return; }
     if (!m.guia || typeof m.guia !== 'object') {
       const on = semGuia ? i === 0 && !(obj && obj.guia && +obj.guia.ativo === 0) : !!m.guia;
       m.guia = {...GUIA_PADRAO, ...(p.guia || {}), ativo: on ? 1 : 0};
@@ -1434,6 +1442,7 @@ const ICONE_FORMA = {
   elipse: '<ellipse cx="16" cy="16" rx="12" ry="7"/>',
   triangulo: '<path d="M16 5 L27 25 L5 25 Z"/>',
   hexagono: '<path d="M16 4 L26.4 10 L26.4 22 L16 28 L5.6 22 L5.6 10 Z"/>',
+  porta: '<rect x="8" y="4" width="16" height="24"/><path d="M8 9h-2M8 16h-2M8 23h-2"/><circle cx="20" cy="16" r="1.4" fill="currentColor"/>',
 };
 const svgForma = (f, cls = '') => `<svg class="${cls}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true">${ICONE_FORMA[f] || ICONE_FORMA.redondo}</svg>`;
 function montarFormas() {
@@ -1452,15 +1461,21 @@ function marcarForma() {
   const v = (typeof P !== 'undefined' && P && P.furo_forma) || 'redondo';
   for (const b of document.querySelectorAll('#formas button')) b.setAttribute('aria-checked', b.dataset.forma === v);
 }
-const ROT_TAM = {redondo: 'Diâmetro (mm)', quadrado: 'Lado (mm)', retangulo: 'Largura (mm)', elipse: 'Largura (mm)', triangulo: 'Lado (mm)', hexagono: 'Entre pontas (mm)'};
-const NOME_FORMA = {redondo: 'redondo', quadrado: 'quadrado', retangulo: 'retângulo', elipse: 'elipse', triangulo: 'triângulo', hexagono: 'hexágono'};
-const temAltura = f => f === 'retangulo' || f === 'elipse';
+const ROT_TAM = {redondo: 'Diâmetro (mm)', quadrado: 'Lado (mm)', retangulo: 'Largura (mm)', elipse: 'Largura (mm)', triangulo: 'Lado (mm)', hexagono: 'Entre pontas (mm)', porta: 'Largura (mm)'};
+const NOME_FORMA = {redondo: 'redondo', quadrado: 'quadrado', retangulo: 'retângulo', elipse: 'elipse', triangulo: 'triângulo', hexagono: 'hexágono', porta: 'porta'};
+const temAltura = f => f === 'retangulo' || f === 'elipse' || f === 'porta';
+const DOBRADICA = [['dir', 'À direita'], ['esq', 'À esquerda'], ['baixo', 'Embaixo (flap)'], ['cima', 'Em cima (flap)']];
 function sincronizarFormaFuro() {
   const f = P.furo_forma || 'redondo';
   marcarForma();
   const t = document.getElementById('txTam'); if (t) t.textContent = ROT_TAM[f] || 'Tamanho (mm)';
   const a = document.getElementById('lbAlt'); if (a) a.style.display = temAltura(f) ? '' : 'none';
-  const g = document.getElementById('lbGiro'); if (g) g.style.display = f === 'redondo' ? 'none' : '';
+  const g = document.getElementById('lbGiro'); if (g) g.style.display = f === 'redondo' || f === 'porta' ? 'none' : '';
+  for (const id of ['lbDob', 'lbTrava']) { const e = document.getElementById(id); if (e) e.style.display = f === 'porta' ? '' : 'none'; }
+  const pz = document.getElementById('lbPassa'); if (pz) pz.style.display = f === 'porta' ? 'none' : '';
+  // porta: tamanho mínimo útil (largura e altura de pelo menos 10 mm)
+  if (f === 'porta') { if (!(+P.furo_diametro >= 10)) P.furo_diametro = 16; if (!(+P.furo_altura >= 10)) P.furo_altura = 24;
+    for (const k of ['furo_diametro', 'furo_altura']) { const c = document.querySelector(`[data-k="${k}"]`); if (c && c !== document.activeElement) { c.value = P[k]; if (c._mostrar) c._mostrar(); } } }
 }
 function sincronizarMaterial() {
   sincronizarFormaFuro();
@@ -1560,6 +1575,26 @@ function desenharFuros() {
     if (furo) {
       const ctr = document.createElement('div'); ctr.className = 'fctr';
       const fm = furo.forma || 'redondo';
+      if (fm === 'porta') {
+        ctr.append(campo('Largura (mm)', furo.d, '1', 10, v => { furo.d = v; agendar(700); }, 'Largura da ' + rotulo));
+        ctr.append(campo('Altura da porta (mm)', furo.h || 24, '1', 10, v => { furo.h = v; agendar(700); }, 'Altura da ' + rotulo));
+        const sl = (txt, ops, val, ao) => { const l = document.createElement('label'); l.className = 'fc'; const t = document.createElement('span'); t.textContent = txt;
+          const s = document.createElement('select'); s.setAttribute('aria-label', txt + ' da ' + rotulo); for (const [v, x] of ops) s.add(new Option(x, v)); s.value = String(val);
+          s.addEventListener('change', () => ao(s.value)); l.append(t, s); return l; };
+        ctr.append(sl('Dobradiça', DOBRADICA, furo.lado || 'dir', v => { furo.lado = v; agendar(0); }));
+        ctr.append(sl('Trava', [['1', 'Com palito'], ['0', 'Sem trava']], +(furo.trava ?? 1), v => { furo.trava = +v; agendar(0); }));
+        row.append(ctr);
+        row.append(camposPosicao(furo, rotulo, campo));
+        const ab = document.createElement('label'); ab.className = 'fc abrir3d'; ab.style.gridColumn = '1 / -1';
+        const ta = document.createElement('span'); ta.textContent = 'Abrir no 3D (só na tela)';
+        const r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = PORTA_MAX; r.step = 1; r.dataset.porta = 'f' + P.furos.indexOf(furo);
+        r.value = Math.round(aberturaPorta[r.dataset.porta] || 0); r.setAttribute('aria-label', 'Abrir no 3D a ' + rotulo);
+        r.addEventListener('input', () => abrirPortaPorChave(r.dataset.porta, +r.value));
+        ab.append(ta, r);
+        const nota = document.createElement('p'); nota.className = 'gd';
+        nota.textContent = 'Clique na porta no 3D para abrir ou fechar, ou arraste. Imprime já montada, com o módulo em pé: dobradiça toda por dentro, a porta abre para dentro (para fora ela trava). Pega só esta peça.';
+        const box2 = document.createElement('div'); box2.className = 'fctr'; box2.append(ab); row.append(box2, nota);
+      } else {
       ctr.append(campo(fm === 'redondo' ? 'Ø (mm)' : ROT_TAM[fm], furo.d, '0.5', 0.5, v => { furo.d = v; agendar(700); }, 'Tamanho do ' + rotulo));
       if (temAltura(fm)) ctr.append(campo('Altura (mm)', furo.h || furo.d, '0.5', 0.5, v => { furo.h = v; agendar(700); }, 'Altura do ' + rotulo));
       if (fm !== 'redondo') ctr.append(campo('Giro (°)', furo.giro || 0, '5', null, v => { furo.giro = v; agendar(700); }, 'Giro do ' + rotulo));
@@ -1588,6 +1623,7 @@ function desenharFuros() {
       }
       sel.addEventListener('change', () => { pad.tipo = sel.value; desenharFuros(); agendar(0); });
       row.append(pr);
+      }
     }
     if (furo) {
       row.addEventListener('mouseenter', () => destacarFuro(furo));
@@ -1607,7 +1643,7 @@ function desenharFuros() {
     const conc = f.conc >= 0 && P.furos[f.conc] ? ` · conc. ${f.conc + 1}` : '';
     const desc = f.tipo === 'face' ? `${k + 1}. ${mod} · aleta · ${zt}`
       : f.tipo === 'axial' ? `${k + 1}. ${mod} · axial · ${f.x === 0 && f.y === 0 ? 'centro' : fmt(f.x, 1) + ', ' + fmt(f.y, 1)}${conc}`
-      : `${k + 1}. ${mod} · ${zt} · ${fmt(f.ang)}°${conc}`;
+      : `${k + 1}. ${mod} · ${f.forma === 'porta' ? 'porta · ' : ''}${zt} · ${fmt(f.ang)}°${conc}`;
     linha(desc, 'furo ' + (k + 1), () => {
       P.furos.splice(k, 1);
       refsAoApagar(k);
@@ -1622,7 +1658,7 @@ function desenharFuros() {
 }
 for (const el of document.querySelectorAll('[data-k]')) {
   el.addEventListener('input', () => {
-    const v = el.tagName === 'SELECT' && ['ogiva_formato', 'furo_forma', 'furo_passa', 'material'].includes(el.dataset.k) ? el.value : parseFloat(el.value);
+    const v = el.tagName === 'SELECT' && ['ogiva_formato', 'furo_forma', 'furo_passa', 'material', 'furo_dobradica'].includes(el.dataset.k) ? el.value : parseFloat(el.value);
     if (typeof v === 'number' && !isFinite(v)) return;
     set(P, el.dataset.k, v);
     if (el.dataset.k === 'diametro_interno' || el.dataset.k === 'parede') desenharModulos();   // medidas automáticas das juntas mudam com o diâmetro
@@ -1847,7 +1883,7 @@ const ICO_EXTRA = {
 };
 const NOME_EXTRA = {aletas: 'Aletas', guia: 'Guia', ancora: 'Barbante', porta: 'Porta'};
 const TITULO_EXTRA = {aletas: 'Aletas deste módulo', guia: 'Guia do canudo (vareta de lançamento)', ancora: 'Ponto para amarrar o barbante do paraquedas', porta: 'Portinhola (com dobradiça impressa)'};
-const SEL_EXTRA = {porta: [['lado', 'Dobradiça', [['dir', 'À direita'], ['esq', 'À esquerda'], ['baixo', 'Embaixo (flap)'], ['cima', 'Em cima (flap)']]], ['trava', 'Trava', [['1', 'Furo para palito'], ['0', 'Sem trava']]]]};
+const SEL_EXTRA = {porta: [['lado', 'Dobradiça', [['dir', 'À direita'], ['esq', 'À esquerda'], ['baixo', 'Embaixo (flap)'], ['cima', 'Em cima (flap)']]], ['trava', 'Trava', [['1', 'Com palito'], ['0', 'Sem trava']]]]};
 const CAMPOS_EXTRA = {
   aletas: [['quantidade', 'Quantidade', 1, 2, 8], ['espessura', 'Espessura (mm)', 0.1, 0.4], ['raiz', 'Raiz (mm)', 1, 5], ['ponta', 'Ponta (mm)', 1, 0],
            ['envergadura', 'Envergadura (mm)', 1, 1], ['recuo', 'Recuo da ponta (mm)', 1, -200], ['inicio', 'Início (mm da base)', 5, 0]],
@@ -1874,9 +1910,9 @@ function garantirExtra(m, t) {
 function extrasDoCartao(card, m, i) {
   const fila = document.createElement('div'); fila.className = 'extras';
   const paineis = [], fechadores = [];
-  for (const t of ['aletas', 'guia', 'ancora', 'porta']) {
+  for (const t of ['aletas', 'guia', 'ancora']) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'xbtn';
-    const chave = `${i}.${t}`, aberto = extrasAbertos.has(chave) && !['aletas', 'guia', 'ancora', 'porta'].slice(0, ['aletas', 'guia', 'ancora', 'porta'].indexOf(t)).some(u => extrasAbertos.has(`${i}.${u}`));
+    const chave = `${i}.${t}`, aberto = extrasAbertos.has(chave) && !['aletas', 'guia', 'ancora'].slice(0, ['aletas', 'guia', 'ancora'].indexOf(t)).some(u => extrasAbertos.has(`${i}.${u}`));
     const marca = () => { const on = !!extraDe(m, t); b.classList.toggle('on', on);
       b.title = `${TITULO_EXTRA[t]}: ${on ? 'ligado' : 'desligado'}. Toque para ${b.getAttribute('aria-expanded') === 'true' ? 'fechar' : 'abrir'}.`; };
     b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_EXTRA[t]}</svg>${NOME_EXTRA[t]}`;
@@ -2136,7 +2172,7 @@ function mostrar() {
       const [px, py, pz] = q.eixo.p, g2 = geoDe(q.mesh); g2.translate(-px, -py, -pz);
       const dm = new THREE.Mesh(g2, mat.clone()); dm.add(new THREE.Mesh(g2, dentro.material.clone()));
       const piv = new THREE.Group(); piv.position.set(px, py, pz); piv.add(dm); mesh.add(piv);
-      const info = {piv, dm, o, d: new THREE.Vector3(...q.eixo.d).normalize(), chave: `${p.grupo}.${k}`};
+      const info = {piv, dm, o, d: new THREE.Vector3(...q.eixo.d).normalize(), chave: q.chave, max: q.eixo.max || PORTA_MAX};
       dm.userData.porta = info; girarPorta(info, aberturaPorta[info.chave] || 0);
       portasVis.push(info);
     });
@@ -2588,6 +2624,12 @@ canvas.addEventListener('pointerup', ev => {
   const pf = pontoFuro(a, ev.shiftKey);
   P.furos = P.furos || [];
   const forma = NOME_FORMA[P.furo_forma] ? P.furo_forma : 'redondo';
+  if (forma === 'porta') {
+    if (pf.face || pf.axial || P.modulos[a.o.grupo].tipo === 'ogiva') { status('A porta só pode ser feita na parede de um tubo ou do módulo do motor.', true); return; }
+    const nova = {modulo: a.o.grupo, z: pf.z, ang: pf.ang, d: Math.max(10, +P.furo_diametro || 16), h: Math.max(10, +P.furo_altura || 24), forma, lado: P.furo_dobradica || 'dir', trava: +(P.furo_trava ?? 1)};
+    P.furos.push(nova); furosAbertos.add(nova); $('tconc').style.display = 'none';
+    desenharFuros(); agendar(0); return;
+  }
   const novo = pf.face
     ? {modulo: a.o.grupo, tipo: 'face', x: pf.x, y: pf.y, z: pf.z, na: pf.na, d: +P.furo_diametro || 3, forma}
     : pf.axial
@@ -2614,6 +2656,7 @@ function furoNoMouse(ev) {
   let melhor = null, dmin = 18;
   const olhar = new THREE.Vector3(); cam.getWorldDirection(olhar);
   (P.furos || []).forEach((f, idx) => {
+    if (f.forma === 'porta') return;
     const o = objs.find(o => o.grupo === f.modulo && !o.tampa); if (!o || !o.mesh.visible) return;
     const atravessa = (f.passa === 'tudo' || f.passa === 'inteira') && (f.tipo || 'radial') === 'radial';
     copiasFuro(f).forEach((c, k) => {
@@ -3208,7 +3251,7 @@ addEventListener('pointerup', ev => {          // abre ao soltar (no Linux o con
 // ---------- portinhola na tela: um clique abre ou fecha; arrastar abre aos poucos (gira na dobradiça, para dentro)
 let portasVis = [], portaAtiva = null, arrastePorta = null, animPorta = null;
 function girarPorta(info, graus) {
-  graus = Math.max(0, Math.min(PORTA_MAX, graus));
+  graus = Math.max(0, Math.min(info.max || PORTA_MAX, graus));
   aberturaPorta[info.chave] = graus;
   info.piv.quaternion.setFromAxisAngle(info.d, graus * Math.PI / 180);
   for (const r of document.querySelectorAll(`input[data-porta="${info.chave}"]`)) if (r !== document.activeElement) r.value = Math.round(graus);
@@ -3286,7 +3329,7 @@ function soltarPorta(ev) {
   const {info, moveu} = arrastePorta; arrastePorta = null;
   ctl.enabled = true; canvas.classList.remove('pegando'); dicaPorta(null);
   try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
-  if (!moveu) animarPorta(info, (aberturaPorta[info.chave] || 0) > 2 ? 0 : PORTA_ABERTA);   // clique: abre ou fecha
+  if (!moveu) animarPorta(info, (aberturaPorta[info.chave] || 0) > 2 ? 0 : Math.min(PORTA_ABERTA, info.max || PORTA_MAX));   // clique: abre ou fecha
 }
 canvas.addEventListener('pointerup', soltarPorta);
 canvas.addEventListener('pointercancel', soltarPorta);
