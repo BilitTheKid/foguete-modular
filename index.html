@@ -170,6 +170,9 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .stt{display:inline-flex;align-items:center;gap:10px}.stt .si{width:21px;height:21px;color:var(--ic);flex:none}
 .gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
+.jwrap{display:flex;flex-direction:column}
+.jcfg{min-height:28px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center;flex:none}.jcfg svg{width:17px;height:17px}.jcfg[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.encpanel{border:1px dashed var(--rule);padding:8px;margin:4px 0 6px;background:var(--bg)}.encpanel[hidden]{display:none}.encpanel>.f{margin-bottom:4px}
 .jrot{font-size:11px;color:var(--mut);margin:6px 0 0}
 .grupo .junta{padding-left:0;margin:2px 0 0}.grupo .junta::before{display:none}.grupo .junta select{font-size:12.5px;padding:2px 2px}
 .mhead{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--gc);margin:10px 0 2px}.mhead:first-child{margin-top:0}.mhead svg{width:18px;height:18px;flex:none}.mhead span{margin-left:auto;font-size:11px;font-weight:500;color:var(--mut)}
@@ -445,54 +448,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary><span class="stt" style="--ic:#2fa36b"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v8h10V2"/><path d="M9 14v8h6v-8"/><path d="M9 10v4M15 10v4"/><path d="M9 12h6"/></svg>Encaixes</span></summary>
-  <div class="corpo">
-
- <div class="grupo" style="--gc:#6b7280">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5 12h14M8 9l-3 3 3 3M16 9l3 3-3 3"/></svg>Medidas</div>
-  <label class="f">Rosca, engate e ajuste<select data-k="encaixes_auto"><option value="1">Automático (pelo diâmetro)</option><option value="0">Manual</option></select></label>
-  <p class="gd">No automático, mudar o diâmetro interno recalcula tudo. Editar um valor passa para manual.</p>
- </div>
-
- <div class="grupo" style="--gc:#2f7fd2">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18H7z"/><path d="M7 7l10 2M7 11l10 2M7 15l10 2"/></svg>Rosca<span class="gtag">firme</span></div>
-  <p class="gd">Junta que fica bem presa. Use entre módulos que não se separam no voo.</p>
-  <div class="g2">
-   <label class="f">Passo (mm)<input type="number" step="0.5" data-k="rosca.passo" aria-label="Rosca: passo"></label>
-   <label class="f">Profundidade (mm)<input type="number" step="0.1" data-k="rosca.profundidade" aria-label="Rosca: profundidade"></label>
-   <label class="f">Folga (mm)<input type="number" step="0.05" data-k="rosca.folga" aria-label="Rosca: folga"></label>
-   <label class="f">Comprimento (mm)<input type="number" step="1" data-k="rosca.comprimento" aria-label="Rosca: comprimento"></label>
-  </div>
-  <div class="gsub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>Corte na rosca (para passar peças)</div>
-  <div class="g2">
-   <label class="f">Largura (mm)<input type="number" step="1" min="0" data-k="rosca.corte" aria-label="Corte na rosca: largura"></label>
-   <label class="f">Ângulo (°)<input type="number" step="15" data-k="rosca.corte_ang" aria-label="Corte na rosca: ângulo"></label>
-  </div>
-  <p class="gd" id="passaRosca"></p>
- </div>
-
- <div class="grupo" style="--gc:#e07a10">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21v-8h10v8"/><path d="M9 13c0-1 6-1 6 0M9 16c0-1 6-1 6 0"/><path d="M12 10V3M8.5 6.5L12 3l3.5 3.5"/></svg>Engate<span class="gtag">solta fácil</span></div>
-  <p class="gd">Rosqueia com a mão e solta reto com o empurrão da ejeção. Quanto mais perto a folga fica da profundidade, mais fácil solta.</p>
-  <div class="g2">
-   <label class="f">Passo (mm)<input type="number" step="0.5" data-k="engate.passo" aria-label="Engate: passo"></label>
-   <label class="f">Profundidade (mm)<input type="number" step="0.05" data-k="engate.profundidade" aria-label="Engate: profundidade"></label>
-   <label class="f">Folga (mm)<input type="number" step="0.05" data-k="engate.folga" aria-label="Engate: folga"></label>
-   <label class="f">Comprimento (mm)<input type="number" step="1" data-k="engate.comprimento" aria-label="Engate: comprimento"></label>
-  </div>
- </div>
-
- <div class="grupo" style="--gc:#2fa36b">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v18M18 3v18"/><path d="M9 8v13M15 8v13"/><path d="M9 8h6"/></svg>Ajuste<span class="gtag">encaixe liso</span></div>
-  <p class="gd">Um tubo entra no outro, sem filete. Solta com o empurrão da ejeção.</p>
-  <div class="g2">
-   <label class="f">Folga (mm)<input type="number" step="0.05" data-k="ajuste.folga" aria-label="Ajuste: folga"></label>
-   <label class="f">Comprimento (mm)<input type="number" step="1" data-k="ajuste.comprimento" aria-label="Ajuste: comprimento"></label>
-  </div>
- </div>
-  </div>
- </details>
- <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#8a4fd2"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>Furos</span></summary>
   <div class="corpo">
 
@@ -665,8 +620,16 @@ class ErroProjeto extends Error {}
 
 // Comprimento do encaixe de ajuste da junta acima do módulo i: encurta sozinho quando o módulo de baixo é curto
 // (o encaixe entra nele e precisa sobrar 3 mm). Mínimo de 8 mm de encaixe.
+// Medidas do encaixe da junta acima do módulo k (cada junta tem as suas). Automático: ideais pelo diâmetro interno.
+function encJ(P, k) {
+  const m = P.modulos[k] || {}, e = m.enc || {};
+  const Di = +P.diametro_interno || (+P.diametro - 2 * +P.parede);
+  const id = encaixesIdeaisPara(Di), auto = e.auto === undefined ? 1 : +e.auto;
+  const r = auto ? id : {rosca: {...id.rosca, ...(e.rosca || {})}, engate: {...id.engate, ...(e.engate || {})}, ajuste: {...id.ajuste, ...(e.ajuste || {})}};
+  return {rosca: r.rosca, engate: r.engate, ajuste: r.ajuste, corte: +e.corte || 0, corte_ang: +e.corte_ang || 0, auto};
+}
 function comprimentoAjuste(P, i) {
-  const base = +P.ajuste.comprimento || 25, m = P.modulos[i];
+  const base = +encJ(P, i).ajuste.comprimento || 25, m = P.modulos[i];
   if (!m || m.tipo === 'motor') return base;
   return Math.max(8, Math.min(base, (+m.comprimento || 0) - 3));
 }
@@ -794,11 +757,13 @@ function criar(wasm) {
   // No macho, o ombro (rampa entre o encaixe e o tubo) também sai na faixa do corte: senão sobra uma aba solta no ar.
   // O topo do corte vira então a borda do tubo (1 mm de largura), uma ponte curta de lado a lado do corte.
   const corteMacho = (g, m, junta) => {
+    g = g.jB || g;
     if (!(g.corte > 0 && junta === 'rosca' && !g.fechAbaixo && g.corteAbaixo)) return m;
     const z0 = -g.tl - 1, w = g.corte / 2, ombro = caixa(-g.R - 1, g.R + 1, -w, w, z0, 0).rotate([0, 0, g.corteAng]);
     return m.subtract(rasgo(g, z0, 0.7)).subtract(ombro);
   };
   function acopladorInferior(g, junta, fechada = false) {
+    g = g.jB || g;                                       // medidas da junta de baixo
     const [m, ri, zmin] = acopladorBase(g, junta);
     // junta fechada: parede de 1,6 mm no fundo do encaixe (fica na mesa, imprime sem suporte)
     return [fechada ? m.add(cil(ri + 0.1, zmin, zmin + 1.6, 0, 0, SEG)) : m, ri, zmin];
@@ -807,7 +772,7 @@ function criar(wasm) {
   const rosc = junta => junta === 'rosca' || junta === 'engate';         // juntas com filete
   const gj = (g, junta) => junta === 'engate' ? g.E : g;                  // medidas do filete daquela junta
   const raioEncaixe = (g, junta) => rosc(junta) ? gj(g, junta).rr : g.shRo;   // rosca: começa na raiz, sem vão por baixo
-  const folgaAssento = (g, junta) => rosc(junta) ? 0.15 : g.P.ajuste.folga;
+  const folgaAssento = (g, junta) => rosc(junta) ? 0.15 : g.RI - g.shRo;
   // Rampa a 45° ligando o encaixe à parede: sobe de (ri, -h) até (R, 0). Sem degrau no ar.
   function rampa(g, ri, rc) {
     const h = g.R - rc, t = 0.6;                                // t: espessura extra no topo da rampa
@@ -833,16 +798,18 @@ function criar(wasm) {
   }
   // Chanfro de 45° no topo do módulo de baixo, casando com a rampa do módulo de cima.
   function assento(g, L, junta) {
+    g = g.jA || g;                                       // medidas da junta de cima
     const rc = raioEncaixe(g, junta), c = folgaAssento(g, junta);
     const zb = L - (g.R + c - rc);
     return rev([[0, L + 1], [g.R + c + 1, L + 1], [rc, zb], [0, zb]]);
   }
   function zonaSuperior(g, junta) {
+    g = g.jA || g;
     if (rosc(junta)) { g = gj(g, junta); return g.tl + (g.RI + 0.1 - (g.rr + g.tc)) + 0.5; }
     return g.shLsup ?? g.shL;
   }
   function buchaFemea(g, L, junta = 'rosca') {
-    g = gj(g, junta);
+    g = gj(g.jA || g, junta);
     const zf = L - g.tl, ri = g.rr + g.tc, larg = g.RI + 0.1 - ri;
     let m = rev([[ri, zf], [g.RI + 0.1, zf - larg], [g.RI + 0.1, L], [ri, L]]);
     // rosca começa dentro do chanfro (sem teto reto) e com a mesma fase do macho: rosqueado até o fim,
@@ -1069,7 +1036,17 @@ function criar(wasm) {
 
   function gerarPecas(P) {
     validar(P);
-    const g = new Geo(P), M = P.modulos, n = M.length;
+    const id0 = encaixesIdeaisPara(+P.diametro_interno || (+P.diametro - 2 * +P.parede));
+    const g = new Geo({...P, rosca: {...id0.rosca, corte: 0, corte_ang: 0}, engate: id0.engate, ajuste: id0.ajuste}), M = P.modulos, n = M.length;
+    // cada junta tem as suas medidas: uma "cópia" do Geo com o filete / ajuste daquela junta
+    const variantes = M.map((m, k) => {
+      if (k >= n - 1) return null;
+      const e = encJ(P, k), t = new Geo({...P, rosca: {...e.rosca, corte: e.corte, corte_ang: e.corte_ang}, engate: e.engate, ajuste: e.ajuste});
+      const v = Object.create(g);
+      for (const c of ['tp', 'td', 'tc', 'tl', 'rr', 'rFuro', 'corte', 'corteAng', 'fl', 'shRo', 'shRi', 'shL']) v[c] = t[c];
+      v.E = Object.create(v); for (const c of ['tp', 'td', 'tc', 'tl', 'rr', 'rFuro', 'fl']) v.E[c] = t.E[c]; v.E.corte = 0;
+      return v;
+    });
     const cores = ['#d23c2f', '#2f7fd2', '#2fa36b', '#8a4fd2', '#d2782f', '#2fb5c4', '#c42f8a'];
     const pecas = [], extras = {baias: []}, autos = [], avisosGuia = [];
     const removidos = new Set(P.furos_auto_removidos || []);
@@ -1082,7 +1059,8 @@ function criar(wasm) {
       const cor = mod.tipo === 'ogiva' ? '#e8a21b' : cores[i % cores.length];
       let s, nome, tampa = null;
       g.autos = []; g.fechAbaixo = fech; g.fechAcima = !!mod.fechada;
-      g.corteAbaixo = i > 0 && M[i - 1].corte !== false; g.corteAcima = mod.corte !== false;   // corte na rosca escolhido em cada junta
+      g.corteAbaixo = g.corteAcima = true;           // o corte agora vem da largura de cada junta (0 = sem)
+      g.jA = variantes[i] || null; g.jB = i > 0 ? variantes[i - 1] : null;
       g.shLsup = comprimentoAjuste(P, i); g.shLinf = i > 0 ? comprimentoAjuste(P, i - 1) : g.shL;
       if (mod.tipo === 'motor') { s = moduloMotor(g, L, ac); nome = `${num}_modulo_motor`; }
       else if (mod.tipo === 'tubo') { s = moduloTubo(g, L, ab, ac, fech); nome = `${num}_modulo_tubo`; }
@@ -1263,9 +1241,26 @@ function migrarCargas(p) {
   add(n - 1, c.lastro);
   p.cargas = {eletronica: 0, paraquedas: 0, lastro: 0};
 }
+// Projetos antigos: as medidas de encaixe eram iguais para todas as juntas (seção Encaixes). Copia para cada junta.
+function migrarEncaixes(p) {
+  if (p.enc_por_junta) return;
+  p.enc_por_junta = 1;
+  p.modulos.forEach((m, i) => {
+    if (i >= p.modulos.length - 1) { delete m.corte; return; }
+    if (!m.enc) {
+      const r = p.rosca || {};
+      const auto = +(p.encaixes_auto ?? 1);
+      m.enc = {auto, corte: m.corte === false ? 0 : (+r.corte || 0), corte_ang: +r.corte_ang || 0};
+      if (!auto) Object.assign(m.enc, {rosca: {passo: r.passo, profundidade: r.profundidade, folga: r.folga, comprimento: r.comprimento},
+        engate: {...(p.engate || {})}, ajuste: {...(p.ajuste || {})}});
+    }
+    delete m.corte;
+  });
+  p.encaixes_auto = 1;   // juntas novas começam no automático
+}
 function deProjeto(obj) {
   const p = mesclar(PADRAO, obj);
-  migrarCargas(p);
+  migrarCargas(p); migrarEncaixes(p);
   if (obj && obj.guia === undefined && obj.guia_vareta !== undefined) p.guia.diametro = +obj.guia_vareta;
   // projetos antigos: a guia era só do módulo do motor (ligada ou desligada)
   if (!p.modulos.some(m => 'guia' in m)) p.modulos[0].guia = !(obj && obj.guia && +obj.guia.ativo === 0);
@@ -1381,7 +1376,6 @@ function envergaduraIdeal(Gn, r, a) {
 }
 function preencher() {
   sincronizarDiametro();
-  if (+P.encaixes_auto) encaixesIdeais();
   for (const el of document.querySelectorAll('[data-k]')) { el.value = String(get(P, el.dataset.k)); if (el._mostrar) el._mostrar(); }
   desenharModulos(); desenharFuros(); sincronizarMaterial(); sincronizarAletasAuto();
 }
@@ -1492,7 +1486,7 @@ for (const el of document.querySelectorAll('[data-k]')) {
     const v = el.tagName === 'SELECT' && ['ogiva_formato', 'furo_forma', 'furo_passa', 'material'].includes(el.dataset.k) ? el.value : parseFloat(el.value);
     if (typeof v === 'number' && !isFinite(v)) return;
     set(P, el.dataset.k, v);
-    if (el.dataset.k === 'diametro_interno' || el.dataset.k === 'parede' || el.dataset.k === 'encaixes_auto') { if (+P.encaixes_auto) encaixesIdeais(); }
+    if (el.dataset.k === 'diametro_interno' || el.dataset.k === 'parede') desenharModulos();   // medidas automáticas das juntas mudam com o diâmetro
     else if (+P.encaixes_auto && /^(rosca\.(passo|profundidade|folga|comprimento)|ajuste\.|engate\.)/.test(el.dataset.k)) {
       P.encaixes_auto = 0; const sel = document.querySelector('[data-k="encaixes_auto"]'); if (sel) sel.value = '0';
       status('Encaixes em modo manual (você editou um valor)');
@@ -1577,7 +1571,7 @@ function desenharModulos() {
       });
     }
     const lp = document.createElement('label'); lp.className = 'peso';
-    const tp = document.createElement('span'); tp.textContent = m.tipo === 'ogiva' ? 'Lastro (g)' : 'Peso dentro (g)';
+    const tp = document.createElement('span'); tp.textContent = m.tipo === 'ogiva' ? 'Lastro (g)' : 'Peso (g)';
     tp.title = m.tipo === 'ogiva' ? 'Peso colocado na ponta (deixa o foguete mais estável)' : 'Eletrônica, paraquedas, sementes… o que vai dentro deste módulo';
     const ip = document.createElement('input'); ip.type = 'number'; ip.step = '1'; ip.min = '0'; ip.value = +m.carga || 0;
     ip.setAttribute('aria-label', `Peso dentro do módulo ${numMod(i)} em gramas`);
@@ -1597,20 +1591,21 @@ function desenharModulos() {
       f.value = m.fechada ? 'fechada' : 'aberta'; f.addEventListener('change', () => { m.fechada = f.value === 'fechada'; agendar(); });
       const t = document.createElement('span'); t.textContent = 'junta'; t.className = 'oculto-vis';   // a linha tracejada já indica a junta
       j.append(t, s, f);
-      if ((m.junta || 'rosca') === 'rosca') {        // corte na rosca: escolhido em cada junta (a largura fica em Encaixes)
-        const c = document.createElement('select'); c.setAttribute('aria-label', `Corte na rosca da junta ${numMod(i + 1)}/${numMod(i)}`);
-        c.add(new Option('Com corte', 'sim')); c.add(new Option('Sem corte', 'nao'));
-        c.value = m.corte === false ? 'nao' : 'sim';
-        c.title = +P.rosca.corte > 0 ? `Corte de ${fmt(+P.rosca.corte, 1)} mm (largura em Encaixes)` : 'A largura do corte está em 0: defina em Encaixes';
-        c.addEventListener('change', () => { if (c.value === 'nao') m.corte = false; else delete m.corte; agendar(0); });
-        j.append(c);
-      }
-      j.dataset.i = i; return j;
+      // botão de medidas: abre o painel do encaixe desta junta
+      const bm = document.createElement('button'); bm.type = 'button'; bm.className = 'jcfg'; bm.title = 'Medidas do encaixe desta junta';
+      bm.setAttribute('aria-expanded', juntasAbertas.has(i)); bm.setAttribute('aria-label', `Medidas da junta ${numMod(i + 1)}/${numMod(i)}`);
+      bm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
+      j.append(bm);
+      const w = document.createElement('div'); w.className = 'jwrap'; w.dataset.i = i; w.append(j);
+      const painel = painelEncaixe(m, i); painel.hidden = !juntasAbertas.has(i); w.append(painel);
+      bm.addEventListener('click', () => { const ab = painel.hidden; painel.hidden = !ab; bm.setAttribute('aria-expanded', ab);
+        if (ab) juntasAbertas.add(i); else juntasAbertas.delete(i); });
+      return w;
   }
   // módulo da ogiva e módulo do motor ficam nas seções deles; aqui ficam só os tubos do meio
   const mm = $('modMotor'), mo = $('modOgiva');
   mm.textContent = ''; mo.textContent = '';
-  const card = k => box.querySelector(`.cardmod[data-i="${k}"]`), junta = k => box.querySelector(`.junta[data-i="${k}"]`);
+  const card = k => box.querySelector(`.cardmod[data-i="${k}"]`), junta = k => box.querySelector(`.jwrap[data-i="${k}"]`);
   const rot = t => { const e = document.createElement('p'); e.className = 'jrot'; e.textContent = t; return e; };
   mm.append(card(0), rot('Junta com o módulo de cima'), junta(0));
   mo.append(card(n - 1), rot('Junta com o módulo de baixo'), n > 2 ? junta(n - 2) : criarJunta(P.modulos[0], 0));
@@ -1618,6 +1613,61 @@ function desenharModulos() {
   aplicarSteppers(mm); aplicarSteppers(mo);
   $('add').disabled = n >= 8;
   total(); aplicarSteppers($('mods')); desenharGuiaMods();
+}
+// ---------- medidas do encaixe de cada junta (antes ficavam na seção Encaixes, iguais para todas)
+const juntasAbertas = new Set();
+const CAMPOS_ENC = {
+  rosca: [['passo', 'Passo (mm)', 0.5], ['profundidade', 'Profundidade (mm)', 0.1], ['folga', 'Folga (mm)', 0.05], ['comprimento', 'Comprimento (mm)', 1]],
+  engate: [['passo', 'Passo (mm)', 0.5], ['profundidade', 'Profundidade (mm)', 0.05], ['folga', 'Folga (mm)', 0.05], ['comprimento', 'Comprimento (mm)', 1]],
+  ajuste: [['folga', 'Folga (mm)', 0.05], ['comprimento', 'Comprimento (mm)', 1]],
+};
+const DICA_ENC = {
+  rosca: 'Rosca: fica bem presa.',
+  engate: 'Engate: rosqueia com a mão e solta reto com o empurrão da ejeção. Quanto mais perto a folga fica da profundidade, mais fácil solta.',
+  ajuste: 'Ajuste: um tubo entra no outro, sem filete. Solta com o empurrão da ejeção.',
+};
+function painelEncaixe(m, i) {
+  const tipo = m.junta || 'rosca', e = encJ(P, i), box = document.createElement('div'); box.className = 'encpanel';
+  const nomeJ = `junta ${numMod(i + 1)}/${numMod(i)}`;
+  // ao passar para manual, começa dos valores que estão na tela (os ideais, se estava no automático)
+  const garantir = () => { if (!m.enc) m.enc = {}; const auto = +(m.enc.auto ?? 1);
+    for (const t of ['rosca', 'engate', 'ajuste']) m.enc[t] = auto ? {...e[t]} : {...e[t], ...(m.enc[t] || {})}; };
+  const ls = document.createElement('label'); ls.className = 'f';
+  ls.append('Medidas');
+  const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Medidas da ' + nomeJ);
+  sel.add(new Option('Automático (pelo diâmetro)', '1')); sel.add(new Option('Manual', '0')); sel.value = String(e.auto);
+  sel.addEventListener('change', () => { garantir(); m.enc.auto = +sel.value; desenharModulos(); agendar(0); });
+  ls.append(sel); box.append(ls);
+  const dica = document.createElement('p'); dica.className = 'gd'; dica.textContent = DICA_ENC[tipo]; box.append(dica);
+  const g2 = document.createElement('div'); g2.className = 'g2';
+  const campo = (rot, valor, passo, aria, ao, min = 0) => {
+    const l = document.createElement('label'); l.className = 'f'; l.append(rot);
+    const inp = document.createElement('input'); inp.type = 'number'; inp.step = passo; inp.min = min; inp.value = valor; inp.setAttribute('aria-label', aria);
+    inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (isFinite(v) && v >= min) ao(v); });
+    l.append(inp); return l;
+  };
+  for (const [k, rot, passo] of CAMPOS_ENC[tipo]) {
+    g2.append(campo(rot, e[tipo][k], passo, `${rot} da ${nomeJ}`, v => {
+      garantir(); m.enc[tipo][k] = v;
+      if (m.enc.auto !== 0) { m.enc.auto = 0; sel.value = '0'; status('Junta em medidas manuais (você editou um valor)'); }
+      agendar(700);
+    }));
+  }
+  box.append(g2);
+  if (tipo === 'rosca') {           // corte para passar peças: escolhido em cada junta, vale no automático e no manual
+    const sub = document.createElement('div'); sub.className = 'gsub';
+    sub.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>Corte na rosca (para passar peças)';
+    box.append(sub);
+    const g3 = document.createElement('div'); g3.className = 'g2';
+    g3.append(campo('Largura (mm)', e.corte, 1, 'Largura do corte da ' + nomeJ, v => { if (!m.enc) m.enc = {}; m.enc.corte = v; agendar(700); passa(); }));
+    g3.append(campo('Ângulo (°)', e.corte_ang, 15, 'Ângulo do corte da ' + nomeJ, v => { if (!m.enc) m.enc = {}; m.enc.corte_ang = v; agendar(700); }, -360));
+    box.append(g3);
+    const nota = document.createElement('p'); nota.className = 'gd';
+    const passa = () => { const x = encJ(P, i), RI = (+P.diametro_interno || (+P.diametro - 2 * +P.parede)) / 2, d = 2 * (RI - 0.5 - +x.rosca.profundidade - +x.rosca.folga - 0.8);
+      nota.textContent = `Passagem livre: Ø ${fmt(d, 1)} mm${x.corte > 0 ? ` + corte de ${fmt(x.corte, 1)} mm de parede a parede` : ' (largura 0 = sem corte)'}. Na ogiva a rosca nunca leva corte.`; };
+    passa(); box.append(nota);
+  }
+  return box;
 }
 // botões da seção Guia: um por módulo, de cima (ogiva) para baixo (motor)
 function desenharGuiaMods() {
@@ -1638,10 +1688,10 @@ function desenharGuiaMods() {
 function trocarModulos(a, b) {
   const M = P.modulos, n = M.length;
   if (a === b || a < 1 || b < 1 || a > n - 2 || b > n - 2) return;
-  const ja = {junta: M[a].junta, fechada: M[a].fechada, corte: M[a].corte}, jb = {junta: M[b].junta, fechada: M[b].fechada, corte: M[b].corte};
+  const ja = {junta: M[a].junta, fechada: M[a].fechada, enc: M[a].enc}, jb = {junta: M[b].junta, fechada: M[b].fechada, enc: M[b].enc};
   [M[a], M[b]] = [M[b], M[a]];
   Object.assign(M[a], ja); Object.assign(M[b], jb);
-  for (const m of [M[a], M[b]]) { if (m.fechada === undefined) delete m.fechada; if (m.corte === undefined) delete m.corte; }
+  for (const m of [M[a], M[b]]) { if (m.fechada === undefined) delete m.fechada; if (m.enc === undefined) delete m.enc; }
   P.furos = (P.furos || []).map(f => f.modulo === a ? {...f, modulo: b} : f.modulo === b ? {...f, modulo: a} : f);
   const oa = ocultos.has(a), ob = ocultos.has(b);
   ocultos.delete(a); ocultos.delete(b); if (oa) ocultos.add(b); if (ob) ocultos.add(a);
@@ -2157,7 +2207,8 @@ function segmentos(i) {
   const L = +m.comprimento, out = [];
   if (i > 0) {
     const j = P.modulos[i - 1].junta;
-    const zmin = j === 'rosca' ? -(P.rosca.comprimento - 0.5) : j === 'engate' ? -((+P.engate.comprimento || 10) - 0.5) : -comprimentoAjuste(P, i - 1);
+    const ej = encJ(P, i - 1);
+    const zmin = j === 'rosca' ? -(+ej.rosca.comprimento - 0.5) : j === 'engate' ? -(+ej.engate.comprimento - 0.5) : -comprimentoAjuste(P, i - 1);
     out.push({z0: zmin, z1: 0, nome: 'do encaixe'});
   }
   out.push({z0: 0, z1: L, nome: m.tipo === 'ogiva' ? 'da ogiva' : 'do módulo'});
