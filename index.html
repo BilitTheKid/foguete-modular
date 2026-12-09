@@ -967,7 +967,7 @@ function criar(wasm) {
     if (!flap) {
       // eixo vertical em x = -a + e. O corpo tem só dois pinos simples (embaixo subindo, em cima descendo), cada um preso
       // na parede por uma mão-francesa a 45°; a porta tem um ressalto pequeno em cima e outro embaixo, com o furo (mancal).
-      const rk = 1.9, rp = 0.75, rh = 1.1, hb = 3.5;                 // ressalto, pino, furo (0,35 mm de folga no raio)
+      const rk = 1.75, rp = 0.75, rh = 1.12, hb = 3;                 // ressalto, pino (Ø 1,5), furo (0,37 mm de folga no raio)
       const ax = -a + e, ay = Math.sqrt((R - rk - 0.3) ** 2 - ax * ax);
       const yW = Math.sqrt(R * R - ax * ax) - (rp + 0.5) - 0.15, dW = yW - ay;   // a mão-francesa entra na parede sem sair por fora
       const cz = (r, za, zc) => cil(r, za, zc, ax, ay, 32);
@@ -987,9 +987,13 @@ function criar(wasm) {
       ep = [ax, ay, 0]; ed = [0, 0, 1];
     } else {
       // eixo horizontal (ao longo de x) a "e" mm da borda de baixo (sg = 1) ou de cima (sg = -1); mancais nos lados da porta
-      const rk = 1.9, rp = 0.75, rh = 1.1;
+      const rk = 1.75, rp = 0.75, rh = 1.12, hb = 2.5;
       const zp = sg > 0 ? zb + e : zt - e, xb = a + folga + hb;
       const yA = Math.sqrt(R * R - xb * xb) - rk - 0.3;
+      // o eixo é reto: numa porta larga ele passa por dentro do tubo. Limite: nada entra mais de 6 mm além da parede
+      const fundo = aa => { const xx = aa + folga + hb, y = Math.sqrt(R * R - xx * xx) - rk - 0.3; return Math.sqrt(RI * RI - (aa - hb) ** 2) - (y - rk); };
+      if (!(fundo(a) <= 6)) { let wm = 10; while (wm < 2 * RI && fundo((wm + 1) / 2) <= 6) wm++;
+        throw new ErroProjeto(`${qual}: flap largo demais para este tubo, o eixo reto entraria muito no tubo. Largura máxima do flap: ${wm} mm (ou use a dobradiça lateral, que é a mais compacta).`); }
       const secX = (pts, xa, xc) => Manifold.extrude([pts.map(([y, z]) => [-z, y])], xc - xa).rotate([0, 90, 0]).translate([xa, 0, 0]);
       // mancal: círculo no eixo + "pé" até a parede + apoio a 45° vindo da parede por baixo (imprime sem suporte)
       // (na porta do flap de baixo o apoio desceria para dentro do corpo ao abrir: lá o mancal fica só com o pé)
