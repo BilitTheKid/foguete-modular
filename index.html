@@ -135,7 +135,7 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .hajuda li{margin:3px 0}
 .sep{display:grid;grid-template-columns:auto 30px 1fr;gap:8px;align-items:center;font-size:12px;color:var(--mut);margin:0 0 10px}
 .sep input[type=range]{min-height:0;border:0;padding:0;accent-color:var(--red)}
-.stage>.sep{grid-template-columns:28px 28px 1px 28px 1fr;gap:6px;position:absolute;top:12px;left:12px;z-index:4;width:min(300px,calc(100% - 24px));margin:0;padding:6px 10px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.stage>.sep{grid-template-columns:28px 28px 1px 28px 28px 1px 28px 1fr;gap:6px;position:absolute;top:12px;left:12px;z-index:4;width:min(360px,calc(100% - 24px));margin:0;padding:6px 10px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 #aviso{z-index:7}
 .guiamods{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .guiamods button{min-height:34px;padding:0 10px;font-size:13px;border:2px solid var(--c);background:var(--bg);color:var(--ink)}
@@ -171,6 +171,13 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
 .jwrap{display:flex;flex-direction:column}
+.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:4px 0 0}
+.xbtn{min-height:26px;padding:0 2px;border-width:1px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:3px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.xbtn svg{width:14px;height:14px;flex:none}
+.xbtn.on{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
+.xbtn[aria-expanded=true]{box-shadow:inset 0 -3px 0 var(--c)}
+.cardmod .encpanel{margin:4px 0 2px}
+.cardmod .encpanel select{min-height:28px;font-size:13px;padding:2px 4px}
 .jcfg{min-height:28px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center;flex:none}.jcfg svg{width:17px;height:17px}.jcfg[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 .encpanel{border:1px dashed var(--rule);padding:8px;margin:4px 0 6px;background:var(--bg)}.encpanel[hidden]{display:none}.encpanel>.f{margin-bottom:4px}
 .jrot{font-size:11px;color:var(--mut);margin:6px 0 0}
@@ -311,7 +318,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary><span class="stt" style="--ic:#d23c2f"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c3 3 4.5 7 4.5 11L12 16l-4.5-3C7.5 9 9 5 12 2z"/><circle cx="12" cy="9" r="1.6"/><path d="M7.5 13L5 17.5h3.5M16.5 13l2.5 4.5h-3.5M10.5 18.5L12 22l1.5-3.5"/></svg>Foguete</span></summary>
+  <summary><span class="stt" style="--ic:#d23c2f"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c3 3 4.5 7 4.5 11L12 16l-4.5-3C7.5 9 9 5 12 2z"/><circle cx="12" cy="9" r="1.6"/><path d="M7.5 13L5 17.5h3.5M16.5 13l2.5 4.5h-3.5M10.5 18.5L12 22l1.5-3.5"/></svg>Dimensões principais</span></summary>
   <div class="corpo">
 
  <div class="grupo" style="--gc:#d23c2f">
@@ -361,7 +368,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
  <div class="grupo" style="--gc:#d23c2f">
   <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="1"/><path d="M7 8h10M7 16h10"/></svg>Módulo</div>
-  <p class="gd">Comprimento, peso dentro e a junta com o módulo de cima.</p>
+  <p class="gd">Comprimento, peso, aletas, guia, ponto do barbante e a junta com o módulo de cima.</p>
   <div class="mods" id="modMotor"></div>
  </div>
 
@@ -387,64 +394,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </div>
 
- <div class="grupo" style="--gc:#e07a10">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6"/><circle cx="12" cy="12" r="3"/><path d="M12 15c0 4-4 3-4 6M14.5 13.5C19 15 20 19 17 21"/></svg>Ponto do barbante<span class="gtag">paraquedas</span></div>
-  <p class="gd">Aba acima do batente. O furo entra pelo topo e sai virado para o centro: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático; ângulo 0 = na linha da aleta 1.</p>
-  <div class="g2">
-   <label class="f">Ponto<select data-k="ancora.ativo"><option value="1">Com ponto</option><option value="0">Sem ponto</option></select></label>
-   <label class="f">Furo do barbante (mm)<input type="number" step="0.5" min="1.5" data-k="ancora.furo"></label>
-   <label class="f">Altura da aba (topo, mm)<input type="number" step="1" min="0" data-k="ancora.altura"></label>
-   <label class="f">Ângulo (°)<input type="number" step="15" data-k="ancora.angulo"></label>
-  </div>
- </div>
-  </div>
- </details>
- <details class="sec" name="painel">
-  <summary><span class="stt" style="--ic:#c42f8a"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v20"/><path d="M8 7l11 9v6H8"/></svg>Aletas</span></summary>
-  <div class="corpo">
-
- <div class="grupo" style="--gc:#c42f8a">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L14 10"/><path d="M15 4v3M15 13v3M11 7h-3M22 7h-3M18 4l-1 1M18 10l-1-1"/></svg>Formato<span class="gtag">estabilidade</span></div>
-  <p class="gd">No ideal, o formato sai do diâmetro e a envergadura é calculada para a margem de estabilidade alvo.</p>
-  <div class="g2">
-   <label class="f">Formato<select data-k="aletas.auto"><option value="1">Ideal (auto)</option><option value="0">Manual</option></select></label>
-   <label class="f">Margem alvo (cal)<input type="number" step="0.1" min="1" max="2.5" data-k="aletas.margem_alvo"></label>
-  </div>
- </div>
-
- <div class="grupo" style="--gc:#c42f8a">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v20"/><path d="M8 7l11 9v6H8"/></svg>Medidas da aleta</div>
-  <div class="g2">
-   <label class="f">Quantidade<select data-k="aletas.quantidade"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-   <label class="f">Espessura (mm)<input type="number" step="0.1" data-k="aletas.espessura"></label>
-   <label class="f">Raiz (mm)<input type="number" step="1" data-k="aletas.raiz"></label>
-   <label class="f">Ponta (mm)<input type="number" step="1" data-k="aletas.ponta"></label>
-   <label class="f"><span id="rotEnv">Envergadura (mm)</span><input type="number" step="1" data-k="aletas.envergadura"></label>
-   <label class="f">Recuo da ponta (mm)<input type="number" step="1" data-k="aletas.recuo"></label>
-  </div>
- </div>
-  </div>
- </details>
- <details class="sec" name="painel">
-  <summary><span class="stt" style="--ic:#2fb5c4"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v20"/><rect x="10" y="5" width="6" height="12" rx="3"/><path d="M13 2v20"/></svg>Guia do canudo</span></summary>
-  <div class="corpo">
-
- <div class="grupo" style="--gc:#2fb5c4">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="20" rx="1"/><path d="M16 7h3v6h-3"/></svg>Módulos com guia</div>
-  <p class="gd">Toque para ligar ou desligar. A guia fica sempre entre duas aletas, alinhada de um módulo para o outro.</p>
-  <div class="guiamods" id="guiaMods" role="group" aria-label="Módulos com guia"></div>
- </div>
-
- <div class="grupo" style="--gc:#2fb5c4">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v20"/><rect x="10" y="5" width="6" height="12" rx="3"/><path d="M13 2v20"/></svg>Medidas da guia</div>
-  <p class="gd">Início e comprimento contam a partir da base de cada módulo. Acima da base, ganha rampa de 45° por baixo. Na ogiva só cabe logo acima da base.</p>
-  <div class="g2">
-   <label class="f">Diâmetro interno (mm)<input type="number" step="0.1" min="1" data-k="guia.diametro"></label>
-   <label class="f">Parede (mm)<input type="number" step="0.1" min="0.4" data-k="guia.parede"></label>
-   <label class="f">Comprimento (mm)<input type="number" step="5" min="5" data-k="guia.comprimento"></label>
-   <label class="f">Início (mm da base)<input type="number" step="5" min="0" data-k="guia.inicio"></label>
-  </div>
- </div>
   </div>
  </details>
  <details class="sec" name="painel">
@@ -521,7 +470,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
 <section class="stage" aria-label="Visualização 3D">
  <canvas id="c" aria-label="Modelo 3D do foguete"></canvas>
- <div class="sep"><button type="button" id="bUndo" class="hist" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" id="bRedo" class="hist" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><i class="div" aria-hidden="true"></i><button type="button" id="ex0" title="Voltar: juntar os módulos (foguete montado)" aria-label="Juntar os módulos, foguete montado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v7M8.5 5.5L12 9l3.5-3.5"/><path d="M12 22v-7M8.5 18.5L12 15l3.5 3.5"/><path d="M5 12h14"/></svg></button><input type="range" id="ex" min="0" max="120" value="0" aria-label="Separar módulos" title="Separar módulos"></div>
+ <div class="sep"><button type="button" id="bUndo" class="hist" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" id="bRedo" class="hist" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><i class="div" aria-hidden="true"></i><button type="button" class="hist" aria-label="Vista inicial" id="bHome" title="Vista inicial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button><button type="button" class="hist" aria-label="Vistas" id="bVistas" title="Vistas (Espaço ou botão direito no 3D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></button><i class="div" aria-hidden="true"></i><button type="button" id="ex0" title="Voltar: juntar os módulos (foguete montado)" aria-label="Juntar os módulos, foguete montado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v7M8.5 5.5L12 9l3.5-3.5"/><path d="M12 22v-7M8.5 18.5L12 15l3.5 3.5"/><path d="M5 12h14"/></svg></button><input type="range" id="ex" min="0" max="120" value="0" aria-label="Separar módulos" title="Separar módulos"></div>
  <div id="telaVoo" role="dialog" aria-label="Simulação de voo" hidden>
   <div class="vtop">
    <label>Motor<select id="vMotor"></select></label>
@@ -551,12 +500,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </div>
  <div class="vis" role="group" aria-label="Visualização">
-  <button id="bHome" title="Vista inicial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Início</span></button>
   <button id="bCut" aria-pressed="false" title="Ver em corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z" opacity=".35"/><path d="M12 2v20"/><path d="M12 4h8v16h-8" fill="currentColor" opacity=".25"/></svg><span>Corte</span></button>
   <button id="bMark" aria-pressed="true" title="Mostrar CG e CP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg><span>CG / CP</span></button>
   <button id="bPlanos" aria-pressed="true" title="Mostrar planos e réguas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l9-5 9 5-9 5z"/><path d="M12 10V3"/></svg><span>Planos</span></button>
   <button id="bMedir" aria-pressed="false" title="Medir: clique em arestas, faces ou pontos (Esc sai)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span>Medir</span></button>
-  <button id="bVistas" title="Vistas (Espaço ou botão direito no 3D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>Vistas</span></button>
  </div>
  <div id="medida" role="region" aria-label="Medida" hidden><div class="mt"><b>Medir</b><span><button type="button" id="medLimpar" title="Limpar a medida">Limpar</button><button type="button" id="medFechar" class="x" title="Sair (Esc)" aria-label="Sair da medição">×</button></span></div><div id="medidaCorpo"></div></div>
  <div class="tag med" id="tmed"></div>
@@ -587,12 +534,15 @@ const PADRAO = {
   diametro: 36, diametro_interno: 34, parede: 1,   // diametro (externo) = interno + 2 × espessura
   motor: {diametro: 18, comprimento: 70, massa: 24, sobra: 3},
   modulos: [
-    {tipo: 'motor', comprimento: 105, junta: 'rosca', guia: true},
+    {tipo: 'motor', comprimento: 105, junta: 'rosca',
+     aletas: {ativo: 1, auto: 1, margem_alvo: 1.3, quantidade: 3, raiz: 72, ponta: 27, envergadura: 55, espessura: 1.8, recuo: 0, inicio: 0},
+     guia: {ativo: 1, diametro: 4.2, parede: 0.6, comprimento: 60, inicio: 0},
+     ancora: {ativo: 1, altura: 0, angulo: 0, furo: 3}},
     {tipo: 'tubo', comprimento: 115, junta: 'ajuste', carga: 15},   // eletrônica + paraquedas
     {tipo: 'ogiva', comprimento: 80, carga: 10},                    // lastro
   ],
   ogiva_formato: 'tangente',
-  aletas: {quantidade: 3, raiz: 72, ponta: 27, envergadura: 55, espessura: 1.8, recuo: 0, auto: 1, margem_alvo: 1.3},   // auto: formato ideal pelo diâmetro + envergadura para a margem alvo
+  aletas: {quantidade: 3, raiz: 72, ponta: 27, envergadura: 55, espessura: 1.8, recuo: 0, auto: 1, margem_alvo: 1.3},   // antigo: agora aletas, guia e ponto do barbante ficam em cada módulo
   ajuste: {folga: 0.2, comprimento: 25},
   engate: {passo: 3, profundidade: 0.45, folga: 0.3, comprimento: 10},   // junta que rosqueia fácil e solta reto com pouca força
   rosca: {passo: 2, profundidade: 0.8, folga: 0.3, comprimento: 8, corte: 0, corte_ang: 0},   // corte: largura do rasgo para passar peças (0 = sem)
@@ -620,6 +570,25 @@ class ErroProjeto extends Error {}
 
 // Comprimento do encaixe de ajuste da junta acima do módulo i: encurta sozinho quando o módulo de baixo é curto
 // (o encaixe entra nele e precisa sobrar 3 mm). Mínimo de 8 mm de encaixe.
+// ---------- aletas, guia do canudo e ponto do barbante: cada módulo (menos a ogiva) pode ter os seus
+const ALETAS_PADRAO = {ativo: 0, auto: 0, margem_alvo: 1.3, quantidade: 3, raiz: 72, ponta: 27, envergadura: 55, espessura: 1.8, recuo: 0, inicio: 0};
+const GUIA_PADRAO = {ativo: 0, diametro: 4.2, parede: 0.6, comprimento: 60, inicio: 0};
+const ANCORA_PADRAO = {ativo: 0, altura: 0, angulo: 0, furo: 3};
+// portinhola: porta na parede com dobradiça impressa já montada (pino preso no corpo, argolas na porta)
+const PORTA_PADRAO = {ativo: 0, largura: 16, altura: 30, inicio: 15, angulo: 180, lado: 'dir', trava: 1};
+const EXTRA_PADRAO = {aletas: ALETAS_PADRAO, guia: GUIA_PADRAO, ancora: ANCORA_PADRAO, porta: PORTA_PADRAO};
+const extraDe = (m, t) => m && m.tipo !== 'ogiva' && m[t] && typeof m[t] === 'object' && +m[t].ativo ? {...EXTRA_PADRAO[t], ...m[t]} : null;
+const aletasDe = m => extraDe(m, 'aletas'), guiaDe = m => extraDe(m, 'guia'), ancoraDe = m => extraDe(m, 'ancora'), portaDe = m => extraDe(m, 'porta');
+// a guia fica sempre entre duas aletas do conjunto de referência (o do motor; senão o primeiro que existir), alinhada entre módulos
+function nAletasRef(P) { const a = aletasDe(P.modulos[0]) || P.modulos.map(aletasDe).find(Boolean); return a ? Math.max(2, Math.round(+a.quantidade)) : 4; }
+const envergaduraMax = P => Math.max(0, ...P.modulos.map(m => { const a = aletasDe(m); return a ? +a.envergadura || 0 : 0; }));
+const espessuraMax = P => Math.max(0, ...P.modulos.map(m => { const a = aletasDe(m); return a ? +a.espessura || 0 : 0; })) || 2;
+// Formato ideal (regras clássicas de minifoguete): trapézio com bordo de fuga reto, raiz = 2 diâmetros (cabendo no módulo),
+// ponta = 0,75 diâmetro; espessura em voltas inteiras do bico 0,4.
+function formaIdeal(P, L) {
+  const D = +P.diametro || 36, raiz = Math.max(15, Math.min(Math.round(2 * D), Math.floor((+L || 105) - 5)));
+  return {raiz, ponta: Math.round(Math.min(0.75 * D, raiz * 0.45)), recuo: 0, espessura: D < 26 ? 1.35 : 1.8};
+}
 // Medidas do encaixe da junta acima do módulo k (cada junta tem as suas). Automático: ideais pelo diâmetro interno.
 function encJ(P, k) {
   const m = P.modulos[k] || {}, e = m.enc || {};
@@ -879,8 +848,8 @@ function criar(wasm) {
   // Guia do canudo (vareta de lançamento): sempre no mesmo ângulo, entre duas aletas, para alinhar entre módulos.
   // encaixeEmbaixo: o módulo tem o encaixe por baixo (mais fino que o tubo), então a rampa tem que apoiar na parede.
   // zTeto: até onde a guia pode subir. Devolve null se não couber.
-  function guiaSolida(g, encaixeEmbaixo, zTeto) {
-    const P = g.P, gu = P.guia || {}, n = Math.round(P.aletas.quantidade);
+  function guiaSolida(g, gu, encaixeEmbaixo, zTeto) {
+    const P = g.P, n = nAletasRef(P);
     const rg = (+gu.diametro || 4.2) / 2, w = Math.max(0.4, +gu.parede || 0.6), ro = rg + w, ang = Math.PI / n;
     const dist = g.R + ro - 0.2, cx = dist * Math.cos(ang), cy = dist * Math.sin(ang);
     const hR = 2 * ro + 1.5;
@@ -900,19 +869,110 @@ function criar(wasm) {
     return gtub.subtract(cil(rg, zFuro, z1 + 1, cx, cy));
   }
 
+  // Aletas de um módulo: trapézio a partir de "início" (mm acima da base do módulo).
+  function aletasSolido(g, a, L, num) {
+    const z0 = Math.max(0, +a.inicio || 0), Cr = +a.raiz, Ct = +a.ponta, sp = +a.envergadura, e = Math.max(0.4, +a.espessura || 1.8);
+    if (!(Cr > 0) || !(sp > 0)) throw new ErroProjeto(`Aletas do módulo ${num}: raiz e envergadura têm que ser maiores que zero.`);
+    if (z0 + Cr > L + 0.01) throw new ErroProjeto(`Aletas do módulo ${num}: início + raiz (${Math.round(z0 + Cr)} mm) passam do comprimento do módulo (${L} mm).`);
+    const fin = Manifold.extrude([[[g.RI + 0.3, z0], [g.R + sp, z0 + +a.recuo], [g.R + sp, z0 + +a.recuo + Ct], [g.RI + 0.3, z0 + Cr]]], e)
+      .translate([0, 0, -e / 2]).rotate([90, 0, 0]);
+    const n = Math.max(1, Math.round(+a.quantidade || 3));
+    let m = null;
+    for (let k = 0; k < n; k++) { const f = fin.rotate([0, 0, 360 * k / n]); m = m ? m.add(f) : f; }
+    return m;
+  }
+  // Ponto para amarrar o barbante do paraquedas: aba presa na parede de dentro, com um canal inclinado a 45°
+  // que entra pelo topo da aba e sai na face virada para o centro do tubo: as duas pontas ficam à vista de quem olha
+  // pela boca do tubo (enfia o barbante por cima e puxa pelo meio). Aba com 45° por baixo, ou sentada no batente.
+  // chao: altura abaixo da qual não pode ir (topo do batente / do motor; 0 num tubo). livre: até onde pode subir.
+  function ancoraSolida(g, an, chao, temBat, livre, num) {
+    const rd = Math.max(0.8, (+an.furo || 3) / 2), prof = 2 * rd + 4, esp = Math.max(4, 2 * rd + 2.4);
+    const xp = g.RI + 0.3, xi = g.RI - prof, xe = g.RI - 1 - rd * Math.SQRT2;   // xe: entrada do canal no topo
+    const dx = xe - xi, saida = rd * Math.SQRT2 + 1;                            // canal a 45°: desce dx até a face de dentro
+    const topoBat = chao, piso = chao + 1, teto = livre - 1;
+    const hChanfro = dx + saida + (xp - xi), hSentada = dx + saida + 0.3;
+    const zMin = temBat ? topoBat - 0.3 + hSentada : piso + hChanfro, zMax = teto;
+    if (zMax < zMin) throw new ErroProjeto(`Não cabe o ponto do barbante no módulo ${num}: aumente o módulo em ${Math.ceil(zMin - zMax)} mm ou desligue o ponto (botão Barbante no cartão do módulo).`);
+    const zt = +an.altura > 0 ? +an.altura : zMax;
+    if (zt < zMin - 0.01 || zt > zMax + 0.01) throw new ErroProjeto(`Ponto do barbante do módulo ${num} fora do lugar: o topo da aba tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm (0 = automático).`);
+    const zb = zt - hChanfro, sentada = temBat && zb < piso;                    // sem espaço para o 45°: apoia no batente
+    const perfilAba = sentada ? [[xp, topoBat - 0.3], [xp, zt], [xi, zt], [xi, topoBat - 0.3]] : [[xp, zb], [xp, zt], [xi, zt], [xi, zb + (xp - xi)]];
+    let aba = Manifold.extrude([perfilAba], esp).translate([0, 0, -esp / 2]).rotate([90, 0, 0]);
+    // canal: cilindro inclinado 45° (desce em direção ao eixo), com boca escareada no topo para facilitar enfiar
+    const lc = 1.5 + dx * Math.SQRT2 + 2 * rd + 1;
+    const canal = Manifold.cylinder(lc, rd, rd, 24).translate([0, 0, -1.5]).rotate([0, 225, 0]).translate([xe, 0, zt]);
+    const boca = Manifold.cylinder(1.01, rd * Math.SQRT2, rd * Math.SQRT2 + 1, 24).translate([xe, 0, zt - 1]);   // escareado de 1 mm
+    aba = aba.subtract(canal).subtract(boca);
+    return aba.rotate([0, 0, +an.angulo || 0]);
+  }
+  // Portinhola com dobradiça impressa junto (print-in-place), para imprimir o módulo em pé:
+  // - porta = pedaço da parede em forma de paralelogramo (base e topo a 45°: imprime sem suporte), folga de 0,4 mm em volta;
+  // - dobradiça vertical por fora, numa das bordas: argolas alternadas (corpo / porta), pino contínuo preso às argolas do corpo,
+  //   cada argola com o fundo em cone de 45° e 0,4 mm de folga entre elas;
+  // - do outro lado, um batente por dentro impede a porta de afundar; um furo de 2 mm atravessa porta e batente (trava com palito).
+  // Tudo é montado com a porta virada para +y e depois girado para o ângulo escolhido.
+  function portinhola(g, s, pt, num, zMin, zMax, aletas, guiaAng) {
+    const R = g.R, RI = g.RI, folga = 0.4, k = folga * Math.SQRT2;
+    const w = Math.max(6, Math.min(+pt.largura || 16, 1.5 * RI)), a = w / 2, H = Math.max(10, +pt.altura || 30);
+    const zb = +pt.inicio || 0, zt = zb + H, zTopo = zt + 2 * a;
+    if (zb < zMin - 0.01 || zTopo + folga > zMax + 0.01)
+      throw new ErroProjeto(`A portinhola do módulo ${num} não cabe: com essa largura ela vai de ${Math.round(zb)} a ${Math.round(zTopo)} mm (a base inclinada sobe a largura da porta) e tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm. Diminua altura, largura ou início.`);
+    const ang = +pt.angulo || 0, meia = (a + 3) / R * 180 / Math.PI;
+    const perto = x => Math.abs(((x - ang) % 360 + 540) % 360 - 180) < meia;
+    if (aletas) { const n = Math.round(+aletas.quantidade), za = +aletas.inicio || 0;
+      for (let j = 0; j < n; j++) if (perto(360 * j / n) && za < zTopo && za + +aletas.raiz > zb)
+        throw new ErroProjeto(`A portinhola do módulo ${num} fica em cima de uma aleta: mude o ângulo (aletas em ${Array.from({length: n}, (_, j) => Math.round(360 * j / n)).join(', ')}°).`); }
+    if (guiaAng !== null && perto(guiaAng)) throw new ErroProjeto(`A portinhola do módulo ${num} fica em cima da guia do canudo (${Math.round(guiaAng)}°): mude o ângulo.`);
+    const prisma = (pts, y0, y1) => Manifold.extrude([pts], y1 - y0).rotate([90, 0, 0]).translate([0, y1, 0]);
+    const D = [[-a, zb], [a, zb + 2 * a], [a, zt + 2 * a], [-a, zt]];
+    const O = [[-a - folga, zb - folga - k], [a + folga, zb + 2 * a + folga - k], [a + folga, zt + 2 * a + folga + k], [-a - folga, zt - folga + k]];
+    const yIn = Math.sqrt(Math.max(1, RI * RI - (a + 1) ** 2)) - 1.5;
+    let porta = tubo(R, RI, zb - 5, zTopo + 5).intersect(prisma(D, yIn, R + 2));
+    const vao = tubo(R + 0.5, RI - 0.5, zb - 5, zTopo + 5).intersect(prisma(O, yIn - 1, R + 3));
+    // dobradiça: eixo um pouco para fora da borda x = -a
+    const rk = 2.4, rp = 1.1, rh = 1.5;
+    const ye = Math.sqrt(R * R - a * a), fe = (R + 0.6) / R, ax = -a * fe, ay = ye * fe;
+    const cz = (r, z0, z1) => cil(r, z0, z1, ax, ay, 32);
+    const argola = (z0, z1, rin) => { const c = rk - rin;
+      return Manifold.cylinder(z1 - z0 - c, rk, rk, 32).translate([0, 0, c]).add(Manifold.cylinder(c, rin, rk, 32)).translate([ax, ay, z0]); };
+    let n = Math.max(3, Math.round(H / 6)); if (n % 2 === 0) n++;
+    const h = (H - (n - 1) * folga) / n;
+    if (h < 3) throw new ErroProjeto(`Portinhola do módulo ${num}: altura curta demais para a dobradiça.`);
+    // leva o módulo para o sistema da porta (porta virada para +y; espelha para dobradiça à esquerda)
+    const esq = pt.lado === 'esq';
+    let sL = s.rotate([0, 0, 90 - ang]); if (esq) sL = sL.mirror([1, 0, 0]);
+    let corpo = sL.subtract(vao);
+    const seg = Array.from({length: n}, (_, j) => [zb + j * (h + folga), zb + j * (h + folga) + h]);
+    // vão em volta de cada argola, com teto em cone de 45° (a parede de cima não fica no ar)
+    const vaoArg = (z0, z1) => { const r = rk + folga; return cz(r, z0 - folga, z1 + folga).add(Manifold.cylinder(r, r, 0, 32).translate([ax, ay, z1 + folga])); };
+    seg.forEach(([z0, z1], j) => { if (j % 2) corpo = corpo.subtract(vaoArg(z0, z1)); else porta = porta.subtract(vaoArg(z0, z1)); });
+    seg.forEach(([z0, z1], j) => { if (j % 2) porta = porta.add(argola(z0, z1, rh)); else corpo = corpo.add(argola(z0, z1, rp)); });
+    porta = porta.subtract(cz(rh, zb - 6, zTopo + 6));
+    corpo = corpo.add(cz(rp, zb, zt)).add(Manifold.cylinder(rp, 0, rp, 32).translate([ax, ay, zb - rp]));   // ponta do pino em cone (sem beirada no ar)
+    // batente por dentro, na borda livre (fundo a 45°), preso na parede logo depois da folga
+    const zl = zb + 2 * a, zh = zt + 2 * a, xm = a + folga + 0.3;
+    const Pl = [[a - 1.5, zl + 6], [a + 4.5, zl], [a + 4.5, zh], [a - 1.5, zh]], pl = prisma(Pl, 0, R + 3);
+    const bA = tubo(RI - folga, RI - folga - 1.2, zl - 1, zh + 1).intersect(pl).intersect(caixa(a - 2, xm, 0, R + 3, zl - 1, zh + 1));
+    const bB = tubo(RI + 0.3, RI - folga - 1.2, zl - 1, zh + 1).intersect(pl).intersect(caixa(xm, a + 5, 0, R + 3, zl - 1, zh + 1));
+    corpo = corpo.add(bA).add(bB);
+    if (+pt.trava) {
+      const zm = Math.max(zl + 6.5, (zt + zl) / 2 + a);
+      if (zm < zh - 1.5) {
+        const furo = Manifold.cylinder(R + 4, 1, 1, 20).rotate([-90, 0, 0]).translate([a - 0.75, 0, Math.min(zm, zh - 2)]);
+        porta = porta.subtract(furo); corpo = corpo.subtract(furo);
+      }
+    }
+    let tudo = corpo.add(porta);        // como foi montado, olhando de fora a dobradiça fica à direita
+    if (esq) tudo = tudo.mirror([1, 0, 0]);
+    return tudo.rotate([0, 0, ang - 90]);
+  }
   function moduloMotor(g, L, acima) {
     // Módulo do motor: só tubo oco + aletas + guia (sem suporte interno).
     const P = g.P;
     const livre = L - zonaSuperior(g, acima);
     if (livre < 15) throw new ErroProjeto(`Módulo 1 curto demais para essa junta: precisa de pelo menos ${Math.ceil(15 + zonaSuperior(g, acima))} mm.`);
     let m = tubo(g.R, g.RI, 0, L);
-    const a = P.aletas;
-    if (a.raiz > L) throw new ErroProjeto('A raiz da aleta é maior que o módulo 1.');
-    const fin = Manifold.extrude([[[g.RI + 0.3, 0], [g.R + a.envergadura, a.recuo], [g.R + a.envergadura, a.recuo + a.ponta], [g.RI + 0.3, a.raiz]]], a.espessura)
-      .translate([0, 0, -a.espessura / 2]).rotate([90, 0, 0]);
-    const n = Math.round(a.quantidade);
-    for (let k = 0; k < n; k++) m = m.add(fin.rotate([0, 0, 360 * k / n]));
-    // guia do canudo: agora é posta em qualquer módulo, em gerarPecas (guiaSolida)
+    // aletas, guia e ponto do barbante: postos em gerarPecas (valem para qualquer módulo)
     // batente do motor: anel interno com 45° por baixo (imprime sem suporte); o motor encosta na rampa
     const bt = P.batente || {};
     let topoBat = (+P.motor.comprimento || 70) - (+P.motor.sobra || 0);   // sem batente: o topo do motor
@@ -926,31 +986,7 @@ function criar(wasm) {
       m = m.add(rev([[g.RI + 0.3, zb - 0.3], [rf, zb + (g.RI - rf)], [rf, topo], [g.RI + 0.3, topo]]));
       topoBat = topo;
     }
-    // ponto para amarrar o barbante do paraquedas: aba presa na parede de dentro, com um canal inclinado a 45°
-    // que entra pelo topo da aba e sai na face virada para o centro do tubo: as duas pontas ficam à vista de quem olha
-    // pela boca do tubo (enfia o barbante por cima e puxa pelo meio). Aba com 45° por baixo, ou sentada no batente.
-    const an = P.ancora || {};
-    if (+an.ativo) {
-      const rd = Math.max(0.8, (+an.furo || 3) / 2), prof = 2 * rd + 4, esp = Math.max(4, 2 * rd + 2.4);
-      const xp = g.RI + 0.3, xi = g.RI - prof, xe = g.RI - 1 - rd * Math.SQRT2;   // xe: entrada do canal no topo
-      const dx = xe - xi, saida = rd * Math.SQRT2 + 1;                            // canal a 45°: desce dx até a face de dentro
-      const piso = topoBat + 1, teto = livre - 1, temBat = +bt.ativo;
-      const hChanfro = dx + saida + (xp - xi), hSentada = dx + saida + 0.3;
-      const zMin = temBat ? topoBat - 0.3 + hSentada : piso + hChanfro, zMax = teto;
-      if (zMax < zMin) throw new ErroProjeto(`Não cabe o ponto do barbante no módulo do motor: aumente o módulo em ${Math.ceil(zMin - zMax)} mm ou desligue o ponto (seção Módulo do motor).`);
-      const zt = +an.altura > 0 ? +an.altura : zMax;
-      if (zt < zMin - 0.01 || zt > zMax + 0.01) throw new ErroProjeto(`Ponto do barbante fora do lugar: o topo da aba tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm (0 = automático).`);
-      const zb = zt - hChanfro, sentada = zb < piso;                                // sem espaço para o 45°: apoia no batente
-      const perfilAba = sentada ? [[xp, topoBat - 0.3], [xp, zt], [xi, zt], [xi, topoBat - 0.3]] : [[xp, zb], [xp, zt], [xi, zt], [xi, zb + (xp - xi)]];
-      let aba = Manifold.extrude([perfilAba], esp).translate([0, 0, -esp / 2]).rotate([90, 0, 0]);
-      // canal: cilindro inclinado 45° (desce em direção ao eixo), com boca escareada no topo para facilitar enfiar
-      // só um trecho: começa 1,5 mm acima da entrada (sem encostar na parede do tubo) e termina logo depois da face de dentro
-      const lc = 1.5 + dx * Math.SQRT2 + 2 * rd + 1;
-      const canal = Manifold.cylinder(lc, rd, rd, 24).translate([0, 0, -1.5]).rotate([0, 225, 0]).translate([xe, 0, zt]);
-      const boca = Manifold.cylinder(1.01, rd * Math.SQRT2, rd * Math.SQRT2 + 1, 24).translate([xe, 0, zt - 1]);   // escareado de 1 mm
-      aba = aba.subtract(canal).subtract(boca);
-      m = m.add(aba.rotate([0, 0, +an.angulo || 0]));
-    }
+    g.topoBat = topoBat; g.temBat = !!+bt.ativo; g.livre = livre;
     if (rosc(acima)) m = m.add(buchaFemea(g, L, acima));
     else g.autos.push({z: livre - 4});
     return m.subtract(assento(g, L, acima));
@@ -958,7 +994,8 @@ function criar(wasm) {
   function moduloTubo(g, L, abaixo, acima, fechada) {
     const zona = acima ? zonaSuperior(g, acima) : 0;
     // só precisa caber o encaixe do módulo de cima (que entra pelo topo) e mais 3 mm de folga
-    if (L < zona + 3) throw new ErroProjeto(`Módulo tubo curto demais: com essa junta em cima o mínimo é ${Math.ceil(zona + 3)} mm (o encaixe do módulo de cima entra ${Math.round(zona)} mm nele). Para encurtar mais, diminua o comprimento do ajuste ou da rosca em Encaixes.`);
+    if (L < zona + 3) throw new ErroProjeto(`Módulo tubo curto demais: com essa junta em cima o mínimo é ${Math.ceil(zona + 3)} mm (o encaixe do módulo de cima entra ${Math.round(zona)} mm nele). Para encurtar mais, diminua o comprimento do ajuste ou da rosca nas medidas da junta (botão ao lado dela).`);
+    g.topoBat = 0; g.temBat = false; g.livre = L - zona;
     let m = corteMacho(g, tubo(g.R, g.RI, 0, L).add(acopladorInferior(g, abaixo, fechada)[0]), abaixo);
     if (rosc(acima)) m = m.add(buchaFemea(g, L, acima));
     else if (acima === 'ajuste') g.autos.push({z: L - zona - 6});
@@ -1069,15 +1106,22 @@ function criar(wasm) {
         tampa = {nome: `${num}b_tampa_baia`, solido: tampaBaia(g, cx), z: z + hb, grupo: i, cor: '#55606b', tampa: true};
         extras.baias.push(z + hb / 2);
       } else { s = moduloOgiva(g, L, ab, fech); nome = `${num}_ogiva`; }
-      if (mod.guia) {
-        let teto = i < n - 1 ? L - 1.5 : L;     // não invade o encaixe do módulo de cima
-        if (mod.tipo === 'ogiva') {             // só até onde a ogiva ainda tem quase o raio do tubo
-          let zt = 0; while (zt < L && raioOgiva(P.ogiva_formato, g.R, L, zt + 0.5) >= g.R - 0.4) zt += 0.5;
-          teto = zt;
+      if (mod.tipo !== 'ogiva') {               // aletas, ponto do barbante e guia: qualquer módulo menos a ogiva
+        const al = aletasDe(mod), an = ancoraDe(mod), gu = guiaDe(mod);
+        if (al) s = s.add(aletasSolido(g, al, L, +num));
+        if (an) s = s.add(ancoraSolida(g, an, g.topoBat || 0, !!g.temBat, g.livre ?? L, +num));
+        if (gu) {
+          const gs = guiaSolida(g, gu, i > 0, i < n - 1 ? L - 1.5 : L);   // não invade o encaixe do módulo de cima
+          if (gs) s = s.add(gs);
+          else avisosGuia.push(`A guia não cabe no módulo ${+num}: o módulo é curto demais para esse início.`);
+          if (al) {   // guia em cima de uma aleta deste módulo (quantidade diferente do conjunto de referência)
+            const ag = 180 / nAletasRef(P), na = Math.round(+al.quantidade);
+            for (let k = 0; k < na; k++) { let d = Math.abs(((360 * k / na - ag) % 360 + 540) % 360 - 180);
+              if (d < 12) { avisosGuia.push(`No módulo ${+num} a guia bate numa aleta: use a mesma quantidade de aletas do módulo do motor.`); break; } }
+          }
         }
-        const gs = guiaSolida(g, i > 0, teto);
-        if (gs) s = s.add(gs);
-        else avisosGuia.push(`A guia não cabe no módulo ${+num}: ${mod.tipo === 'ogiva' ? 'a ogiva afina logo acima da base' : 'o módulo é curto demais para esse início'}.`);
+        const pt = portaDe(mod);
+        if (pt) s = portinhola(g, s, pt, +num, mod.tipo === 'motor' ? (g.topoBat || 0) + 1.5 : 1.5, (g.livre ?? L) - 1, al, gu ? 180 / nAletasRef(P) : null);
       }
       // furos automáticos (palito da cordinha): aparecem na lista e podem ser apagados
       g.autos = [];   // sem furos automáticos: todo furo é feito pelo usuário
@@ -1096,7 +1140,7 @@ function criar(wasm) {
         let fu;
         if (f.tipo === 'face') {
           // furo perpendicular a uma face lateral (aleta, guia): atravessa a face de lado a lado
-          const L = Math.max(10, 4 * (+P.aletas.espessura || 2));
+          const L = Math.max(10, 4 * espessuraMax(P));
           fu = solidoRadial(f, L, true).rotate([0, 0, f.na]).translate([f.x, f.y, zl]);
         } else if (f.tipo === 'axial') {
           // face plana, na direção do eixo: superfície = só aquela parede; peça inteira = a peça toda; tudo = pé à ponta
@@ -1175,13 +1219,22 @@ function criar(wasm) {
     }); }
     for (const [, mm, z] of cargas) { M += mm; MOM += mm * z; }
     const cg = MOM / M;
-    const a = P.aletas, N = Math.round(a.quantidade), Cr = a.raiz, Ct = a.ponta, s = a.envergadura;
-    const Xr = Cr - (a.recuo + Ct), Xb = comprimento - Cr;
-    const Lf = Math.sqrt(s ** 2 + (Xr + Ct / 2 - Cr / 2) ** 2);
-    const CNf = (1 + R / (s + R)) * (4 * N * (s / d) ** 2) / (1 + Math.sqrt(1 + (2 * Lf / (Cr + Ct)) ** 2));
-    const Xf = Xb + Xr * (Cr + 2 * Ct) / (3 * (Cr + Ct)) + (Cr + Ct - Cr * Ct / (Cr + Ct)) / 6;
+    // Barrowman: soma a força normal de cada conjunto de aletas (os de cima puxam o CP para a frente)
+    let somaCN = 0, somaCNX = 0;
+    { let base = 0; for (const m of mods) {
+        const a = aletasDe(m);
+        if (a) {
+          const N = Math.round(+a.quantidade), Cr = +a.raiz, Ct = +a.ponta, s = +a.envergadura, z0 = base + (+a.inicio || 0);
+          const Xr = Cr - (+a.recuo + Ct), Xb = comprimento - (z0 + Cr);
+          const Lf = Math.sqrt(s ** 2 + (Xr + Ct / 2 - Cr / 2) ** 2);
+          const CNf = (1 + R / (s + R)) * (4 * N * (s / d) ** 2) / (1 + Math.sqrt(1 + (2 * Lf / (Cr + Ct)) ** 2));
+          const Xf = Xb + Xr * (Cr + 2 * Ct) / (3 * (Cr + Ct)) + (Cr + Ct - Cr * Ct / (Cr + Ct)) / 6;
+          somaCN += CNf; somaCNX += CNf * Xf;
+        }
+        base += +m.comprimento;
+    } }
     const kn = {tangente: 0.466, conica: 0.666, parabolica: 0.5}[P.ogiva_formato];
-    const cpPonta = (2 * kn * Ln + CNf * Xf) / (2 + CNf), cp = comprimento - cpPonta;
+    const cpPonta = (2 * kn * Ln + somaCNX) / (2 + somaCN), cp = comprimento - cpPonta;
     const margem = (cg - cp) / d, alvo = cp + d;
     let lastroExtra = 0;
     if (cg < alvo && zLast > alvo) lastroExtra = M * (alvo - cg) / (zLast - alvo);
@@ -1258,12 +1311,27 @@ function migrarEncaixes(p) {
   });
   p.encaixes_auto = 1;   // juntas novas começam no automático
 }
+// Projetos antigos: aletas e ponto do barbante eram do módulo do motor e as medidas da guia eram iguais para todos
+// (cada módulo só ligava ou desligava). Agora cada módulo guarda os seus.
+function migrarExtras(p, obj) {
+  const semGuia = !p.modulos.some(m => 'guia' in m);
+  p.modulos.forEach((m, i) => {
+    if (m.tipo === 'ogiva') { delete m.guia; delete m.aletas; delete m.ancora; delete m.porta; return; }
+    if (!m.guia || typeof m.guia !== 'object') {
+      const on = semGuia ? i === 0 && !(obj && obj.guia && +obj.guia.ativo === 0) : !!m.guia;
+      m.guia = {...GUIA_PADRAO, ...(p.guia || {}), ativo: on ? 1 : 0};
+    }
+    if (m.tipo === 'motor') {
+      if (!m.aletas) m.aletas = {...ALETAS_PADRAO, ...(p.aletas || {}), ativo: 1, inicio: 0};
+      if (!m.ancora) m.ancora = {...ANCORA_PADRAO, ...(p.ancora || {})};
+    }
+  });
+}
 function deProjeto(obj) {
   const p = mesclar(PADRAO, obj);
   migrarCargas(p); migrarEncaixes(p);
   if (obj && obj.guia === undefined && obj.guia_vareta !== undefined) p.guia.diametro = +obj.guia_vareta;
-  // projetos antigos: a guia era só do módulo do motor (ligada ou desligada)
-  if (!p.modulos.some(m => 'guia' in m)) p.modulos[0].guia = !(obj && obj.guia && +obj.guia.ativo === 0);
+  migrarExtras(p, obj);
   if (obj && obj.diametro_interno === undefined && obj.diametro !== undefined)
     p.diametro_interno = Math.round((+obj.diametro - 2 * +(obj.parede ?? PADRAO.parede)) * 10) / 10;
   return p;
@@ -1337,37 +1405,38 @@ function sincronizarMaterial() {
   const nomeM = P.material === 'custom' ? 'material personalizado' : (NOME_MATERIAL[P.material] || P.material);
   if (n) n.textContent = `Massas com ${nomeM} maciço (${fmt(P.densidade, 2)} g/cm³) e CP pelo método de Barrowman: são estimativas. Confira no OpenRocket e respeite a massa máxima recomendada para o motor.`;
 }
-// aletas automáticas: a envergadura é calculada para a margem alvo; o campo fica travado
-// Formato ideal (regras clássicas de minifoguete): trapézio com bordo de fuga reto,
-// raiz = 2 diâmetros, ponta = 0,75 diâmetro; espessura em voltas inteiras do bico 0,4 (3 ou 4 linhas).
-// A quantidade (3 a 6) é escolha sua; a envergadura sai depois, da margem alvo.
+// aletas automáticas (só as do módulo do motor): formato ideal pelo diâmetro e envergadura calculada para a margem alvo
 function formaIdealAletas() {
-  const D = +P.diametro || 36, a = P.aletas, Lm = +P.modulos[0].comprimento || 105;
-  a.raiz = Math.max(20, Math.min(Math.round(2 * D), Math.floor(Lm - 5)));
-  a.ponta = Math.round(Math.min(0.75 * D, a.raiz * 0.45));
-  a.recuo = 0;
-  a.espessura = D < 26 ? 1.35 : 1.8;
-  for (const k of ['raiz', 'ponta', 'recuo', 'espessura']) {
-    const c = document.querySelector(`[data-k="aletas.${k}"]`); if (c) { c.value = String(a[k]); if (c._mostrar) c._mostrar(); }
-  }
+  const m = P.modulos[0], a = m && m.aletas; if (!a) return;
+  Object.assign(a, formaIdeal(P, m.comprimento));
 }
 function sincronizarAletasAuto() {
-  const auto = +P.aletas.auto === 1, el = document.querySelector('[data-k="aletas.envergadura"]');
-  if (!el) return;
+  const a = P.modulos[0] && P.modulos[0].aletas, auto = !!a && +a.auto === 1;
   if (auto) formaIdealAletas();
   for (const k of ['envergadura', 'raiz', 'ponta', 'recuo', 'espessura']) {
-    const c = document.querySelector(`[data-k="aletas.${k}"]`); if (!c) continue;
+    const c = document.querySelector(`[data-mx="0.aletas.${k}"]`); if (!c) continue;
     const caixa = c.closest('.stp') || c;
-    for (const x of caixa.querySelectorAll ? [c, ...caixa.querySelectorAll('button')] : [c]) x.disabled = auto;
+    for (const x of [c, ...caixa.querySelectorAll('button')]) x.disabled = auto;
   }
-  $('rotEnv').textContent = auto ? 'Envergadura (auto)' : 'Envergadura (mm)';
-  const alvo = document.querySelector('[data-k="aletas.margem_alvo"]'); if (alvo) { const c = alvo.closest('.stp') || alvo; c.style.opacity = auto ? '' : '.45'; }
+  const alvo = document.querySelector('[data-mx="0.aletas.margem_alvo"]'); if (alvo) { const c = alvo.closest('.stp') || alvo; c.style.opacity = auto ? '' : '.45'; }
+  atualizarCamposExtras();
+}
+// escreve nos campos dos cartões os valores atuais (quando o automático muda alguma medida)
+function atualizarCamposExtras() {
+  for (const el of document.querySelectorAll('[data-mx]')) {
+    if (el === document.activeElement) continue;
+    const [i, t, k] = el.dataset.mx.split('.'), m = P.modulos[+i];
+    if (!m || !m[t]) continue;
+    const v = String(m[t][k] ?? EXTRA_PADRAO[t][k]);
+    if (el.value !== v) { el.value = v; if (el._mostrar) el._mostrar(); }
+  }
 }
 let autoPassos = 0;
 function envergaduraIdeal(Gn, r, a) {
-  const alvo = Math.max(1, Math.min(2.5, +P.aletas.margem_alvo || 1.3));
+  const a0 = P.modulos[0].aletas;
+  const alvo = Math.max(1, Math.min(2.5, +a0.margem_alvo || 1.3));
   if (Math.abs(a.margem - alvo) < 0.05) return null;
-  const m = s => Gn.analisar({...P, aletas: {...P.aletas, envergadura: s}}, r).margem;
+  const m = s => Gn.analisar({...P, modulos: P.modulos.map((x, i) => i === 0 ? {...x, aletas: {...x.aletas, envergadura: s}} : x)}, r).margem;
   let lo = 15, hi = Math.round(2.5 * P.diametro);
   if (m(hi) < alvo) return hi;
   if (m(lo) > alvo) return lo;
@@ -1577,6 +1646,7 @@ function desenharModulos() {
     ip.setAttribute('aria-label', `Peso dentro do módulo ${numMod(i)} em gramas`);
     ip.addEventListener('input', () => { const v = parseFloat(ip.value); if (isFinite(v) && v >= 0) { m.carga = v; agendar(600); } });
     lp.append(tp, ip); card.append(lp);
+    if (m.tipo !== 'ogiva') extrasDoCartao(card, m, i);   // aletas, guia e barbante: qualquer módulo menos a ogiva
     box.prepend(card);            // lista de cima (ogiva) para baixo (motor), igual à imagem
     if (i < n - 1) box.prepend(criarJunta(m, i));
   });
@@ -1612,7 +1682,7 @@ function desenharModulos() {
   if (n <= 2) { const v = document.createElement('p'); v.className = 'note'; v.textContent = 'Nenhum tubo entre a ogiva e o motor. Use Adicionar tubo.'; box.append(v); }
   aplicarSteppers(mm); aplicarSteppers(mo);
   $('add').disabled = n >= 8;
-  total(); aplicarSteppers($('mods')); desenharGuiaMods();
+  total(); aplicarSteppers($('mods')); sincronizarAletasAuto();
 }
 // ---------- medidas do encaixe de cada junta (antes ficavam na seção Encaixes, iguais para todas)
 const juntasAbertas = new Set();
@@ -1669,19 +1739,93 @@ function painelEncaixe(m, i) {
   }
   return box;
 }
-// botões da seção Guia: um por módulo, de cima (ogiva) para baixo (motor)
-function desenharGuiaMods() {
-  const box = $('guiaMods'); if (!box) return;
-  box.textContent = '';
-  for (let i = P.modulos.length - 1; i >= 0; i--) {
-    const m = P.modulos[i], b = document.createElement('button'); b.type = 'button';
-    b.style.setProperty('--c', m.tipo === 'ogiva' ? '#e8a21b' : CORES[i % CORES.length]);
-    b.textContent = `${numMod(i)} · ${ROT[m.tipo]}`;
-    b.setAttribute('aria-pressed', !!m.guia);
-    b.title = m.guia ? 'Tirar a guia deste módulo' : 'Pôr guia neste módulo';
-    b.addEventListener('click', () => { m.guia = !m.guia; desenharGuiaMods(); agendar(0); });
-    box.append(b);
+// ---------- aletas, guia do canudo e ponto do barbante dentro do cartão de cada módulo
+const extrasAbertos = new Set();
+const ICO_EXTRA = {
+  aletas: '<path d="M8 2v20"/><path d="M8 7l11 9v6H8"/>',
+  guia: '<path d="M6 2v20"/><rect x="10" y="5" width="6" height="12" rx="3"/><path d="M13 2v20"/>',
+  ancora: '<path d="M12 3v6"/><circle cx="12" cy="12" r="3"/><path d="M12 15c0 4-4 3-4 6M14.5 13.5C19 15 20 19 17 21"/>',
+  porta: '<path d="M5 21V3h11v18"/><path d="M16 5l4 1.5v15L16 21"/><circle cx="13" cy="12" r="0.8" fill="currentColor"/><path d="M3 21h18"/>',
+};
+const NOME_EXTRA = {aletas: 'Aletas', guia: 'Guia', ancora: 'Barbante', porta: 'Porta'};
+const TITULO_EXTRA = {aletas: 'Aletas deste módulo', guia: 'Guia do canudo (vareta de lançamento)', ancora: 'Ponto para amarrar o barbante do paraquedas', porta: 'Portinhola (com dobradiça impressa)'};
+const SEL_EXTRA = {porta: [['lado', 'Dobradiça', [['dir', 'À direita'], ['esq', 'À esquerda']]], ['trava', 'Trava', [['1', 'Furo para palito'], ['0', 'Sem trava']]]]};
+const CAMPOS_EXTRA = {
+  aletas: [['quantidade', 'Quantidade', 1, 2, 8], ['espessura', 'Espessura (mm)', 0.1, 0.4], ['raiz', 'Raiz (mm)', 1, 5], ['ponta', 'Ponta (mm)', 1, 0],
+           ['envergadura', 'Envergadura (mm)', 1, 1], ['recuo', 'Recuo da ponta (mm)', 1, -200], ['inicio', 'Início (mm da base)', 5, 0]],
+  guia: [['diametro', 'Diâmetro interno (mm)', 0.1, 1], ['parede', 'Parede (mm)', 0.1, 0.4], ['comprimento', 'Comprimento (mm)', 5, 5], ['inicio', 'Início (mm da base)', 5, 0]],
+  ancora: [['furo', 'Furo do barbante (mm)', 0.5, 1.5], ['altura', 'Altura da aba (topo, mm)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
+  porta: [['largura', 'Largura (mm)', 1, 6], ['altura', 'Altura da dobradiça (mm)', 1, 10], ['inicio', 'Início (mm da base)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
+};
+function dicaExtra(t, m, i) {
+  if (t === 'aletas') return i === 0 ? 'No ideal, o formato sai do diâmetro e a envergadura é calculada para a margem alvo.'
+    : 'Aletas mais para a frente tiram estabilidade: confira a margem em Resultado. Use a mesma quantidade do módulo do motor para a guia não bater nelas.';
+  if (t === 'porta') return 'Imprime já montada, com o módulo em pé: a dobradiça fica por fora e a porta abre para fora. Base e topo a 45° (sem suporte). Depois de imprimir, gire a porta devagar para soltar. Trava: enfie um palito no furo.';
+  if (t === 'guia') return 'A guia fica sempre entre duas aletas, alinhada de um módulo para o outro. Acima da base ganha rampa de 45° por baixo.';
+  return i === 0 ? 'Aba acima do batente. O furo entra pelo topo e sai virado para o centro: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático; ângulo 0 = na linha da aleta 1.'
+    : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (logo abaixo do encaixe de cima).';
+}
+// cria o objeto do módulo na primeira vez (aletas novas já saem no formato ideal para o tamanho do módulo)
+function garantirExtra(m, t) {
+  if (m[t] && typeof m[t] === 'object') return m[t];
+  m[t] = {...EXTRA_PADRAO[t], ...(t === 'aletas' ? formaIdeal(P, m.comprimento) : {})};
+  if (t === 'aletas') { const r = aletasDe(P.modulos[0]); if (r) m[t].quantidade = r.quantidade; }
+  if (t === 'porta') m[t].angulo = Math.round(540 / nAletasRef(P)) % 360;   // entre aletas, longe da guia
+  return m[t];
+}
+function extrasDoCartao(card, m, i) {
+  const fila = document.createElement('div'); fila.className = 'extras';
+  const paineis = [];
+  for (const t of ['aletas', 'guia', 'ancora', 'porta']) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'xbtn';
+    const chave = `${i}.${t}`, aberto = extrasAbertos.has(chave);
+    const marca = () => { const on = !!extraDe(m, t); b.classList.toggle('on', on);
+      b.title = `${TITULO_EXTRA[t]}: ${on ? 'ligado' : 'desligado'}. Toque para ${b.getAttribute('aria-expanded') === 'true' ? 'fechar' : 'abrir'}.`; };
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_EXTRA[t]}</svg>${NOME_EXTRA[t]}`;
+    b.setAttribute('aria-expanded', aberto); b.setAttribute('aria-label', `${TITULO_EXTRA[t]} do módulo ${numMod(i)}`);
+    const pn = painelExtra(m, i, t, marca); pn.hidden = !aberto;
+    b.addEventListener('click', () => { const ab = pn.hidden; pn.hidden = !ab; b.setAttribute('aria-expanded', ab);
+      if (ab) extrasAbertos.add(chave); else extrasAbertos.delete(chave); marca(); });
+    marca(); fila.append(b); paineis.push(pn);
   }
+  card.append(fila, ...paineis);
+}
+function painelExtra(m, i, t, marca) {
+  const box = document.createElement('div'); box.className = 'encpanel';
+  const v = {...EXTRA_PADRAO[t], ...(m[t] || {}), ...(m[t] ? {} : t === 'aletas' ? formaIdeal(P, m.comprimento) : t === 'porta' ? {angulo: Math.round(540 / nAletasRef(P)) % 360} : {})};
+  const nomeM = `módulo ${numMod(i)}`;
+  const sel = (rot, opcoes, valor, ao) => {
+    const l = document.createElement('label'); l.className = 'f'; l.append(rot);
+    const s = document.createElement('select'); s.setAttribute('aria-label', `${rot} do ${nomeM}`);
+    for (const [val, txt] of opcoes) s.add(new Option(txt, val));
+    s.value = String(valor); s.addEventListener('change', () => ao(s.value)); l.append(s); return l;
+  };
+  const topo = document.createElement('div'); topo.className = 'g2';
+  topo.append(sel(TITULO_EXTRA[t].split(' (')[0], [['1', 'Com'], ['0', 'Sem']], +v.ativo ? 1 : 0, x => {
+    garantirExtra(m, t).ativo = +x; marca(); agendar(0); }));
+  if (t === 'aletas' && i === 0) {
+    topo.append(sel('Formato', [['1', 'Ideal (auto)'], ['0', 'Manual']], +v.auto ? 1 : 0, x => {
+      garantirExtra(m, t).auto = +x; sincronizarAletasAuto(); agendar(0); }));
+  }
+  for (const [k, rot, ops] of SEL_EXTRA[t] || []) topo.append(sel(rot, ops, v[k], x => { garantirExtra(m, t)[k] = k === 'trava' ? +x : x; agendar(0); }));
+  box.append(topo);
+  const dica = document.createElement('p'); dica.className = 'gd'; dica.textContent = dicaExtra(t, m, i); box.append(dica);
+  const g2 = document.createElement('div'); g2.className = 'g2';
+  const campos = [...CAMPOS_EXTRA[t]];
+  if (t === 'aletas' && i === 0) campos.unshift(['margem_alvo', 'Margem alvo (cal)', 0.1, 1, 2.5]);
+  for (const [k, rot, passo, min, max] of campos) {
+    const l = document.createElement('label'); l.className = 'f'; l.append(rot);
+    const inp = document.createElement('input'); inp.type = 'number'; inp.step = passo; inp.min = min; if (max !== undefined) inp.max = max;
+    inp.value = v[k]; inp.dataset.mx = `${i}.${t}.${k}`; inp.setAttribute('aria-label', `${rot} (${TITULO_EXTRA[t].toLowerCase()}) do ${nomeM}`);
+    inp.addEventListener('input', () => {
+      let x = parseFloat(inp.value); if (!isFinite(x) || x < min || (max !== undefined && x > max)) return;
+      if (k === 'quantidade') x = Math.round(x);
+      garantirExtra(m, t)[k] = x; agendar(700);
+    });
+    l.append(inp); g2.append(l);
+  }
+  box.append(g2);
+  return box;
 }
 // ---------- trocar dois tubos de lugar: comprimento, peso, furos e visibilidade vão junto com o módulo;
 // as juntas ficam onde estão (a junta é da posição, não da peça)
@@ -1768,7 +1912,7 @@ function stepper(el) {
   }
 }
 function aplicarSteppers(raiz = document) {
-  for (const el of raiz.querySelectorAll('.left input[type=number], .left select[data-k="aletas.quantidade"], .left select[data-k="motor.diametro"]')) stepper(el);
+  for (const el of raiz.querySelectorAll('.left input[type=number], .left select[data-k="motor.diametro"]')) stepper(el);
 }
 
 // ---------- painel em sanfona: abre uma seção por vez
@@ -1827,8 +1971,8 @@ function home() {
 }
 // Separação: cada módulo sobe o vão escolhido + o comprimento do próprio encaixe (que fica dentro do de baixo),
 // assim o espaço VISÍVEL entre as peças é igual para todas. O encaixe sai aos poucos nos primeiros 15 mm.
-function deslocamento(g) {
-  const e = +$('ex').value; if (!e || !P) return 0;
+function deslocamento(g, e = +$('ex').value) {
+  if (!e || !P) return 0;
   const k = Math.min(1, e / 15);
   let total = 0;
   for (let i = 1; i <= g && i < P.modulos.length; i++) {
@@ -1960,7 +2104,7 @@ function montarReferencias() {
   if (!res) return;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const e = +$('ex').value, H = res.comprimento + deslocamento(P.modulos.length - 1);
-  const X = Math.ceil((P.diametro / 2 + (+P.aletas.envergadura || 0) + 6) / 10) * 10;   // meia largura útil (réguas mais perto)
+  const X = Math.ceil((P.diametro / 2 + envergaduraMax(P) + 6) / 10) * 10;   // meia largura útil (réguas mais perto)
   const Hz = Math.ceil((H + 20) / 10) * 10;
   // plano vertical (XZ, passando pelo eixo), quadriculado de 20 mm
   const pl = [];
@@ -2032,7 +2176,7 @@ function origemZ(f, r) {          // altura da origem, no sistema do módulo do 
 }
 const sinalZ = r => r.tipo === 'topo' ? -1 : 1;      // do topo: mede para baixo
 function origemA(r) {
-  if (r.tipo === 'guia') return 180 / Math.round(P.aletas.quantidade);
+  if (r.tipo === 'guia') return 180 / nAletasRef(P);
   if (r.tipo === 'furo') { const g = P.furos[r.k]; return g ? angFuro(g) : 0; }
   return 0;
 }
@@ -2270,9 +2414,9 @@ function pontoFuro(a, livre) {
   let textoA = '';
   // ponto do tubo que fica em cima da linha do eixo na tela: no plano que passa pelo eixo e pela câmera
   const vista = Math.atan2(cam.position.y, cam.position.x - a.o.mesh.position.x) * 180 / Math.PI;
-  // poucos pontos para o furo deslizar livre: só as aletas (no módulo do motor) e o ponto médio do módulo
-  const nA = Math.round(P.aletas.quantidade);
-  if (a.o.grupo === 0) for (let k = 0; k < nA; k++) { testa(360 * k / nA, 'alinhado à aleta'); testa(360 * (k + 0.5) / nA, 'entre aletas'); }
+  // poucos pontos para o furo deslizar livre: só as aletas (do módulo que tiver) e o ponto médio do módulo
+  const aM = aletasDe(P.modulos[a.o.grupo]), nA = aM ? Math.round(+aM.quantidade) : 0;
+  if (aM) for (let k = 0; k < nA; k++) { testa(360 * k / nA, 'alinhado à aleta'); testa(360 * (k + 0.5) / nA, 'entre aletas'); }
   testa(vista, 'na linha central', Math.min(2.5, 6 * mmPx));   // de frente para a câmera, em cima da linha do eixo (puxa a até 6 pixels)
   if (textoA) avisos.push(textoA);
   // altura: ponto médio das faces (encaixe e corpo do módulo), como nos programas de CAD
@@ -2445,9 +2589,9 @@ function selecionarModulo(i) {
 function distAjuste(H) { return (H / 2) / Math.tan(cam.fov * Math.PI / 360) * 1.1 / Math.min(1, cam.aspect * 1.6); }
 // Enquadra o foguete inteiro (com aletas e módulos separados) olhando na direção dir: testa os 8 cantos da caixa
 // em volta dele e calcula a menor distância em que todos cabem, com uma margem pequena e espaço para a barra de cima.
-function enquadrar(dir) {
-  const H = (res ? res.comprimento : 300) + deslocamento(P.modulos.length - 1);
-  const W = P.diametro / 2 + (+P.aletas.envergadura || 0);
+function enquadrar(dir, e) {
+  const H = (res ? res.comprimento : 300) + deslocamento(P.modulos.length - 1, e);
+  const W = P.diametro / 2 + envergaduraMax(P);
   const zmin = -(+P.motor.sobra || 0), alvo = new THREE.Vector3(0, 0, (H + zmin) / 2 + H * 0.02);
   const d = dir.clone().normalize();
   let dir_ = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1));
@@ -3198,13 +3342,32 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && modoMedir)
 var medPronto = true;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modoFuro) { setFuro(false); $('tconc').style.display = 'none'; } });
 $('bFuro2').addEventListener('click', () => setFuro(!modoFuro));
+let exAnt = 0;
 $('ex').addEventListener('input', () => {
   if (+$('ex').value < 4) $('ex').value = 0;       // perto do zero, encosta no zero
-  $('ex0').disabled = +$('ex').value === 0;   // já montado: nada para voltar
+  const ex = +$('ex').value;
+  $('ex0').disabled = ex === 0;   // já montado: nada para voltar
   layout(); atualizarGuias(); montarReferencias();
-  // vai enquadrando o foguete enquanto separa ou junta (mesma direção de vista, distância nova)
-  const d = cam.position.clone().sub(ctl.target).normalize(), q = enquadrar(d);
-  voo = null; ctl.target.copy(q.alvo); cam.position.copy(q.alvo).addScaledVector(d, q.dist); ctl.update();
+  const d = cam.position.clone().sub(ctl.target), dist = d.length(); d.normalize();
+  const antes = enquadrar(d, exAnt);
+  voo = null;
+  if (dist < 0.7 * antes.dist) {
+    // com zoom num detalhe: não recentraliza; a câmera acompanha o módulo que está sendo olhado
+    const zt = ctl.target.z; let melhor = 0, dm = Infinity, base = 0;
+    P.modulos.forEach((m, i) => {
+      const z0 = base + deslocamento(i, exAnt), z1 = z0 + (+m.comprimento || 0);
+      const dd = zt < z0 ? z0 - zt : zt > z1 ? zt - z1 : 0;
+      if (dd < dm) { dm = dd; melhor = i; }
+      base += +m.comprimento || 0;
+    });
+    const dz = deslocamento(melhor, ex) - deslocamento(melhor, exAnt);
+    ctl.target.z += dz; cam.position.z += dz;
+  } else {
+    // vendo o foguete inteiro: vai enquadrando enquanto separa ou junta (mesma direção de vista, distância nova)
+    const q = enquadrar(d);
+    ctl.target.copy(q.alvo); cam.position.copy(q.alvo).addScaledVector(d, q.dist);
+  }
+  ctl.update(); exAnt = ex;
 });
 $('ex0').addEventListener('click', () => {      // volta animando até o foguete ficar montado
   const ini = +$('ex').value, t0 = performance.now(), dur = 350;
@@ -3276,11 +3439,12 @@ async function gerar() {
     const r = Gn.gerar(P), a = Gn.analisar(P, r);
     if (minha !== geracao) return;          // chegou uma mudança mais nova
     G = Gn; res = r; an = a;
-    if (+P.aletas.auto === 1 && autoPassos < 4) {
+    const a0 = aletasDe(P.modulos[0]);
+    if (a0 && +a0.auto === 1 && autoPassos < 4) {
       const s = envergaduraIdeal(Gn, r, a);
-      if (s != null && s !== +P.aletas.envergadura) {
-        P.aletas.envergadura = s; autoPassos++;
-        const el = document.querySelector('[data-k="aletas.envergadura"]'); if (el) el.value = s;
+      if (s != null && s !== +a0.envergadura) {
+        P.modulos[0].aletas.envergadura = s; autoPassos++;
+        atualizarCamposExtras();
         guardar(); gerar(); return;          // gera de novo com a aleta nova (o peso dela muda um pouco o CG)
       }
     }
