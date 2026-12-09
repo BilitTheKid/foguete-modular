@@ -167,6 +167,9 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .gd{font-size:12px;color:var(--mut);margin:2px 0 8px}.gd:empty{display:none}
 .gsub{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin:10px 0 6px;padding-top:8px;border-top:1px dashed var(--rule)}.gsub svg{width:18px;height:18px}
 .grupo>.f{margin-bottom:2px}
+.stt{display:inline-flex;align-items:center;gap:10px}.stt .si{width:21px;height:21px;color:var(--ic);flex:none}
+.gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
+button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
 .fpad,.fpos{border-top:1px dashed var(--rule);padding-top:6px}
 .fc select{min-height:32px;font-size:14px;padding:3px 6px}
 .fc{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}
@@ -290,7 +293,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <main>
 <section class="col left" aria-label="Parâmetros">
  <details class="sec" name="painel">
-  <summary>Resultado</summary>
+  <summary><span class="stt" style="--ic:#1f6fd6"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M6 21V11M11 21V5M16 21v-7M21 21V9"/></svg>Resultado</span></summary>
   <div class="corpo resumo">
   <div class="big">
    <div><b id="kL">—</b><span>comprimento</span></div>
@@ -303,7 +306,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Foguete</summary>
+  <summary><span class="stt" style="--ic:#d23c2f"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c3 3 4.5 7 4.5 11L12 16l-4.5-3C7.5 9 9 5 12 2z"/><circle cx="12" cy="9" r="1.6"/><path d="M7.5 13L5 17.5h3.5M16.5 13l2.5 4.5h-3.5M10.5 18.5L12 22l1.5-3.5"/></svg>Foguete</span></summary>
   <div class="corpo">
  <div class="g2">
   <label class="f">Diâmetro interno (mm)<input type="number" step="0.5" min="10" data-k="diametro_interno"></label>
@@ -316,7 +319,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Motor</summary>
+  <summary><span class="stt" style="--ic:#e07a10"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/></svg>Motor</span></summary>
   <div class="corpo">
  <div class="g2">
   <label class="f">Diâmetro (mm)<select data-k="motor.diametro"><option value="13">13 (mini A)</option><option value="18">18 (A, B, C)</option><option value="24">24 (D, E)</option><option value="29">29 (F, G)</option></select></label>
@@ -324,14 +327,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <label class="f">Massa (g)<input type="number" step="1" data-k="motor.massa"></label>
   <label class="f">Sobra para fora (mm)<input type="number" step="1" data-k="motor.sobra"></label>
  </div>
- <h3 class="sub">Batente do motor</h3>
+ <div class="gsub sem-linha" style="--gc:#e07a10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 12h4l3-3 3 3h4"/><path d="M12 15v4"/></svg>Batente do motor</div>
  <div class="g2">
   <label class="f">Batente<select data-k="batente.ativo"><option value="1">Com batente</option><option value="0">Sem batente</option></select></label>
   <label class="f">Altura (mm da base)<input type="number" step="1" min="0" data-k="batente.altura"></label>
   <label class="f">Espessura (mm)<input type="number" step="0.5" min="0.6" data-k="batente.espessura"></label>
   <label class="f">Furo central (mm)<input type="number" step="1" min="2" data-k="batente.furo"></label>
  </div>
- <h3 class="sub">Ponto do barbante do paraquedas</h3>
+ <div class="gsub sem-linha" style="--gc:#e07a10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6"/><circle cx="12" cy="12" r="3"/><path d="M12 15c0 4-4 3-4 6M14.5 13.5C19 15 20 19 17 21"/></svg>Ponto do barbante do paraquedas</div>
  <div class="g2">
   <label class="f">Ponto<select data-k="ancora.ativo"><option value="1">Com ponto</option><option value="0">Sem ponto</option></select></label>
   <label class="f">Furo do barbante (mm)<input type="number" step="0.5" min="1.5" data-k="ancora.furo"></label>
@@ -342,15 +345,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Módulos</summary>
+  <summary><span class="stt" style="--ic:#2f7fd2"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="5.5" rx="1"/><rect x="7" y="9.25" width="10" height="5.5" rx="1"/><rect x="7" y="16.5" width="10" height="5.5" rx="1"/></svg>Módulos</span></summary>
   <div class="corpo">
  <div class="mods" id="mods"></div>
- <div class="row" style="margin-top:8px"><button id="add">+ Adicionar módulo</button></div>
+ <div class="row" style="margin-top:8px"><button id="add" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="10" height="13" rx="1"/><path d="M12 1v6M9 4h6"/></svg>Adicionar módulo</button></div>
  <p class="note" id="tot"></p>
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Aletas</summary>
+  <summary><span class="stt" style="--ic:#c42f8a"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v20"/><path d="M8 7l11 9v6H8"/></svg>Aletas</span></summary>
   <div class="corpo">
  <div class="g2">
   <label class="f">Quantidade<select data-k="aletas.quantidade"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
@@ -367,7 +370,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Guia do canudo</summary>
+  <summary><span class="stt" style="--ic:#2fb5c4"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v20"/><rect x="10" y="5" width="6" height="12" rx="3"/><path d="M13 2v20"/></svg>Guia do canudo</span></summary>
   <div class="corpo">
  <p class="note" style="margin:0 0 6px">Módulos com guia (toque para ligar ou desligar):</p>
  <div class="guiamods" id="guiaMods" role="group" aria-label="Módulos com guia"></div>
@@ -381,7 +384,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Encaixes</summary>
+  <summary><span class="stt" style="--ic:#2fa36b"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v8h10V2"/><path d="M9 14v8h6v-8"/><path d="M9 10v4M15 10v4"/><path d="M9 12h6"/></svg>Encaixes</span></summary>
   <div class="corpo">
 
  <div class="grupo" style="--gc:#6b7280">
@@ -429,7 +432,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Furos</summary>
+  <summary><span class="stt" style="--ic:#8a4fd2"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>Furos</span></summary>
   <div class="corpo">
  <div class="g2">
   <div class="f" style="grid-column:1 / 3">Formato do furo
@@ -440,7 +443,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <label class="f" id="lbAlt">Altura (mm)<input type="number" step="0.5" min="0.5" data-k="furo_altura"></label>
   <label class="f" id="lbGiro">Giro (°)<input type="number" step="5" data-k="furo_giro"></label>
   <label class="f">Profundidade<select data-k="furo_passa"><option value="peca">Só a superfície</option><option value="inteira">Peça inteira</option><option value="tudo">Tudo no caminho</option></select></label>
-  <div style="grid-column:1 / 3"><button id="bFuro2" style="width:100%">Furar com o mouse</button></div>
+  <div style="grid-column:1 / 3"><button id="bFuro2" class="cico" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Furar com o mouse</button></div>
  </div>
  <details class="ajuda">
   <summary title="Como fazer furos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg><span>Como furar</span></summary>
@@ -456,7 +459,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Cargas dentro do foguete</summary>
+  <summary><span class="stt" style="--ic:#55606b"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l1.5 12h-17z"/><path d="M9 9a3 3 0 0 1 6 0"/><path d="M10 15h4"/></svg>Cargas dentro do foguete</span></summary>
   <div class="corpo">
  <div class="g2">
   <label class="f">Eletrônica (g)<input type="number" step="1" data-k="cargas.eletronica"></label>
@@ -466,16 +469,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Peças para imprimir</summary>
+  <summary><span class="stt" style="--ic:#d2782f"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 14h10v7H7z"/><path d="M17.5 11.5h.01"/></svg>Peças para imprimir</span></summary>
   <div class="corpo">
  <table id="pecas"></table>
- <div class="row" style="margin-top:12px"><button class="pri" id="zip" disabled>Baixar tudo (.zip)</button></div>
+ <div class="row" style="margin-top:12px"><button class="pri cico" id="zip" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg>Baixar tudo (.zip)</button></div>
   </div>
  </details>
  <details class="sec" name="painel">
-  <summary>Projeto</summary>
+  <summary><span class="stt" style="--ic:#6b7280"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6l2 2h10v13H3z"/><path d="M3 10h18"/></svg>Projeto</span></summary>
   <div class="corpo">
- <div class="row"><button id="salvar">Salvar projeto</button><button id="abrir">Abrir projeto</button><button id="reset">Padrão</button></div>
+ <div class="row"><button id="salvar" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6"/></svg>Salvar</button><button id="abrir" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h9v3"/><path d="M3 6v13h15l3-8H7l-4 8"/></svg>Abrir</button><button id="reset" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Padrão</button></div>
  <input type="file" id="arq" accept=".json,application/json">
   </div>
  </details>
@@ -2023,9 +2026,10 @@ const marcaMat = new THREE.MeshBasicMaterial({color: 0xe4002b});
 const marcaRedonda = new THREE.SphereGeometry(1, 16, 12), marcaQuadrada = new THREE.BoxGeometry(1.6, 1.6, 1.6);
 const marca = new THREE.Mesh(marcaRedonda, marcaMat);
 marca.visible = false; scene.add(marca);
+const ICO_MIRA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>';
 function setFuro(on) {
   modoFuro = on; if (on && modoMedir) setMedir(false); canvas.classList.toggle('mira', on);
-  $('bFuro2').setAttribute('aria-pressed', on); $('bFuro2').textContent = on ? 'Modo furo ligado (Esc sai)' : 'Furar com o mouse';
+  $('bFuro2').setAttribute('aria-pressed', on); $('bFuro2').innerHTML = ICO_MIRA + (on ? 'Modo furo ligado (Esc sai)' : 'Furar com o mouse');
   if (!on) marca.visible = false;
   atualizarGuias();
 }
