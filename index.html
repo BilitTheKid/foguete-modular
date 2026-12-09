@@ -553,6 +553,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
  </div>
   </div>
  </details>
+ <details class="sec" name="painel" id="secVoo">
+  <summary><span class="stt" style="--ic:#1f6fd6"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20C7 6 15 4 21 18"/><path d="M3 20h18"/><circle cx="12" cy="8.2" r="1.6"/></svg>Voo</span></summary>
+  <div class="corpo">
+ <div class="grupo" style="--gc:#1f6fd6">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20C7 6 15 4 21 18"/><path d="M3 20h18"/><circle cx="12" cy="8.2" r="1.6"/></svg>Simulação de voo<span class="gtag">estimativa</span></div>
+  <p class="gd">Abrir esta seção mostra a trajetória no lugar do 3D: escolha o motor, o ângulo, o vento e o paraquedas, e aperte ▶ para animar. Fechar a seção volta para o 3D.</p>
+  <button id="bVoo" class="cico" type="button" aria-pressed="false" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20C7 6 15 4 21 18"/><path d="M3 20h18"/><circle cx="12" cy="8.2" r="1.6"/></svg>Mostrar o voo</button>
+ </div>
+  </div>
+ </details>
 </section>
 
 <section class="stage" aria-label="Visualização 3D">
@@ -593,7 +603,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <button id="bPlanos" aria-pressed="true" title="Mostrar planos e réguas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l9-5 9 5-9 5z"/><path d="M12 10V3"/></svg><span>Planos</span></button>
   <button id="bMedir" aria-pressed="false" title="Medir: clique em arestas, faces ou pontos (Esc sai)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span>Medir</span></button>
   <button id="bVistas" title="Vistas (Espaço ou botão direito no 3D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>Vistas</span></button>
-  <button id="bVoo" title="Simular o voo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 20C7 6 15 4 21 18"/><path d="M3 20h18"/></svg><span>Voo</span></button>
  </div>
  <div id="medida" role="region" aria-label="Medida" hidden><div class="mt"><b>Medir</b><span><button type="button" id="medLimpar" title="Limpar a medida">Limpar</button><button type="button" id="medFechar" class="x" title="Sair (Esc)" aria-label="Sair da medição">×</button></span></div><div id="medidaCorpo"></div></div>
  <div class="tag med" id="tmed"></div>
@@ -2791,11 +2800,19 @@ function tocarVoo() {
   $('vPlay').addEventListener('click', tocarVoo);
   $('vTempo').addEventListener('input', () => { pararVoo(); vooK = indiceTempo(+$('vTempo').value); pintarVoo(); });
   $('vVel').addEventListener('change', () => { if (vooAnim) { pararVoo(); tocarVoo(); } });
+  const icoVoo = $('bVoo').querySelector('svg').outerHTML;
+  function textoBotaoVoo() { const ab = !$('telaVoo').hidden; $('bVoo').setAttribute('aria-pressed', ab); $('bVoo').innerHTML = icoVoo + (ab ? 'Voltar para o 3D' : 'Mostrar o voo'); }
   $('bVoo').addEventListener('click', () => {
-    const t = $('telaVoo'); t.hidden = !t.hidden; $('bVoo').setAttribute('aria-pressed', !t.hidden);
+    const t = $('telaVoo'); t.hidden = !t.hidden; textoBotaoVoo();
     if (!t.hidden) { preencherVoo(); desenharVoo(); }
   });
-  $('vFechar').addEventListener('click', () => { pararVoo(); $('telaVoo').hidden = true; $('bVoo').setAttribute('aria-pressed', false); });
+  $('vFechar').addEventListener('click', () => { pararVoo(); $('telaVoo').hidden = true; textoBotaoVoo(); $('secVoo').open = false; });
+  // seção Voo do menu: aberta = tela de voo no lugar do 3D; fechada (ou outra seção aberta) = volta ao 3D
+  $('secVoo').addEventListener('toggle', () => {
+    const t = $('telaVoo'), aberta = $('secVoo').open;
+    if (aberta && t.hidden && res) $('bVoo').click();
+    else if (!aberta && !t.hidden) $('vFechar').click();
+  });
   addEventListener('resize', () => pintarVoo());
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('telaVoo').hidden) $('vFechar').click(); });
 }
