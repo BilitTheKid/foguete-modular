@@ -101,6 +101,9 @@ header{align-items:center}
 /* barra de vista dentro do desenho 3D */
 .stage>.vis{position:absolute;top:12px;right:12px;margin:0!important;width:max-content;z-index:4;display:flex;gap:4px;margin:0;padding:5px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 2px 8px rgba(0,0,0,.1);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 .stage>.vis>button{min-height:34px;padding:0 10px}
+/* coluna no canto direito do 3D (não fica em cima da ponta do foguete) */
+.stage>.vis{flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:auto;max-width:none;max-height:calc(100% - 24px);overflow:auto}
+.stage>.vis>button{justify-content:flex-start;gap:8px}
 h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 #telaVoo{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column}
 #telaVoo[hidden]{display:none}
