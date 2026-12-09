@@ -170,6 +170,7 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .stt{display:inline-flex;align-items:center;gap:10px}.stt .si{width:21px;height:21px;color:var(--ic);flex:none}
 .gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
+.mhead{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--gc);margin:10px 0 2px}.mhead:first-child{margin-top:0}.mhead svg{width:18px;height:18px;flex:none}.mhead span{margin-left:auto;font-size:11px;font-weight:500;color:var(--mut)}
 .fpad,.fpos{border-top:1px dashed var(--rule);padding-top:6px}
 .fc select{min-height:32px;font-size:14px;padding:3px 6px}
 .fc{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}
@@ -378,7 +379,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <summary><span class="stt" style="--ic:#2f7fd2"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="5.5" rx="1"/><rect x="7" y="9.25" width="10" height="5.5" rx="1"/><rect x="7" y="16.5" width="10" height="5.5" rx="1"/></svg>Módulos</span></summary>
   <div class="corpo">
  <div class="mods" id="mods"></div>
- <div class="row" style="margin-top:8px"><button id="add" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="10" height="13" rx="1"/><path d="M12 1v6M9 4h6"/></svg>Adicionar módulo</button></div>
+ <div class="row" style="margin-top:8px"><button id="add" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="10" height="13" rx="1"/><path d="M12 1v6M9 4h6"/></svg>Adicionar tubo</button></div>
  <p class="note" id="tot"></p>
   </div>
  </details>
@@ -1594,6 +1595,13 @@ function desenharModulos() {
       box.prepend(j);
     }
   });
+  // cabeçalhos: ogiva e módulo do motor ficam separados dos tubos do meio
+  const cab = (cor, ico, txt) => { const h = document.createElement('div'); h.className = 'mhead'; h.style.setProperty('--gc', cor);
+    h.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico}</svg>${txt}`; return h; };
+  const card = i => box.querySelector(`.cardmod[data-i="${i}"]`);
+  box.insertBefore(cab('#e8a21b', '<path d="M12 2C8 6 7 12 7 20h10c0-8-1-14-5-18z"/><path d="M7 20h10"/>', 'Módulo da ogiva'), card(n - 1));
+  if (n > 2) box.insertBefore(cab('#2f7fd2', '<rect x="7" y="2" width="10" height="9" rx="1"/><rect x="7" y="13" width="10" height="9" rx="1"/>', `Tubos do meio <span>arraste para trocar a ordem</span>`), card(n - 2));
+  box.insertBefore(cab('#d23c2f', '<rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/>', 'Módulo do motor'), card(0));
   $('add').disabled = n >= 8;
   total(); aplicarSteppers($('mods')); desenharGuiaMods();
 }
