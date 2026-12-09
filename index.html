@@ -319,6 +319,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <label class="f">Espessura (mm)<input type="number" step="0.5" min="0.6" data-k="batente.espessura"></label>
   <label class="f">Furo central (mm)<input type="number" step="1" min="2" data-k="batente.furo"></label>
  </div>
+ <h3 class="sub">Ponto do barbante do paraquedas</h3>
+ <div class="g2">
+  <label class="f">Ponto<select data-k="ancora.ativo"><option value="1">Com ponto</option><option value="0">Sem ponto</option></select></label>
+  <label class="f">Furo do barbante (mm)<input type="number" step="0.5" min="1.5" data-k="ancora.furo"></label>
+  <label class="f">Altura do furo (mm)<input type="number" step="1" min="0" data-k="ancora.altura"></label>
+  <label class="f">Ângulo (°)<input type="number" step="15" data-k="ancora.angulo"></label>
+  <p class="note" style="grid-column:1 / 3;margin:0">Aba dentro do tubo do motor, acima do batente, com um furo para amarrar o barbante. Altura 0 = automático (logo abaixo do encaixe de cima). Ângulo 0 = na linha da aleta 1, onde a parede é mais firme.</p>
+ </div>
   </div>
  </details>
  <details class="sec" name="painel">
@@ -512,7 +520,8 @@ const PADRAO = {
   cargas: {eletronica: 9, paraquedas: 6, lastro: 10},
   guia_vareta: 4.2,
   guia: {ativo: 1, diametro: 4.2, parede: 0.6, comprimento: 60, inicio: 0},
-  batente: {ativo: 1, altura: 67, espessura: 2, furo: 14},   // ressalto que segura o motor (altura = onde o topo do motor encosta)   // guia do canudo / vareta
+  batente: {ativo: 1, altura: 67, espessura: 2, furo: 14},
+  ancora: {ativo: 1, altura: 0, angulo: 0, furo: 3},   // ponto do barbante do paraquedas no módulo do motor (altura 0 = automático)   // ressalto que segura o motor (altura = onde o topo do motor encosta)   // guia do canudo / vareta
   material: 'PLA',
   densidade: 1.24,             // g/cm³ (usada quando material = 'custom')
   furo_diametro: 3,
@@ -803,6 +812,7 @@ function criar(wasm) {
     // guia do canudo: agora é posta em qualquer módulo, em gerarPecas (guiaSolida)
     // batente do motor: anel interno com 45° por baixo (imprime sem suporte); o motor encosta na rampa
     const bt = P.batente || {};
+    let topoBat = (+P.motor.comprimento || 70) - (+P.motor.sobra || 0);   // sem batente: o topo do motor
     if (+bt.ativo) {
       const Rm = (+P.motor.diametro || 18) / 2, rf = Math.max(1, Math.min(Rm - 0.5, (+bt.furo || 14) / 2));
       const alt = +bt.altura || 0, esp = Math.max(0.6, +bt.espessura || 2);
@@ -811,6 +821,29 @@ function criar(wasm) {
       if (zb < 0) throw new ErroProjeto(`Batente baixo demais: com esse tubo a altura mínima é ${Math.ceil(g.RI - Rm)} mm.`);
       if (topo > livre) throw new ErroProjeto(`Batente alto demais para o módulo do motor: a altura máxima é ${Math.floor(livre - (Rm - rf) - esp)} mm.`);
       m = m.add(rev([[g.RI + 0.3, zb - 0.3], [rf, zb + (g.RI - rf)], [rf, topo], [g.RI + 0.3, topo]]));
+      topoBat = topo;
+    }
+    // ponto para amarrar o barbante do paraquedas: aba presa na parede de dentro, com furo em gota
+    // (furo deitado com a ponta para cima e aba com 45° por baixo: imprime em pé sem suporte)
+    const an = P.ancora || {};
+    if (+an.ativo) {
+      const rd = Math.max(0.8, (+an.furo || 3) / 2), prof = Math.max(5, 2 * rd + 2.8), esp = Math.max(2.4, Math.min(4, 2 * rd));
+      const alto = prof + 2 * rd + 3, acimaFuro = rd * 1.42 + 1.4, xp = g.RI + 0.3, xi = g.RI - prof;
+      const piso = topoBat + 1, teto = livre - 1, temBat = +bt.ativo;
+      // com batente, a aba pode descer até ficar sentada em cima dele (aí não precisa do 45° por baixo)
+      const zMin = temBat ? topoBat + 1 + rd : piso + alto - acimaFuro, zMax = teto - acimaFuro;
+      if (zMax < zMin) throw new ErroProjeto(`Não cabe o ponto do barbante no módulo do motor: aumente o módulo em ${Math.ceil(zMin - zMax)} mm ou desligue o ponto (seção Motor).`);
+      const zc = +an.altura > 0 ? +an.altura : zMax;
+      if (zc < zMin - 0.01 || zc > zMax + 0.01) throw new ErroProjeto(`Ponto do barbante fora do lugar: a altura do furo tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm (0 = automático).`);
+      const zt = zc + acimaFuro, zb = zt - alto, cx = g.RI - prof / 2;
+      const sentada = temBat && zb < piso;          // apoiada no batente: aba reta até ele
+      const perfilAba = sentada ? [[xp, topoBat - 0.3], [xp, zt], [xi, zt], [xi, topoBat - 0.3]] : [[xp, zb], [xp, zt], [xi, zt], [xi, zb + (xp - xi)]];
+      let aba = Manifold.extrude([perfilAba], esp).translate([0, 0, -esp / 2]).rotate([90, 0, 0]);
+      const gota = [];
+      for (let k = 0; k <= 20; k++) { const t = (135 + 270 * k / 20) * Math.PI / 180; gota.push([cx + rd * Math.cos(t), zc + rd * Math.sin(t)]); }
+      gota.push([cx, zc + rd * Math.SQRT2]);
+      aba = aba.subtract(Manifold.extrude([gota], esp + 2).translate([0, 0, -esp / 2 - 1]).rotate([90, 0, 0]));
+      m = m.add(aba.rotate([0, 0, +an.angulo || 0]));
     }
     if (acima === 'rosca') m = m.add(buchaFemea(g, L));
     else g.autos.push({z: livre - 4});
