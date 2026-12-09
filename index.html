@@ -590,7 +590,7 @@ const ANCORA_PADRAO = {ativo: 0, altura: 0, angulo: 0, furo: 3};
 // portinhola: porta na parede com dobradiça impressa já montada (pino preso no corpo, argolas na porta)
 const PORTA_PADRAO = {ativo: 0, largura: 16, altura: 30, inicio: 15, angulo: 180, lado: 'dir', trava: 1};
 const aberturaPorta = {};                     // graus abertos de cada porta na tela (continua depois de gerar de novo)
-const PORTA_MAX = 100, PORTA_ABERTA = 90;
+const PORTA_MAX = 100, PORTA_ABERTA = 90, PIVO_E = 6, PIVO_MAX = 90;
 const EXTRA_PADRAO = {aletas: ALETAS_PADRAO, guia: GUIA_PADRAO, ancora: ANCORA_PADRAO, porta: PORTA_PADRAO};
 const extraDe = (m, t) => m && m.tipo !== 'ogiva' && m[t] && typeof m[t] === 'object' && +m[t].ativo ? {...EXTRA_PADRAO[t], ...m[t]} : null;
 const aletasDe = m => extraDe(m, 'aletas'), guiaDe = m => extraDe(m, 'guia'), ancoraDe = m => extraDe(m, 'ancora'), portaDe = m => extraDe(m, 'porta');
@@ -920,11 +920,11 @@ function criar(wasm) {
     aba = aba.subtract(canal).subtract(boca);
     return aba.rotate([0, 0, +an.angulo || 0]);
   }
-  // Portinhola com dobradiça impressa junto (print-in-place), toda por DENTRO do tubo: nada fica para fora da parede.
-  // Com o eixo por dentro, a porta abre para DENTRO (para fora ela travaria na borda da parede). Isso também serve de batente:
-  // a pressão de dentro (ejeção) empurra a porta contra a dobradiça e ela não abre sozinha.
-  // Trava: aba presa na porta, por trás da parede, com furo de 2 mm alinhado a um furo na parede (palito pelo lado de fora).
-  // lado 'dir' / 'esq': dobradiça vertical na borda direita / esquerda (vista de fora); 'baixo' / 'cima': flap.
+  // Porta com pivô impresso junto (print-in-place): nada fica para fora da parede e ela abre para FORA.
+  // Dois pinos saem do corpo (em cima e embaixo, ou nos lados no flap) e entram em mancais da porta; o eixo fica um pouco
+  // para dentro da borda, então a faixa estreita entra no tubo enquanto o resto da porta sai.
+  // Um batente por dentro na borda livre não deixa a porta afundar; trava: palito no furo que passa pela porta e pelo batente.
+  // lado 'dir' / 'esq': eixo vertical perto da borda direita / esquerda (vista de fora); 'baixo' / 'cima': flap.
   // Tudo é montado com a porta virada para +y e depois girado para o ângulo escolhido. Folga de 0,4 mm em toda a volta.
   function portinhola(g, s, pt, num, zMin, zMax, aletas, guiaAng, nFuro) {
     const R = g.R, RI = g.RI, folga = 0.4, k = folga * Math.SQRT2;
@@ -940,7 +940,6 @@ function criar(wasm) {
         throw new ErroProjeto(`${qual} fica em cima de uma aleta: mude o ângulo (aletas em ${Array.from({length: n}, (_, j) => Math.round(360 * j / n)).join(', ')}°).`); }
     if (guiaAng !== null && perto(guiaAng)) throw new ErroProjeto(`${qual} fica em cima da guia do canudo (${Math.round(guiaAng)}°): mude o ângulo.`);
     const prisma = (pts, y0, y1) => Manifold.extrude([pts], y1 - y0).rotate([90, 0, 0]).translate([0, y1, 0]);
-    const rk = 2.4, rp = 1.1, rh = 1.5;
     // ---- contorno da porta (D) e do vão (O = D + folga), no plano xz
     let D, O, zh = 0, Z = u => u;
     // porta retangular; o vão é a porta com 0,4 mm de folga em volta
@@ -958,73 +957,71 @@ function criar(wasm) {
       for (const p of pts.slice().reverse()) { while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
       return lo.slice(0, -1).concat(hi.slice(0, -1)); };
     const circ = (cx, cy, r, n = 28) => Array.from({length: n}, (_, i) => [cx + r * Math.cos(2 * Math.PI * i / n), cy + r * Math.sin(2 * Math.PI * i / n)]);
-    if (!flap) {
-      // eixo vertical em cima da borda x = -a, por dentro: as argolas ficam 0,3 mm abaixo da superfície de fora
-      const ax = -a, ay = Math.sqrt((R - rk - 0.3) ** 2 - a * a);
-      const cz = (r, za, zc) => cil(r, za, zc, ax, ay, 32);
-      const argola = (za, zc, rin) => { const c = rk - rin;
-        return Manifold.cylinder(zc - za - c, rk, rk, 32).translate([0, 0, c]).add(Manifold.cylinder(c, rin, rk, 32)).translate([ax, ay, za]); };
-      const vaoArg = (za, zc) => { const r = rk + folga; return cz(r, za - folga, zc + folga).add(Manifold.cylinder(r, r, 0, 32).translate([ax, ay, zc + folga])); };
-      let n = Math.max(3, Math.round(H / 6)); if (n % 2 === 0) n++;
-      const h = (H - (n - 1) * folga) / n;
-      if (h < 3) throw new ErroProjeto(`Portinhola do módulo ${num}: altura curta demais para a dobradiça.`);
-      const z0h = zb, seg = Array.from({length: n}, (_, j) => [z0h + j * (h + folga), z0h + j * (h + folga) + h]);
-      seg.forEach(([za, zc], j) => { if (j % 2) corpo = corpo.subtract(vaoArg(za, zc)); else porta = porta.subtract(vaoArg(za, zc)); });
-      seg.forEach(([za, zc], j) => { if (j % 2) porta = porta.add(argola(za, zc, rh)); else corpo = corpo.add(argola(za, zc, rp)); });
-      porta = porta.subtract(cz(rh, zb - 6, zb + ext + 6));
-      corpo = corpo.add(cz(rp, z0h, z0h + H)).add(Manifold.cylinder(rp, 0, rp, 32).translate([ax, ay, z0h - rp]));
-    } else {
-      // eixo reto (tangente) ao longo de x, por dentro: abaixo da parede mesmo nas pontas, onde a curva do tubo desce
-      const yA = Math.sqrt(R * R - (a + 2.5) ** 2) - rk - 0.3;
-      const secX = (pts, xa, xc) => Manifold.extrude([pts.map(([y, z]) => [-z, y])], xc - xa).rotate([0, 90, 0]).translate([xa, 0, 0]);
-      // argola: círculo no eixo + "pé" a 45° até a parede, do lado do dono (porta ou corpo).
-      // Pé para baixo ganha apoio a 45° vindo da parede (imprime sem suporte).
-      const argola = (sobe, xm, extra) => { const r = rk + extra, yF = Math.sqrt(R * R - xm * xm) - rk - 0.3, d = Math.max(0, yF - yA), zF = zh + (sobe ? d : -d);
-        const pts = [...circ(yA, zh, r), ...circ(yF, zF, r)];
-        if (!sobe) { const yw = Math.sqrt(RI * RI - xm * xm) + 0.3; pts.push([yw, zh + yA - yw - rk * Math.SQRT2 - extra * Math.SQRT2]); }
-        return casco(pts); };
-      let n = Math.max(3, Math.round(w / 5)); if (n % 2 === 0) n++;
-      const h = (w - (n - 1) * folga) / n;
-      if (h < 2.5) throw new ErroProjeto(`Portinhola do módulo ${num}: largura curta demais para a dobradiça.`);
-      const seg = Array.from({length: n}, (_, j) => [-a + j * (h + folga), -a + j * (h + folga) + h]);
-      seg[0][0] = -a - 2.5; seg[n - 1][1] = a + 2.5;          // argolas das pontas entram na parede dos lados
-      const xm = ([xa, xc]) => Math.min(a + 2.5, Math.max(Math.abs(xa), Math.abs(xc)));
-      const sobeCorpo = sg < 0, sobePorta = sg > 0;
-      seg.forEach((sx, j) => { const [xa, xc] = sx;
-        if (j % 2) corpo = corpo.subtract(secX(argola(sobePorta, xm(sx), folga), xa - folga, xc + folga));
-        else porta = porta.subtract(secX(argola(sobeCorpo, xm(sx), folga), xa - folga, xc + folga)); });
-      seg.forEach((sx, j) => { const [xa, xc] = sx;
-        if (j % 2) porta = porta.add(secX(argola(sobePorta, xm(sx), 0), xa, xc));
-        else corpo = corpo.add(secX(argola(sobeCorpo, xm(sx), 0), xa, xc)); });
-      porta = porta.subtract(secX(circ(yA, zh, rh, 24), -a - 3, a + 3));
-      corpo = corpo.add(secX(circ(yA, zh, rp, 24), -a - 2.5, a + 2.5));
-    }
-    // trava: aba da porta por trás da parede, na borda x = +a (fundo a 45° subindo a partir da porta)
-    if (+pt.trava) {
-      let zl, zt2;
-      if (!flap) { zl = zb; zt2 = zb + H; }
-      else if (sg > 0) { zt2 = zh + H; zl = zt2 - 10; }
-      else { zl = zh - H; zt2 = zl + 10; }
-      if (zt2 - zl >= 9) {
-        const Pl = [[a - 2, zl], [a + 4.5, zl + 6.5], [a + 4.5, zt2], [a - 2, zt2]], pl = prisma(Pl, 0, R + 3);
-        const ri = RI - folga - 1.2;
-        const abaA = tubo(RI + 0.3, ri, zl - 1, zt2 + 6).intersect(pl).intersect(caixa(a - 2, a - 0.01, 0, R + 3, zl - 1, zt2 + 6));
-        const abaB = tubo(RI - folga, ri, zl - 1, zt2 + 6).intersect(pl).intersect(caixa(a - 0.5, a + 4.5, 0, R + 3, zl - 1, zt2 + 6));
-        porta = porta.add(abaA).add(abaB);
-        const zf = Math.min(zt2 - 2, (zl + 6.5 + zt2) / 2 + 0.5);
-        const furo = Manifold.cylinder(R + 4, 1, 1, 20).rotate([-90, 0, 0]).translate([a + 2.6, 0, zf]);
-        porta = porta.subtract(furo); corpo = corpo.subtract(furo);
-      }
-    }
-    // eixo da dobradiça (para abrir a porta na tela): ponto, direção e sentido em que a porta abre para dentro
+    // ---- pivô: eixo a "e" mm da borda da dobradiça, por dentro do tubo. Dois pinos saem do corpo e entram em mancais da porta.
+    // Ao abrir, a faixa estreita (até o eixo) entra no tubo e o resto da porta sai para fora.
+    const e = PIVO_E, hb = 4;                      // e: distância do eixo à borda; hb: altura (comprimento) de cada mancal
+    if (w < e + 8) throw new ErroProjeto(`${qual}: largura mínima ${e + 8} mm (o eixo fica ${e} mm para dentro da borda).`);
+    if (H < (flap ? e + 8 : 2 * hb + 4)) throw new ErroProjeto(`${qual}: altura mínima ${flap ? e + 8 : 2 * hb + 4} mm.`);
+    const rk = 2.2, rp = 1.0, rh = 1.4;           // mancal, pino e furo do mancal (0,4 mm de folga no raio)
+    const zt = zb + H;
     let ep, ed;
-    if (!flap) { ep = [-a, Math.sqrt((R - rk - 0.3) ** 2 - a * a), 0]; ed = [0, 0, -1]; }
-    else { ep = [0, Math.sqrt(R * R - (a + 2.5) ** 2) - rk - 0.3, zh]; ed = [sg, 0, 0]; }
+    if (!flap) {
+      // eixo vertical em x = -a + e; mancais e pinos ficam 0,3 mm abaixo da superfície de fora (nada aparece)
+      const ax = -a + e, ay = Math.sqrt((R - rk - 0.3) ** 2 - ax * ax);
+      const cz = (r, za, zc) => cil(r, za, zc, ax, ay, 32);
+      const cone = (r0, r1, za, h) => Manifold.cylinder(h, r0, r1, 32).translate([ax, ay, za]);
+      const furoMancal = (za, zc) => cz(rh, za, zc).add(cone(rh, 0, zc, rh));        // furo com teto em cone de 45°
+      // embaixo: mancal do corpo (com fundo em cone) + pino subindo para dentro do mancal da porta
+      corpo = corpo.add(cz(rk, zb - folga - hb, zb - folga)).add(cone(0.4, rk, zb - folga - hb - (rk - 0.4), rk - 0.4))
+                   .add(cz(rp, zb - folga - 0.1, zb + hb - 1));
+      porta = porta.add(cz(rk, zb, zb + hb).subtract(furoMancal(zb - 1, zb + hb - 0.6)));
+      // em cima: mancal da porta (fundo em cone) com pino subindo para dentro do mancal do corpo
+      porta = porta.add(cz(rk, zt - hb, zt)).add(cone(0.4, rk, zt - hb - (rk - 0.4), rk - 0.4)).add(cz(rp, zt - 0.1, zt + folga + hb - 1));
+      corpo = corpo.add(cz(rk, zt + folga, zt + folga + hb).subtract(furoMancal(zt, zt + folga + hb - 0.6)));
+      ep = [ax, ay, 0]; ed = [0, 0, 1];
+    } else {
+      // eixo horizontal (ao longo de x) a "e" mm da borda de baixo (sg = 1) ou de cima (sg = -1); mancais nos lados da porta
+      const zp = sg > 0 ? zb + e : zt - e, xb = a + folga + hb;
+      const yA = Math.sqrt(R * R - xb * xb) - rk - 0.3;
+      const secX = (pts, xa, xc) => Manifold.extrude([pts.map(([y, z]) => [-z, y])], xc - xa).rotate([0, 90, 0]).translate([xa, 0, 0]);
+      // mancal: círculo no eixo + "pé" até a parede + apoio a 45° vindo da parede por baixo (imprime sem suporte)
+      // (na porta do flap de baixo o apoio desceria para dentro do corpo ao abrir: lá o mancal fica só com o pé)
+      const mancal = (xm, extra, apoio = true) => { const r = rk + extra, yW = Math.sqrt(RI * RI - xm * xm) + 0.4;
+        const yF = Math.sqrt(R * R - xm * xm) - rk - 0.3;
+        return casco([...circ(yA, zp, r), ...circ(yF, zp, r), ...(apoio ? [[yW, zp - rk * Math.SQRT2 - (yW - yA) - extra]] : [])]); };
+      for (const sx of [-1, 1]) {
+        const xi = sx > 0 ? [a - hb, a] : [-a, -a + hb], xo = sx > 0 ? [a + folga, xb] : [-xb, -a - folga];
+        porta = porta.add(secX(mancal(a, 0, sg < 0), xi[0], xi[1]));
+        corpo = corpo.add(secX(mancal(xb, 0), xo[0], xo[1]));
+        // pino do corpo entrando no mancal da porta
+        corpo = corpo.add(secX(circ(yA, zp, rp, 24), sx > 0 ? a - hb + 1 : -a - folga - 0.1, sx > 0 ? a + folga + 0.1 : -a + hb - 1));
+      }
+      porta = porta.subtract(secX(circ(yA, zp, rh, 24), -a - 0.5, -a + hb - 0.6)).subtract(secX(circ(yA, zp, rh, 24), a - hb + 0.6, a + 0.5));
+      ep = [0, yA, zp]; ed = [sg > 0 ? -1 : 1, 0, 0];
+    }
+    // batente por dentro (preso no corpo) atrás da borda livre: a porta não entra; fundo a 45° vindo do corpo
+    const batente = (xa, sx, zl, zh2) => {   // sx = 1: borda em x = xa, aba para +x
+      const P0 = [[xa - 1.5 * sx, zl + 6], [xa + 4.5 * sx, zl], [xa + 4.5 * sx, zh2], [xa - 1.5 * sx, zh2]];
+      const pl = prisma(sx > 0 ? P0 : P0.slice().reverse(), 0, R + 3), xm = xa + (folga + 0.3) * sx;
+      const bx = (u, v) => caixa(Math.min(u, v), Math.max(u, v), 0, R + 3, zl - 1, zh2 + 1);
+      return tubo(RI - folga, RI - folga - 1.2, zl - 1, zh2 + 1).intersect(pl).intersect(bx(xa - 2 * sx, xm))
+        .add(tubo(RI + 0.3, RI - folga - 1.2, zl - 1, zh2 + 1).intersect(pl).intersect(bx(xm, xa + 5 * sx)));
+    };
+    let zl, zh2;
+    if (!flap) { zl = zb; zh2 = zt; corpo = corpo.add(batente(a, 1, zl, zh2)); }
+    else { if (sg > 0) { zh2 = zt; zl = zt - 9; } else { zl = zb; zh2 = zb + 9; }
+      corpo = corpo.add(batente(a, 1, zl, zh2)).add(batente(-a, -1, zl, zh2)); }
+    if (+pt.trava) {
+      const zf = Math.min(zh2 - 2, (zl + 6 + zh2) / 2 + 0.5);
+      const furo = Manifold.cylinder(R + 4, 1, 1, 20).rotate([-90, 0, 0]).translate([a - 0.75, 0, zf]);
+      porta = porta.subtract(furo); corpo = corpo.subtract(furo);
+    }
+    // de volta para o lugar: espelha (dobradiça à esquerda) e gira para o ângulo
     if (esq) { ep[0] = -ep[0]; ed = ed.map(v => -v); }
     const t = (ang - 90) * Math.PI / 180, gz = ([x, y, z]) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t), z];
     const fim = m => { if (esq) m = m.mirror([1, 0, 0]); return m.rotate([0, 0, ang - 90]); };
     const portaW = fim(porta);
-    return {s: fim(corpo).add(portaW), porta: portaW, eixo: {p: gz(ep), d: gz(ed), max: flap ? 85 : 100}};
+    return {s: fim(corpo).add(portaW), porta: portaW, eixo: {p: gz(ep), d: gz(ed), max: flap ? 75 : PIVO_MAX}};
   }
   function moduloMotor(g, L, acima) {
     // Módulo do motor: só tubo oco + aletas + guia (sem suporte interno).
@@ -1592,7 +1589,7 @@ function desenharFuros() {
         r.addEventListener('input', () => abrirPortaPorChave(r.dataset.porta, +r.value));
         ab.append(ta, r);
         const nota = document.createElement('p'); nota.className = 'gd';
-        nota.textContent = 'Clique na porta no 3D para abrir ou fechar, ou arraste. Imprime já montada, com o módulo em pé: dobradiça toda por dentro, a porta abre para dentro (para fora ela trava). Pega só esta peça.';
+        nota.textContent = 'Clique na porta no 3D para abrir ou fechar, ou arraste. Abre para fora num pivô: dois pinos do corpo entram em mancais da porta, por dentro, e a faixa perto do eixo entra no tubo. Nada fica saliente. Imprime já montada, com o módulo em pé. Pega só esta peça. Largura mínima 14 mm.';
         const box2 = document.createElement('div'); box2.className = 'fctr'; box2.append(ab); row.append(box2, nota);
       } else {
       ctr.append(campo(fm === 'redondo' ? 'Ø (mm)' : ROT_TAM[fm], furo.d, '0.5', 0.5, v => { furo.d = v; agendar(700); }, 'Tamanho do ' + rotulo));
