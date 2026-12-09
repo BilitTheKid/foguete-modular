@@ -1591,7 +1591,7 @@ function desenharFuros() {
         r.addEventListener('input', () => abrirPortaPorChave(r.dataset.porta, +r.value));
         ab.append(ta, r);
         const nota = document.createElement('p'); nota.className = 'gd';
-        nota.textContent = 'Clique na porta no 3D para abrir ou fechar, ou arraste. Abre para fora num pivô: dois pinos do corpo entram em mancais da porta, por dentro, e a faixa perto do eixo entra no tubo. Nada fica saliente. Imprime já montada, com o módulo em pé. Pega só esta peça. Largura mínima 14 mm.';
+        nota.textContent = 'No 3D: clique na porta para abrir ou fechar e arraste para mudar de lugar (meio aberta: use a barra acima). Abre para fora num pivô: dois pinos do corpo entram em mancais da porta, por dentro, e a faixa perto do eixo entra no tubo. Nada fica saliente. Imprime já montada, com o módulo em pé. Pega só esta peça. Largura mínima 14 mm.';
         const box2 = document.createElement('div'); box2.className = 'fctr'; box2.append(ab); row.append(box2, nota);
       } else {
       ctr.append(campo(fm === 'redondo' ? 'Ø (mm)' : ROT_TAM[fm], furo.d, '0.5', 0.5, v => { furo.d = v; agendar(700); }, 'Tamanho do ' + rotulo));
@@ -1893,7 +1893,7 @@ const CAMPOS_EXTRA = {
 function dicaExtra(t, m, i) {
   if (t === 'aletas') return i === 0 ? 'No ideal, o formato sai do diâmetro e a envergadura é calculada para a margem alvo.'
     : 'Aletas mais para a frente tiram estabilidade: confira a margem em Resultado. Use a mesma quantidade do módulo do motor para a guia não bater nelas.';
-  if (t === 'porta') return 'No 3D: clique na porta para abrir ou fechar, ou arraste para abrir aos poucos (ou use a barra abaixo). Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
+  if (t === 'porta') return 'No 3D: clique na porta para abrir ou fechar e arraste para mudar de lugar. Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
   if (t === 'guia') return 'A guia fica sempre entre duas aletas, alinhada de um módulo para o outro. Acima da base ganha rampa de 45° por baixo.';
   return i === 0 ? 'Aba acima do batente. O furo entra pelo topo e sai virado para o centro: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático; ângulo 0 = na linha da aleta 1.'
     : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (logo abaixo do encaixe de cima).';
@@ -2170,8 +2170,10 @@ function mostrar() {
     (p.portas || []).forEach((q, k) => {
       const [px, py, pz] = q.eixo.p, g2 = geoDe(q.mesh); g2.translate(-px, -py, -pz);
       const dm = new THREE.Mesh(g2, mat.clone()); dm.add(new THREE.Mesh(g2, dentro.material.clone()));
-      const piv = new THREE.Group(); piv.position.set(px, py, pz); piv.add(dm); mesh.add(piv);
-      const info = {piv, dm, o, d: new THREE.Vector3(...q.eixo.d).normalize(), chave: q.chave, max: q.eixo.max || PORTA_MAX};
+      const piv = new THREE.Group(); piv.position.set(px, py, pz); piv.add(dm);
+      const mov = new THREE.Group(); mov.add(piv); mesh.add(mov);
+      const f0 = P.furos[+String(q.chave).slice(1)] || {};
+      const info = {piv, mov, dm, o, d: new THREE.Vector3(...q.eixo.d).normalize(), chave: q.chave, max: q.eixo.max || PORTA_MAX, z0: +f0.z || 0, a0: +f0.ang || 0};
       dm.userData.porta = info; girarPorta(info, aberturaPorta[info.chave] || 0);
       portasVis.push(info);
     });
@@ -2733,6 +2735,9 @@ canvas.addEventListener('pointermove', ev => {
   if (pf.conc !== -1) f.conc = pf.conc; else delete f.conc;
   atualizarCotas(f); aplicarRefs();
   arrasteFuro.moveu = true;
+  if (f.forma === 'porta') for (const info of portasVis) if (info.chave === 'f' + arrasteFuro.idx) {
+    info.mov.rotation.z = ((+f.ang || 0) - info.a0) * Math.PI / 180; info.mov.position.z = (+f.z || 0) - info.z0;
+  }
   destacarFuro(f);
   const tc = $('tconc'), rc = canvas.getBoundingClientRect();
   if (pf.txt) { tc.textContent = pf.txt; tc.style.display = 'block'; tc.classList.toggle('meio', !!pf.snap); tc.style.left = (ev.clientX - rc.left) + 'px'; tc.style.top = (ev.clientY - rc.top) + 'px'; }
@@ -3311,16 +3316,19 @@ stage.addEventListener('pointerdown', ev => {
 canvas.addEventListener('pointermove', ev => {
   if (arrastePorta) {
     const dx = ev.clientX - arrastePorta.x, dy = ev.clientY - arrastePorta.y;
-    if (!arrastePorta.moveu && Math.hypot(dx, dy) < 4) return;
-    arrastePorta.moveu = true;
-    girarPorta(arrastePorta.info, arrastePorta.g0 + 5 * (dx * arrastePorta.vx + dy * arrastePorta.vy) / arrastePorta.l2);
-    dicaPorta(ev, `${Math.round(aberturaPorta[arrastePorta.info.chave])}° aberta`);
+    if (Math.hypot(dx, dy) < 5) return;
+    // arrastou: a porta passa a ser movida como um furo (mesmos encaixes e cotas)
+    const idx = +String(arrastePorta.info.chave).slice(1), f = P.furos[idx];
+    arrastePorta = null; dicaPorta(null);
+    if (!f) return;
+    arrasteFuro = {f, idx, k: 0, oposto: false, antes: JSON.stringify(f), moveu: false};
+    destacarFuro(f); montarGuias(); guias.visible = true;
     return;
   }
   if (!portasVis.length || arrasteFuro || modoMedir || modoFuro || ev.buttons) { if (!ev.buttons) { dicaPorta(null); realcarPorta(null); } return; }
   const pn = portaNoMouse(ev), a = pn ? {porta: pn} : null;
   if (a && a.porta) { realcarPorta(a.porta); canvas.classList.add('pega');
-    dicaPorta(ev, (aberturaPorta[a.porta.chave] || 0) > 2 ? 'Clique para fechar · arraste para ajustar' : 'Clique para abrir · arraste para abrir aos poucos'); }
+    dicaPorta(ev, (aberturaPorta[a.porta.chave] || 0) > 2 ? 'Clique para fechar · arraste para mover' : 'Clique para abrir · arraste para mover'); }
   else { if (portaAtiva) canvas.classList.remove('pega'); realcarPorta(null); dicaPorta(null); }
 });
 function soltarPorta(ev) {
