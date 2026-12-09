@@ -53,13 +53,13 @@ body.arrastando-mod,body.arrastando-mod *{cursor:grabbing!important;user-select:
 .cardmod .stp>button{min-height:28px;width:28px;font-size:16px}
 .cardmod .stp>input{min-height:28px;font-size:14px;padding:2px}
 .cardmod .olho,.cardmod button.x{min-height:28px}
-.cardmod .peso{margin:3px 64px 0 30px;grid-template-columns:1fr 116px}.cardmod .peso>span{white-space:nowrap}
+.cardmod .peso{margin:4px 64px 2px 30px;grid-template-columns:minmax(max-content,1fr) 104px;gap:10px}.cardmod .peso>span{white-space:nowrap}
 .cardmod .peso .stp>button{min-height:24px;width:26px;font-size:15px}.cardmod .peso input{min-height:24px;font-size:13px}
 .junta{margin:-3px 0 0}.junta select{min-height:28px;padding:2px 6px}
 .junta select{font-size:13px;padding:2px 3px;min-width:0}
 .cardmod+.junta,.junta{padding-left:6px;gap:4px}.junta::before{width:10px}.junta select:last-child{flex:1.25}
 .mods{gap:4px}
-.mod{display:grid;grid-template-columns:24px 1fr 116px 30px 30px;gap:6px;align-items:center}
+.mod{display:grid;grid-template-columns:24px minmax(max-content,1fr) 104px 30px 30px;gap:6px;align-items:center}
 .mod .n{font-weight:800;font-stretch:112%;font-size:18px;text-align:center}
 .mod .fixo{font-size:14px;padding:6px 2px}
 .junta{grid-column:1 / 5;padding-left:24px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin:-2px 0 4px}
@@ -172,14 +172,15 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
 .jwrap{display:flex;flex-direction:column}
-.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:4px 0 0}
-.xbtn{min-height:26px;padding:0 2px;border-width:1px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:3px;color:var(--mut);white-space:nowrap;overflow:hidden}
-.xbtn svg{width:14px;height:14px;flex:none}
+.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 0}
+.xbtn{min-height:26px;padding:0 1px;border-width:1px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:2px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.xbtn svg{width:13px;height:13px;flex:none}
 .xbtn.on{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
 .xbtn[aria-expanded=true]{box-shadow:inset 0 -3px 0 var(--c)}
 .cardmod .encpanel{margin:4px 0 2px}
 .encpanel.grupo{border:1px solid var(--rule);border-left:4px solid var(--gc);background:color-mix(in srgb,var(--gc) 6%,var(--bg))}
-.encpanel .gt{font-size:14px}.encpanel .gt svg{width:20px;height:20px}
+.encpanel .gt{font-size:14px}
+.abrir3d{margin-top:8px}.abrir3d input[type=range]{min-height:0;border:0;padding:0;accent-color:var(--gc)}.encpanel .gt svg{width:20px;height:20px}
 .cardmod.redutivel{position:relative}
 .cardmod.aberto{padding-bottom:16px}
 .cardmod .seta{display:none;position:absolute;left:50%;bottom:0;transform:translateX(-50%);min-height:0;height:15px;width:34px;padding:0;border:0;background:none;color:var(--c);align-items:center;justify-content:center}
@@ -584,6 +585,8 @@ const GUIA_PADRAO = {ativo: 0, diametro: 4.2, parede: 0.6, comprimento: 60, inic
 const ANCORA_PADRAO = {ativo: 0, altura: 0, angulo: 0, furo: 3};
 // portinhola: porta na parede com dobradiça impressa já montada (pino preso no corpo, argolas na porta)
 const PORTA_PADRAO = {ativo: 0, largura: 16, altura: 30, inicio: 15, angulo: 180, lado: 'dir', trava: 1};
+const aberturaPorta = {};                     // graus abertos de cada porta na tela (continua depois de gerar de novo)
+const PORTA_MAX = 100, PORTA_ABERTA = 90;
 const EXTRA_PADRAO = {aletas: ALETAS_PADRAO, guia: GUIA_PADRAO, ancora: ANCORA_PADRAO, porta: PORTA_PADRAO};
 const extraDe = (m, t) => m && m.tipo !== 'ogiva' && m[t] && typeof m[t] === 'object' && +m[t].ativo ? {...EXTRA_PADRAO[t], ...m[t]} : null;
 const aletasDe = m => extraDe(m, 'aletas'), guiaDe = m => extraDe(m, 'guia'), ancoraDe = m => extraDe(m, 'ancora'), portaDe = m => extraDe(m, 'porta');
@@ -1855,7 +1858,7 @@ const CAMPOS_EXTRA = {
 function dicaExtra(t, m, i) {
   if (t === 'aletas') return i === 0 ? 'No ideal, o formato sai do diâmetro e a envergadura é calculada para a margem alvo.'
     : 'Aletas mais para a frente tiram estabilidade: confira a margem em Resultado. Use a mesma quantidade do módulo do motor para a guia não bater nelas.';
-  if (t === 'porta') return 'No 3D: dê dois cliques na porta e arraste para abrir e fechar. Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
+  if (t === 'porta') return 'No 3D: clique na porta para abrir ou fechar, ou arraste para abrir aos poucos (ou use a barra abaixo). Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
   if (t === 'guia') return 'A guia fica sempre entre duas aletas, alinhada de um módulo para o outro. Acima da base ganha rampa de 45° por baixo.';
   return i === 0 ? 'Aba acima do batente. O furo entra pelo topo e sai virado para o centro: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático; ângulo 0 = na linha da aleta 1.'
     : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (logo abaixo do encaixe de cima).';
@@ -1928,6 +1931,14 @@ function painelExtra(m, i, t, marca) {
     l.append(inp); g2.append(l);
   }
   box.append(g2);
+  if (t === 'porta') {
+    const l = document.createElement('label'); l.className = 'f abrir3d';
+    const sp = document.createElement('span'); sp.textContent = 'Abrir no 3D (só na tela)';
+    const r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = PORTA_MAX; r.step = 1; r.dataset.porta = `${i}.0`;
+    r.value = Math.round(aberturaPorta[`${i}.0`] || 0); r.setAttribute('aria-label', `Abrir a porta do ${nomeM} no 3D`);
+    r.addEventListener('input', () => abrirPortaPorChave(`${i}.0`, +r.value));
+    l.append(sp, r); box.append(l);
+  }
   return box;
 }
 // ---------- trocar dois tubos de lugar: comprimento, peso, furos e visibilidade vão junto com o módulo;
@@ -2101,7 +2112,7 @@ function setCut(on) {
 function mostrar() {
   if (medPronto) limparMedida();
   for (const o of objs) { scene.remove(o.mesh); o.mesh.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
-  objs = []; portasVis = []; portaAtiva = null;
+  objs = []; portasVis = []; portaAtiva = null; arrastePorta = null; animPorta = null;
   const geoDe = m => {
     const np = m.numProp, v = m.vertProperties, nv = v.length / np;
     const pos = new Float32Array(nv * 3);
@@ -3194,20 +3205,26 @@ addEventListener('pointerup', ev => {          // abre ao soltar (no Linux o con
   const r = stage.getBoundingClientRect(); mouseNoPalco = [ev.clientX - r.left, ev.clientY - r.top];
   abrirMenu();
 });
-// ---------- portinhola na tela: dois cliques nela e arrastar abre e fecha (gira na dobradiça, para dentro)
-let portasVis = [], portaAtiva = null, arrastePorta = null;
-const aberturaPorta = {};                     // graus abertos de cada porta (continua depois de gerar de novo)
-const PORTA_MAX = 100;
+// ---------- portinhola na tela: um clique abre ou fecha; arrastar abre aos poucos (gira na dobradiça, para dentro)
+let portasVis = [], portaAtiva = null, arrastePorta = null, animPorta = null;
 function girarPorta(info, graus) {
   graus = Math.max(0, Math.min(PORTA_MAX, graus));
   aberturaPorta[info.chave] = graus;
   info.piv.quaternion.setFromAxisAngle(info.d, graus * Math.PI / 180);
+  for (const r of document.querySelectorAll(`input[data-porta="${info.chave}"]`)) if (r !== document.activeElement) r.value = Math.round(graus);
 }
-function ativarPorta(info) {
+function animarPorta(info, alvo) {
+  const ini = aberturaPorta[info.chave] || 0, t0 = performance.now(), dur = 380;
+  animPorta = {info};
+  const passo = t => { if (!animPorta || animPorta.info !== info) return;
+    const k = Math.min(1, (t - t0) / dur), e = 1 - (1 - k) ** 3; girarPorta(info, ini + (alvo - ini) * e);
+    if (k < 1) requestAnimationFrame(passo); else animPorta = null; };
+  requestAnimationFrame(passo);
+}
+function realcarPorta(info) {
+  if (portaAtiva === info) return;
   if (portaAtiva) portaAtiva.dm.material.emissive.setHex(0x000000);
-  portaAtiva = info;
-  if (info) { info.dm.material.emissive.setHex(0x553300); status('Porta solta: arraste para abrir ou fechar. Dois cliques fora (ou Esc) para sair.'); }
-  dicaPorta(null);
+  portaAtiva = info; if (info) info.dm.material.emissive.setHex(0x3a2a00);
 }
 const dicaPortaEl = $('tporta');
 function dicaPorta(ev, txt) {
@@ -3219,47 +3236,68 @@ function dicaPorta(ev, txt) {
 // direção, na tela, em que o centro da porta anda quando ela abre um pouco (para o arrasto ser natural)
 function direcaoTelaPorta(info) {
   const box = new THREE.Box3().setFromObject(info.dm), c = box.getCenter(new THREE.Vector3());
-  const piv = info.piv.getWorldPosition(new THREE.Vector3()), q = new THREE.Quaternion().setFromAxisAngle(info.d, 5 * Math.PI / 180);
+  const piv = info.piv.getWorldPosition(new THREE.Vector3());
+  const eixo = info.d.clone().applyQuaternion(info.piv.parent.getWorldQuaternion(new THREE.Quaternion()));
+  const q = new THREE.Quaternion().setFromAxisAngle(eixo, 5 * Math.PI / 180);
   const c2 = c.clone().sub(piv).applyQuaternion(q).add(piv);
   const rc = canvas.getBoundingClientRect(), tela = v => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * rc.width, (1 - p.y) / 2 * rc.height]; };
   const [x1, y1] = tela(c), [x2, y2] = tela(c2);
   return [x2 - x1, y2 - y1];
 }
+// porta sob o mouse: a própria porta ou, se ela está aberta, o vão onde ela fecha
+function portaNoMouse(ev) {
+  const a = acertar(ev); if (a && a.porta) return a.porta;
+  for (const info of portasVis) {
+    if (!(aberturaPorta[info.chave] > 2) || !info.o.mesh.visible) continue;
+    const q = info.piv.quaternion.clone(); info.piv.quaternion.identity(); info.piv.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(info.dm).expandByScalar(0.5);
+    info.piv.quaternion.copy(q); info.piv.updateMatrixWorld(true);
+    const p = ray.ray.intersectBox(box, new THREE.Vector3());
+    if (p && (!a || p.distanceTo(cam.position) <= a.p.distanceTo(cam.position) + 3)) return info;
+  }
+  return null;
+}
 stage.addEventListener('pointerdown', ev => {
-  if (ev.button !== 0 || ev.target !== canvas || !portaAtiva) return;
-  const a = acertar(ev); if (!a || a.porta !== portaAtiva) return;
-  ev.stopPropagation(); ev.preventDefault();
-  const [vx, vy] = direcaoTelaPorta(portaAtiva), l2 = vx * vx + vy * vy;
-  arrastePorta = {x: ev.clientX, y: ev.clientY, g0: aberturaPorta[portaAtiva.chave] || 0, vx, vy, l2: Math.max(l2, 1)};
+  if (ev.button !== 0 || ev.target !== canvas || !portasVis.length || modoMedir || modoFuro) return;
+  const porta = portaNoMouse(ev); if (!porta) return; const a = {porta};
+  ev.stopPropagation(); ev.preventDefault();                 // não gira a câmera nem seleciona o módulo
+  animPorta = null;
+  const [vx, vy] = direcaoTelaPorta(a.porta);
+  arrastePorta = {info: a.porta, x: ev.clientX, y: ev.clientY, g0: aberturaPorta[a.porta.chave] || 0, vx, vy, l2: Math.max(vx * vx + vy * vy, 1), moveu: false};
   canvas.setPointerCapture(ev.pointerId); ctl.enabled = false; canvas.classList.add('pegando');
 }, true);
 canvas.addEventListener('pointermove', ev => {
   if (arrastePorta) {
     const dx = ev.clientX - arrastePorta.x, dy = ev.clientY - arrastePorta.y;
-    girarPorta(portaAtiva, arrastePorta.g0 + 5 * (dx * arrastePorta.vx + dy * arrastePorta.vy) / arrastePorta.l2);
-    dicaPorta(ev, `${Math.round(aberturaPorta[portaAtiva.chave])}° aberta`);
+    if (!arrastePorta.moveu && Math.hypot(dx, dy) < 4) return;
+    arrastePorta.moveu = true;
+    girarPorta(arrastePorta.info, arrastePorta.g0 + 5 * (dx * arrastePorta.vx + dy * arrastePorta.vy) / arrastePorta.l2);
+    dicaPorta(ev, `${Math.round(aberturaPorta[arrastePorta.info.chave])}° aberta`);
     return;
   }
-  if (!portasVis.length || arrasteFuro || modoMedir || ev.buttons) { if (!ev.buttons) dicaPorta(null); return; }
-  const a = acertar(ev);
-  if (a && a.porta) dicaPorta(ev, a.porta === portaAtiva ? 'Arraste para abrir ou fechar' : 'Dois cliques: abrir e fechar arrastando');
-  else dicaPorta(null);
+  if (!portasVis.length || arrasteFuro || modoMedir || modoFuro || ev.buttons) { if (!ev.buttons) { dicaPorta(null); realcarPorta(null); } return; }
+  const pn = portaNoMouse(ev), a = pn ? {porta: pn} : null;
+  if (a && a.porta) { realcarPorta(a.porta); canvas.classList.add('pega');
+    dicaPorta(ev, (aberturaPorta[a.porta.chave] || 0) > 2 ? 'Clique para fechar · arraste para ajustar' : 'Clique para abrir · arraste para abrir aos poucos'); }
+  else { if (portaAtiva) canvas.classList.remove('pega'); realcarPorta(null); dicaPorta(null); }
 });
 function soltarPorta(ev) {
   if (!arrastePorta) return;
-  arrastePorta = null; ctl.enabled = true; canvas.classList.remove('pegando'); dicaPorta(null);
+  const {info, moveu} = arrastePorta; arrastePorta = null;
+  ctl.enabled = true; canvas.classList.remove('pegando'); dicaPorta(null);
   try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+  if (!moveu) animarPorta(info, (aberturaPorta[info.chave] || 0) > 2 ? 0 : PORTA_ABERTA);   // clique: abre ou fecha
 }
 canvas.addEventListener('pointerup', soltarPorta);
 canvas.addEventListener('pointercancel', soltarPorta);
-canvas.addEventListener('pointerleave', () => { if (!arrastePorta) dicaPorta(null); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && portaAtiva) ativarPorta(null); });
+canvas.addEventListener('pointerleave', () => { if (!arrastePorta) { dicaPorta(null); realcarPorta(null); } });
+// barra "Abrir no 3D" do painel da porta
+function abrirPortaPorChave(chave, graus) { const info = portasVis.find(x => x.chave === chave); if (info) { animPorta = null; girarPorta(info, graus); } }
 // ---------- duplo clique: câmera perpendicular ao ponto
 canvas.addEventListener('dblclick', ev => {
   if (modoFuro) return;
   const a = acertar(ev);
-  if (a && a.porta) { ativarPorta(portaAtiva === a.porta ? null : a.porta); return; }   // dois cliques na porta: solta para arrastar
-  if (portaAtiva) { ativarPorta(null); return; }
+  if (a && a.porta) return;                                // na porta, o clique já abre e fecha
   if (!a || !a.n) return;
   ultimoPonto = a;
   const dist = Math.max(60, Math.min(cam.position.distanceTo(ctl.target), 220));
