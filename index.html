@@ -1870,17 +1870,19 @@ function pontoFuro(a, livre) {
   if (livre) return {z: Math.round(zLocal * 10) / 10, ang: Math.round(ang), conc: -1};
   const avisos = [];
   // ângulo: meio da vista, aletas e ângulos redondos (tolerância medida em mm na superfície)
-  let angF = ang, melhorA = TOL_ANG;
-  const testa = (alvoAng, txt) => {
+  let angF = ang, melhorA = Infinity;
+  const testa = (alvoAng, txt, tol = TOL_ANG) => {
     let da = Math.abs(((alvoAng - ang) % 360 + 540) % 360 - 180);
     const mm = R * da * Math.PI / 180;
-    if (mm < melhorA) { melhorA = mm; angF = ((alvoAng % 360) + 360) % 360; textoA = txt; }
+    if (mm < tol && mm < melhorA) { melhorA = mm; angF = ((alvoAng % 360) + 360) % 360; textoA = txt; }
   };
   let textoA = '';
-  const vista = Math.atan2(cam.position.y - ctl.target.y, cam.position.x - ctl.target.x) * 180 / Math.PI;
+  // ponto do tubo que fica em cima da linha do eixo na tela: no plano que passa pelo eixo e pela câmera
+  const vista = Math.atan2(cam.position.y, cam.position.x - a.o.mesh.position.x) * 180 / Math.PI;
   // poucos pontos para o furo deslizar livre: só as aletas (no módulo do motor) e o ponto médio do módulo
   const nA = Math.round(P.aletas.quantidade);
   if (a.o.grupo === 0) for (let k = 0; k < nA; k++) { testa(360 * k / nA, 'alinhado à aleta'); testa(360 * (k + 0.5) / nA, 'entre aletas'); }
+  testa(vista, 'na linha central', Math.min(2.5, 6 * mmPx));   // de frente para a câmera, em cima da linha do eixo (puxa a até 6 pixels)
   if (textoA) avisos.push(textoA);
   // altura: ponto médio das faces (encaixe e corpo do módulo), como nos programas de CAD
   let zF = zLocal;
