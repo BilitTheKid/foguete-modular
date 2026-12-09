@@ -664,7 +664,7 @@ function criar(wasm) {
       const corte = rev([[0, -L], [g.rr - 0.2, -L], [big, -L + big - g.rr + 0.2], [big, 0.01], [0, 0.01]]);
       m = m.intersect(corte).subtract(cil(g.rFuro, -L - 1, 1, 0, 0, SEG));
       m = m.add(rampa(g, g.rFuro, rc));
-      if (g.corte > 0 && !g.fechAbaixo) m = m.subtract(rasgo(g, -L - 1, 0.7));   // junta fechada: a tampa já bloqueia, sem corte
+      if (g.corte > 0 && !g.fechAbaixo) m = m.subtract(rasgo(g, -L - 1, 0.7));   // junta fechada: a tampa do macho já bloqueia, ele fica sem corte
       return [m, g.rFuro, -L];
     }
     const shL = g.shLinf ?? g.shL;
@@ -690,7 +690,7 @@ function criar(wasm) {
     const zMacho = L - (g.tl - 0.5), zs = zMacho - g.tp * Math.ceil((zMacho - (zf - larg - 1)) / g.tp);
     m = m.subtract(roscaSolida(ri, g.td, g.tp, L + 1 - zs).translate([0, 0, zs]));
     m = m.subtract(rev([[0, L + 1], [ri + g.td + 0.6, L + 1], [ri + g.td + 0.6, L + 0.01], [ri - 0.01, L - g.td - 0.6], [0, L - g.td - 0.6]]));
-    if (g.corte > 0 && !g.fechAcima) m = m.subtract(rasgo(g, zf - larg - 1, L + 1));
+    if (g.corte > 0) m = m.subtract(rasgo(g, zf - larg - 1, L + 1));   // a fêmea (módulo de baixo) sempre tem o corte: é por ela que as peças entram
     return m;
   }
   const furosCordinha = (g, z) => Manifold.cylinder(g.P.diametro + 10, 1.6, 1.6, 24, true).rotate([90, 0, 0]).translate([0, 0, z]);
