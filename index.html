@@ -170,6 +170,8 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .stt{display:inline-flex;align-items:center;gap:10px}.stt .si{width:21px;height:21px;color:var(--ic);flex:none}
 .gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
+.jrot{font-size:11px;color:var(--mut);margin:6px 0 0}
+.grupo .junta{padding-left:0;margin:2px 0 0}.grupo .junta::before{display:none}.grupo .junta select{font-size:12.5px;padding:2px 2px}
 .mhead{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--gc);margin:10px 0 2px}.mhead:first-child{margin-top:0}.mhead svg{width:18px;height:18px;flex:none}.mhead span{margin-left:auto;font-size:11px;font-weight:500;color:var(--mut)}
 .fpad,.fpos{border-top:1px dashed var(--rule);padding-top:6px}
 .fc select{min-height:32px;font-size:14px;padding:3px 6px}
@@ -257,7 +259,6 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .junta .stp>button,.furo .stp>button{min-height:32px;width:28px;font-size:17px}
 
-
 .sec{border-bottom:1px solid var(--ink)}
 .sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-size:15px;font-weight:700;padding:4px 0}
 .sec>summary::-webkit-details-marker{display:none}
@@ -329,17 +330,39 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </div>
 
+ </div>
+  </div>
+ </details>
+ <details class="sec" name="painel">
+  <summary><span class="stt" style="--ic:#e8a21b"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C8 6 7 12 7 20h10c0-8-1-14-5-18z"/><path d="M7 20h10"/></svg>Módulo da ogiva</span></summary>
+  <div class="corpo">
  <div class="grupo" style="--gc:#e8a21b">
   <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C8 6 7 12 7 20h10c0-8-1-14-5-18z"/><path d="M7 20h10"/></svg>Ogiva</div>
-  <div class="g2">
+  <p class="gd">Comprimento, peso dentro (lastro), formato e a junta com o módulo de baixo.</p>
+  <div class="mods" id="modOgiva"></div>
+  <div class="g2" style="margin-top:8px">
    <label class="f" style="grid-column:1 / 3">Formato da ogiva<select data-k="ogiva_formato"><option value="tangente">Ogiva tangente</option><option value="conica">Cônica</option><option value="parabolica">Parabólica</option></select></label>
   </div>
  </div>
   </div>
  </details>
  <details class="sec" name="painel">
+  <summary><span class="stt" style="--ic:#2f7fd2"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="5.5" rx="1"/><rect x="7" y="9.25" width="10" height="5.5" rx="1"/><rect x="7" y="16.5" width="10" height="5.5" rx="1"/></svg>Outros módulos</span></summary>
+  <div class="corpo">
+ <div class="mods" id="mods"></div>
+ <div class="row" style="margin-top:8px"><button id="add" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="10" height="13" rx="1"/><path d="M12 1v6M9 4h6"/></svg>Adicionar tubo</button></div>
+ <p class="note" id="tot"></p>
+  </div>
+ </details>
+ <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#e07a10"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/></svg>Módulo do motor</span></summary>
   <div class="corpo">
+
+ <div class="grupo" style="--gc:#d23c2f">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="1"/><path d="M7 8h10M7 16h10"/></svg>Módulo</div>
+  <p class="gd">Comprimento, peso dentro e a junta com o módulo de cima.</p>
+  <div class="mods" id="modMotor"></div>
+ </div>
 
  <div class="grupo" style="--gc:#e07a10">
   <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/></svg>Motor</div>
@@ -373,14 +396,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
    <label class="f">Ângulo (°)<input type="number" step="15" data-k="ancora.angulo"></label>
   </div>
  </div>
-  </div>
- </details>
- <details class="sec" name="painel">
-  <summary><span class="stt" style="--ic:#2f7fd2"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="5.5" rx="1"/><rect x="7" y="9.25" width="10" height="5.5" rx="1"/><rect x="7" y="16.5" width="10" height="5.5" rx="1"/></svg>Módulos</span></summary>
-  <div class="corpo">
- <div class="mods" id="mods"></div>
- <div class="row" style="margin-top:8px"><button id="add" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="10" height="13" rx="1"/><path d="M12 1v6M9 4h6"/></svg>Adicionar tubo</button></div>
- <p class="note" id="tot"></p>
   </div>
  </details>
  <details class="sec" name="painel">
@@ -1237,7 +1252,6 @@ function criar(wasm) {
   return {gerar, analisar, stl, liberar};
 }
 
-
 const PERFIL_INI = "bed_shape = 0x0,220x0,220x220,0x220\nmax_print_height = 250\nnozzle_diameter = 0.4\nfilament_diameter = 1.75\nfilament_type = PLA\nfilament_density = 1.24\ntemperature = 200\nfirst_layer_temperature = 210\nbed_temperature = 60\nfirst_layer_bed_temperature = 60\nlayer_height = 0.2\nfirst_layer_height = 0.2\nperimeters = 2\ntop_solid_layers = 4\nbottom_solid_layers = 3\nfill_density = 15%\nfill_pattern = gyroid\nextrusion_width = 0.45\nperimeter_extrusion_width = 0.45\nexternal_perimeter_extrusion_width = 0.45\ninfill_extrusion_width = 0.45\nfirst_layer_extrusion_width = 0.5\nthin_walls = 1\nbrim_width = 5\nbrim_type = outer_only\nskirts = 0\nsupport_material = 0\ngcode_flavor = marlin2\nuse_relative_e_distances = 1\nretract_length = 0.8\nretract_speed = 40\nperimeter_speed = 60\nexternal_perimeter_speed = 40\ninfill_speed = 80\nfirst_layer_speed = 25\ntravel_speed = 150\ncooling = 1\nfan_always_on = 1\nmin_fan_speed = 100\nmax_fan_speed = 100\ndisable_fan_first_layers = 1\nbridge_fan_speed = 100\nstart_gcode = M140 S[first_layer_bed_temperature]\\nM104 S150\\nG90\\nM83\\nG28\\nM420 S1 ; carrega malha do nivelamento (se houver)\\nM190 S[first_layer_bed_temperature]\\nM109 S[first_layer_temperature]\\nG92 E0\\nG1 Z2 F3000\\nG1 X5 Y20 Z0.3 F5000\\nG1 X5 Y200 E15 F1500\\nG1 X5.4 Y200 F5000\\nG1 X5.4 Y20 E15 F1500\\nG92 E0\\nG1 Z2 F3000\nend_gcode = G91\\nG1 E-2 F2700\\nG1 Z10 F3000\\nG90\\nG1 X0 Y215 F3000\\nM104 S0\\nM140 S0\\nM107\\nM84\nlayer_gcode = G92 E0\n";
 const MESA = 220;
 
@@ -1573,7 +1587,9 @@ function desenharModulos() {
     ip.addEventListener('input', () => { const v = parseFloat(ip.value); if (isFinite(v) && v >= 0) { m.carga = v; agendar(600); } });
     lp.append(tp, ip); card.append(lp);
     box.prepend(card);            // lista de cima (ogiva) para baixo (motor), igual à imagem
-    if (i < n - 1) {
+    if (i < n - 1) box.prepend(criarJunta(m, i));
+  });
+  function criarJunta(m, i) {
       const j = document.createElement('div'); j.className = 'junta';
       const s = document.createElement('select'); s.setAttribute('aria-label', `Junta entre os módulos ${numMod(i + 1)} e ${numMod(i)}`);
       s.add(new Option('Rosca', 'rosca')); s.add(new Option('Ajuste', 'ajuste')); s.add(new Option('Engate', 'engate'));
@@ -1592,16 +1608,17 @@ function desenharModulos() {
         c.addEventListener('change', () => { if (c.value === 'nao') m.corte = false; else delete m.corte; agendar(0); });
         j.append(c);
       }
-      box.prepend(j);
-    }
-  });
-  // cabeçalhos: ogiva e módulo do motor ficam separados dos tubos do meio
-  const cab = (cor, ico, txt) => { const h = document.createElement('div'); h.className = 'mhead'; h.style.setProperty('--gc', cor);
-    h.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico}</svg>${txt}`; return h; };
-  const card = i => box.querySelector(`.cardmod[data-i="${i}"]`);
-  box.insertBefore(cab('#e8a21b', '<path d="M12 2C8 6 7 12 7 20h10c0-8-1-14-5-18z"/><path d="M7 20h10"/>', 'Módulo da ogiva'), card(n - 1));
-  if (n > 2) box.insertBefore(cab('#2f7fd2', '<rect x="7" y="2" width="10" height="9" rx="1"/><rect x="7" y="13" width="10" height="9" rx="1"/>', `Tubos do meio <span>arraste para trocar a ordem</span>`), card(n - 2));
-  box.insertBefore(cab('#d23c2f', '<rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/>', 'Módulo do motor'), card(0));
+      j.dataset.i = i; return j;
+  }
+  // módulo da ogiva e módulo do motor ficam nas seções deles; aqui ficam só os tubos do meio
+  const mm = $('modMotor'), mo = $('modOgiva');
+  mm.textContent = ''; mo.textContent = '';
+  const card = k => box.querySelector(`.cardmod[data-i="${k}"]`), junta = k => box.querySelector(`.junta[data-i="${k}"]`);
+  const rot = t => { const e = document.createElement('p'); e.className = 'jrot'; e.textContent = t; return e; };
+  mm.append(card(0), rot('Junta com o módulo de cima'), junta(0));
+  mo.append(card(n - 1), rot('Junta com o módulo de baixo'), n > 2 ? junta(n - 2) : criarJunta(P.modulos[0], 0));
+  if (n <= 2) { const v = document.createElement('p'); v.className = 'note'; v.textContent = 'Nenhum tubo entre a ogiva e o motor. Use Adicionar tubo.'; box.append(v); }
+  aplicarSteppers(mm); aplicarSteppers(mo);
   $('add').disabled = n >= 8;
   total(); aplicarSteppers($('mods')); desenharGuiaMods();
 }
@@ -2369,11 +2386,11 @@ canvas.addEventListener('pointerup', soltarFuro);
 canvas.addEventListener('pointercancel', soltarFuro);
 // ---------- clique num módulo: abre ele no menu lateral
 function selecionarModulo(i) {
-  const sec = $('mods').closest('details');
+  // motor e ogiva estão nas seções deles; os tubos em Outros módulos
+  const c = document.querySelector(`.left .cardmod[data-i="${i}"]`);
+  const sec = c && c.closest('details');
   if (sec && !sec.open) { sec.dataset.semRolar = 1; sec.open = true; }
-  const cards = $('mods').querySelectorAll('.cardmod');
-  cards.forEach(c => c.classList.toggle('sel', +c.dataset.i === i));
-  const c = $('mods').querySelector(`.cardmod[data-i="${i}"]`);
+  document.querySelectorAll('.left .cardmod').forEach(k => k.classList.toggle('sel', +k.dataset.i === i));
   if (c) setTimeout(() => c.scrollIntoView({block: 'center', behavior: 'smooth'}), 30);
 }
 // ---------- vistas perpendiculares aos 3 planos iniciais
@@ -2854,7 +2871,6 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); if (a && a.blur && a !== document.body) a.blur(); abrirMenu();
 });
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target)) fecharMenu(); });
-
 
 // ---------- botão direito: cubo de vistas no mouse (arrastar com o direito continua movendo)
 let direito = null;
