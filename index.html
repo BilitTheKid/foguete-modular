@@ -135,6 +135,14 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .guiamods button[aria-pressed=false]{color:var(--mut);border-style:dashed}
 @media(max-width:700px){.hb span{display:none}}
 #c.mira{cursor:crosshair}
+#medida{position:absolute;left:12px;top:64px;z-index:4;width:240px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 2px 8px rgba(0,0,0,.12);padding:8px 10px;font-size:13px}
+#medida[hidden]{display:none}
+#medida .mt{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
+#medida .mt span{display:flex;gap:4px}#medida .mt button{min-height:28px;font-size:12px;padding:0 8px;border-width:1px}#medida .mt button.x{width:28px;padding:0}
+#medida .note{margin:2px 0 6px}
+#medida dl{display:grid;grid-template-columns:auto auto;gap:3px 10px;margin:0}
+#medida dt{color:var(--mut)}#medida dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.tag.med{background:#ff7a00;display:none;transform:translate(-50%,-140%);font-size:13px}
 .furos{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .furo{display:flex;flex-direction:column;gap:6px;font-size:13px;border:1px solid var(--rule);padding:8px}
 .furo:hover,.furo:focus-within{border-color:#ffb000;box-shadow:0 0 0 2px rgba(255,176,0,.35)}
@@ -259,6 +267,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <li>Na lista de módulos, arraste um <b>tubo</b> (pelo número ou nome) para cima de outro: os dois trocam de lugar</li>
     <li>Duplo clique: fica de frente para o ponto</li>
     <li><b>Espaço</b> ou clique com o <b>direito</b>: vistas (arraste o cubo para ver os lados de trás)</li>
+    <li><b>Medir</b>: clique numa aresta redonda ou face cilíndrica (diâmetro), ou em dois itens (distância entre linhas, faces, pontos)</li>
     <li><b>Ctrl+Z</b>: desfazer</li>
    </ul>
   </details>
@@ -454,9 +463,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <button id="bCut" aria-pressed="false" title="Ver em corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z" opacity=".35"/><path d="M12 2v20"/><path d="M12 4h8v16h-8" fill="currentColor" opacity=".25"/></svg><span>Corte</span></button>
   <button id="bMark" aria-pressed="true" title="Mostrar CG e CP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg><span>CG / CP</span></button>
   <button id="bPlanos" aria-pressed="true" title="Mostrar planos e réguas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l9-5 9 5-9 5z"/><path d="M12 10V3"/></svg><span>Planos</span></button>
+  <button id="bMedir" aria-pressed="false" title="Medir: clique em arestas, faces ou pontos (Esc sai)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span>Medir</span></button>
   <button id="bVistas" title="Vistas (Espaço ou botão direito no 3D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>Vistas</span></button>
   <button id="bVoo" title="Simular o voo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 20C7 6 15 4 21 18"/><path d="M3 20h18"/></svg><span>Voo</span></button>
  </div>
+ <div id="medida" role="region" aria-label="Medida" hidden><div class="mt"><b>Medir</b><span><button type="button" id="medLimpar" title="Limpar a medida">Limpar</button><button type="button" id="medFechar" class="x" title="Sair (Esc)" aria-label="Sair da medição">×</button></span></div><div id="medidaCorpo"></div></div>
+ <div class="tag med" id="tmed"></div>
  <div class="tag cg" id="tcg">CG</div><div class="tag cp" id="tcp">CP</div><div class="tag conc" id="tconc">concêntrico</div>
 </section>
 </main>
@@ -652,7 +664,7 @@ function criar(wasm) {
       const corte = rev([[0, -L], [g.rr - 0.2, -L], [big, -L + big - g.rr + 0.2], [big, 0.01], [0, 0.01]]);
       m = m.intersect(corte).subtract(cil(g.rFuro, -L - 1, 1, 0, 0, SEG));
       m = m.add(rampa(g, g.rFuro, rc));
-      if (g.corte > 0) m = m.subtract(rasgo(g, -L - 1, 0.7));
+      if (g.corte > 0 && !g.fechAbaixo) m = m.subtract(rasgo(g, -L - 1, 0.7));   // junta fechada: a tampa já bloqueia, sem corte
       return [m, g.rFuro, -L];
     }
     const shL = g.shLinf ?? g.shL;
@@ -678,7 +690,7 @@ function criar(wasm) {
     const zMacho = L - (g.tl - 0.5), zs = zMacho - g.tp * Math.ceil((zMacho - (zf - larg - 1)) / g.tp);
     m = m.subtract(roscaSolida(ri, g.td, g.tp, L + 1 - zs).translate([0, 0, zs]));
     m = m.subtract(rev([[0, L + 1], [ri + g.td + 0.6, L + 1], [ri + g.td + 0.6, L + 0.01], [ri - 0.01, L - g.td - 0.6], [0, L - g.td - 0.6]]));
-    if (g.corte > 0) m = m.subtract(rasgo(g, zf - larg - 1, L + 1));
+    if (g.corte > 0 && !g.fechAcima) m = m.subtract(rasgo(g, zf - larg - 1, L + 1));
     return m;
   }
   const furosCordinha = (g, z) => Manifold.cylinder(g.P.diametro + 10, 1.6, 1.6, 24, true).rotate([90, 0, 0]).translate([0, 0, z]);
@@ -882,7 +894,7 @@ function criar(wasm) {
       const num = String(P.modulos.length - i).padStart(2, '0');   // 01 = ogiva (topo)
       const cor = mod.tipo === 'ogiva' ? '#e8a21b' : cores[i % cores.length];
       let s, nome, tampa = null;
-      g.autos = [];
+      g.autos = []; g.fechAbaixo = fech; g.fechAcima = !!mod.fechada;
       g.shLsup = comprimentoAjuste(P, i); g.shLinf = i > 0 ? comprimentoAjuste(P, i - 1) : g.shL;
       if (mod.tipo === 'motor') { s = moduloMotor(g, L, ac); nome = `${num}_modulo_motor`; }
       else if (mod.tipo === 'tubo') { s = moduloTubo(g, L, ab, ac, fech); nome = `${num}_modulo_tubo`; }
@@ -1541,12 +1553,14 @@ function layout() {
   const e = +$('ex').value;
   for (const o of objs) { o.mesh.position.z = o.z + deslocamento(o.grupo); o.mesh.position.x = o.tampa ? -e * 1.2 : 0; }
   for (const mk of marcasFuro) mk.mesh.position.z = mk.o.mesh.position.z + mk.z;
+  if (medPronto && medSel.length) limparMedida();
 }
 function setCut(on) {
   cutOn = on; $('bCut').setAttribute('aria-pressed', on);
   for (const o of objs) for (const m of [o.mesh, ...o.mesh.children]) { m.material.clippingPlanes = on ? [cut] : []; m.material.needsUpdate = true; }
 }
 function mostrar() {
+  if (medPronto) limparMedida();
   for (const o of objs) { scene.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh.material.dispose(); for (const c of o.mesh.children) c.material.dispose(); }
   objs = [];
   for (const p of res.pecas) {
@@ -1621,6 +1635,7 @@ function tag(el, ring, z) {
       b.style.top = (parseFloat(a.style.top) + 24) + 'px';
   }
   if (typeof reguasProntas !== 'undefined' && refs.visible) reguasDePonta();
+  if (medPronto) medirTick();
   renderer.render(scene, cam); requestAnimationFrame(tick);
 })();
 // ---------- referências: plano vertical + 3 réguas (X, Y, Z)
@@ -1758,14 +1773,14 @@ function montarGuias() {
 function atualizarGuias() { guias.visible = modoFuro; if (modoFuro) montarGuias(); }
 
 // ---------- modo furo
-let modoFuro = false, apertou = null;
+let modoFuro = false, apertou = null, modoMedir = false;
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 const marcaMat = new THREE.MeshBasicMaterial({color: 0xe4002b});
 const marcaRedonda = new THREE.SphereGeometry(1, 16, 12), marcaQuadrada = new THREE.BoxGeometry(1.6, 1.6, 1.6);
 const marca = new THREE.Mesh(marcaRedonda, marcaMat);
 marca.visible = false; scene.add(marca);
 function setFuro(on) {
-  modoFuro = on; canvas.classList.toggle('mira', on);
+  modoFuro = on; if (on && modoMedir) setMedir(false); canvas.classList.toggle('mira', on);
   $('bFuro2').setAttribute('aria-pressed', on); $('bFuro2').textContent = on ? 'Modo furo ligado (Esc sai)' : 'Furar com o mouse';
   if (!on) marca.visible = false;
   atualizarGuias();
@@ -1779,7 +1794,7 @@ function acertar(ev) {
     if (cutOn && h.point.y < 0) continue;            // parte escondida pelo corte
     const o = objs.find(o => o.mesh === h.object);
     const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null;
-    return {o, p: h.point, n};
+    return {o, p: h.point, n, face: h.face};
   }
   return null;
 }
@@ -1891,6 +1906,7 @@ canvas.addEventListener('pointerup', ev => {
   if (!apertou) return;
   const moveu = Math.hypot(ev.clientX - apertou[0], ev.clientY - apertou[1]); apertou = null;
   if (moveu > 5) return;                              // foi arraste para girar, não clique
+  if (modoMedir) { cliqueMedir(ev); return; }
   const a = acertar(ev); if (!a) return;
   if (!modoFuro) { ultimoPonto = a; selecionarModulo(a.o.grupo); return; }
   const pf = pontoFuro(a, ev.shiftKey);
@@ -1974,7 +1990,7 @@ function pontoArraste(ev, arr) {
   return {o: oAtual, p, n};
 }
 stage.addEventListener('pointerdown', ev => {
-  if (ev.button !== 0 || ev.target !== canvas) return;       // funciona também com o modo furo ligado
+  if (ev.button !== 0 || ev.target !== canvas || modoMedir) return;       // funciona também com o modo furo ligado
   const alvo = furoNoMouse(ev); if (!alvo) return;
   ev.stopPropagation(); ev.preventDefault();                 // não deixa a câmera girar
   arrasteFuro = {...alvo, antes: JSON.stringify(alvo.f), moveu: false};
@@ -1983,7 +1999,7 @@ stage.addEventListener('pointerdown', ev => {
   montarGuias(); guias.visible = true;                       // linhas de apoio (eixo e pontos médios) enquanto arrasta
 }, true);
 canvas.addEventListener('pointermove', ev => {
-  if (!arrasteFuro) { canvas.classList.toggle('pega', !!furoNoMouse(ev)); return; }
+  if (!arrasteFuro) { canvas.classList.toggle('pega', !modoMedir && !!furoNoMouse(ev)); return; }
   const a = pontoArraste(ev, arrasteFuro); if (!a) return;
   const f = arrasteFuro.f, pf = pontoFuro(a, ev.shiftKey), p = f.padrao || {}, n = Math.max(1, Math.round(+p.n || 1)), k = arrasteFuro.k;
   const tipo = f.tipo || 'radial', tipoNovo = pf.face ? 'face' : pf.axial ? 'axial' : 'radial';
@@ -2521,6 +2537,254 @@ function animarVoo() {
   cam.position.lerpVectors(voo.p0, voo.p1, s); ctl.target.lerpVectors(voo.t0v, voo.t1, s);
   if (k >= 1) voo = null;
 }
+// ---------- medir (régua, como no SolidWorks): clique em 1 ou 2 itens do 3D
+// itens: aresta reta (linha), aresta redonda (círculo: Ø), vértice, face plana, face cilíndrica (Ø) ou ponto
+const grpMed = new THREE.Group(), grpMedHover = new THREE.Group(); grpMed.renderOrder = 10; scene.add(grpMed, grpMedHover);
+const COR_MED = 0xff7a00, COR_HOVER = 0x1f9bff;
+let medSel = [], medLinha = null;
+function setMedir(on) {
+  modoMedir = on;
+  if (on && modoFuro) setFuro(false);
+  $('bMedir').setAttribute('aria-pressed', on);
+  canvas.classList.toggle('mira', on || modoFuro);
+  if (!on) { limparMedida(); limparGrupo(grpMedHover); }
+  $('medida').hidden = !on; if (on) mostrarMedida();
+}
+function limparGrupo(g) { for (const c of [...g.children]) { g.remove(c); c.geometry && c.geometry.dispose(); c.material && c.material.dispose(); } }
+function limparMedida() { medSel = []; medLinha = null; limparGrupo(grpMed); if (modoMedir) mostrarMedida(); $('tmed').style.display = 'none'; }
+// arestas "vivas" de cada peça (cache), com ligação entre as pontas para seguir a curva inteira
+function arestas(o) {
+  if (o.arestas) return o.arestas;
+  const pos = new THREE.EdgesGeometry(o.mesh.geometry, 20).getAttribute('position').array;
+  const n = pos.length / 6, chave = (i) => `${Math.round(pos[i] * 500)},${Math.round(pos[i + 1] * 500)},${Math.round(pos[i + 2] * 500)}`;
+  const no = new Map(), ponta = new Int32Array(n * 2);
+  let k = 0;
+  for (let s = 0; s < n; s++) for (let e = 0; e < 2; e++) {
+    const c = chave(s * 6 + e * 3); let id = no.get(c); if (id === undefined) { id = k++; no.set(c, id); }
+    ponta[s * 2 + e] = id;
+  }
+  const viz = Array.from({length: k}, () => []);
+  for (let s = 0; s < n; s++) { viz[ponta[s * 2]].push(s); viz[ponta[s * 2 + 1]].push(s); }
+  return (o.arestas = {pos, n, ponta, viz});
+}
+const vPonta = (A, s, e) => new THREE.Vector3(A.pos[s * 6 + e * 3], A.pos[s * 6 + e * 3 + 1], A.pos[s * 6 + e * 3 + 2]);
+// segue a aresta enquanto ela não dobra mais de 35° (um círculo inteiro, um lado reto)
+function cadeia(A, s0) {
+  const pts = [vPonta(A, s0, 0), vPonta(A, s0, 1)], usados = new Set([s0]);
+  let fechada = false;
+  for (const lado of [1, 0]) {
+    let s = s0, e = lado;
+    for (let passo = 0; passo < 600; passo++) {
+      const no = A.ponta[s * 2 + e], a = vPonta(A, s, 1 - e), b = vPonta(A, s, e), dir = b.clone().sub(a).normalize();
+      let melhor = -1, me = 0, mc = Math.cos(35 * Math.PI / 180);
+      for (const t of A.viz[no]) {
+        if (t === s) continue;
+        const et = A.ponta[t * 2] === no ? 1 : 0, d2 = vPonta(A, t, et).sub(vPonta(A, t, 1 - et)).normalize(), c = d2.dot(dir);
+        if (c > mc) { mc = c; melhor = t; me = et; }
+      }
+      if (melhor < 0) break;
+      if (usados.has(melhor)) { fechada = true; break; }
+      usados.add(melhor); s = melhor; e = me;
+      if (lado === 1) pts.push(vPonta(A, s, e)); else pts.unshift(vPonta(A, s, e));
+    }
+    if (fechada) break;
+  }
+  return {pts, fechada};
+}
+function circuloPor3(a, b, c) {
+  const ab = b.clone().sub(a), ac = c.clone().sub(a), n = ab.clone().cross(ac), n2 = n.lengthSq();
+  if (n2 < 1e-10) return null;
+  const centro = a.clone().add(n.clone().cross(ab).multiplyScalar(ac.lengthSq()).add(ac.clone().cross(n).multiplyScalar(ab.lengthSq())).divideScalar(2 * n2));
+  return {centro, r: centro.distanceTo(a), nrm: n.normalize()};
+}
+function classificarCadeia(pts, fechada, off) {
+  const w = pts.map(p => p.clone().add(off));
+  const a = w[0], b = w[w.length - 1], m = w.length;
+  const dir = b.clone().sub(a), L = dir.length();
+  if (!fechada && L > 1e-6) {
+    dir.normalize();
+    if (w.every(p => p.clone().sub(a).cross(dir).length() < 0.03)) return {tipo: 'linha', a, b, pts: w};
+  }
+  if (m >= 5) {
+    // pontas de um arco aberto podem cair fora do círculo (onde outra face corta a faceta): usa pontos de dentro
+    const i0 = fechada ? 0 : 1, i1 = fechada ? m - 1 : m - 2;
+    const c = circuloPor3(w[i0], w[Math.round((2 * i0 + i1) / 3)], w[Math.round((i0 + 2 * i1) / 3)]);
+    if (c && c.r > 0.2) {
+      const tol = Math.max(0.05, 0.02 * c.r);
+      if (w.slice(i0, i1 + 1).every(p => Math.abs(p.distanceTo(c.centro) - c.r) < tol && Math.abs(p.clone().sub(c.centro).dot(c.nrm)) < tol))
+        return {tipo: 'circulo', centro: c.centro, r: c.r, nrm: c.nrm, pts: w, fechada};
+    }
+  }
+  return null;
+}
+function mmPorPx(p) { return cam.position.distanceTo(p) * 2 * Math.tan(cam.fov * Math.PI / 360) / canvas.clientHeight; }
+function entidadeNoMouse(ev) {
+  const h = acertar(ev); if (!h) return null;
+  const o = h.o, off = o.mesh.position, tol = 9 * mmPorPx(h.p), A = arestas(o);
+  const pl = h.p.clone().sub(off);
+  // aresta mais perto do ponto (no espaço da peça)
+  let best = -1, bd = tol, seg = new THREE.Line3(), q = new THREE.Vector3();
+  for (let s = 0; s < A.n; s++) {
+    const i = s * 6, x0 = A.pos[i], y0 = A.pos[i + 1], z0 = A.pos[i + 2], x1 = A.pos[i + 3], y1 = A.pos[i + 4], z1 = A.pos[i + 5];
+    if (Math.min(x0, x1) - bd > pl.x || Math.max(x0, x1) + bd < pl.x || Math.min(y0, y1) - bd > pl.y || Math.max(y0, y1) + bd < pl.y || Math.min(z0, z1) - bd > pl.z || Math.max(z0, z1) + bd < pl.z) continue;
+    seg.start.set(x0, y0, z0); seg.end.set(x1, y1, z1); seg.closestPointToPoint(pl, true, q);
+    const d = q.distanceTo(pl); if (d < bd) { bd = d; best = s; }
+  }
+  if (best >= 0) {
+    const ch = cadeia(A, best), ent = classificarCadeia(ch.pts, ch.fechada, off);
+    if (ent && ent.tipo === 'linha') {
+      for (const v of [ent.a, ent.b]) if (v.distanceTo(h.p) < tol * 1.3) return {tipo: 'vertice', p: v.clone(), o};
+      return {...ent, o, p: h.p.clone()};
+    }
+    if (ent) return {...ent, o, p: h.p.clone()};
+  }
+  // face
+  const n = h.n ? h.n.clone().normalize() : null;
+  if (n) {
+    if (Math.abs(n.z) > 0.999) return {tipo: 'plano', p: h.p.clone(), n: new THREE.Vector3(0, 0, Math.sign(n.z)), o};
+    const rx = h.p.x - off.x, ry = h.p.y - off.y, r = Math.hypot(rx, ry);
+    if (r > 0.3 && Math.abs(n.z) < 0.02) {
+      const u = new THREE.Vector3(rx / r, ry / r, 0), c = Math.abs(n.dot(u));
+      if (c > 0.995) {
+        // raio verdadeiro: os vértices da faceta estão no círculo (o ponto clicado fica na corda, um pouco para dentro)
+        const pa = h.o.mesh.geometry.getAttribute('position'), f = h.face;
+        if (f) { let s = 0; for (const k of [f.a, f.b, f.c]) s += Math.hypot(pa.getX(k), pa.getY(k)); const rv = s / 3; if (Math.abs(rv - r) < 0.2) return {tipo: 'cilindro', r: rv, eixo: new THREE.Vector3(off.x, off.y, 0), p: h.p.clone(), o}; }
+        return {tipo: 'cilindro', r, eixo: new THREE.Vector3(off.x, off.y, 0), p: h.p.clone(), o};
+      }
+      if (c < 0.05) return {tipo: 'plano', p: h.p.clone(), n, o};      // face de aleta
+    }
+  }
+  return {tipo: 'ponto', p: h.p.clone(), o};
+}
+const NOME_ENT = {linha: 'aresta', circulo: 'aresta redonda', vertice: 'vértice', plano: 'face plana', cilindro: 'face cilíndrica', ponto: 'ponto'};
+const ancora = e => e.tipo === 'circulo' ? e.centro : e.tipo === 'linha' ? e.a.clone().add(e.b).multiplyScalar(0.5) : e.p;
+const paralelos = (u, v) => Math.abs(u.clone().normalize().dot(v.clone().normalize())) > 0.9995;
+const angulo = (u, v) => { const c = Math.abs(u.clone().normalize().dot(v.clone().normalize())); return Math.acos(Math.min(1, c)) * 180 / Math.PI; };
+// devolve {itens: [[rótulo, valor]], seg: [p1, p2] para desenhar a cota, principal: texto da etiqueta}
+function calcularMedida(S) {
+  const mm = v => fmt(v, 2) + ' mm', it = [];
+  if (S.length === 1) {
+    const a = S[0];
+    if (a.tipo === 'circulo') it.push(['Diâmetro', 'Ø ' + mm(2 * a.r)], ['Raio', mm(a.r)]);
+    else if (a.tipo === 'cilindro') it.push(['Diâmetro', 'Ø ' + mm(2 * a.r)], ['Raio', mm(a.r)]);
+    else if (a.tipo === 'linha') it.push(['Comprimento', mm(a.a.distanceTo(a.b))]);
+    else if (a.tipo === 'plano' && Math.abs(a.n.z) > 0.99) it.push(['Altura (Z)', mm(a.p.z)]);
+    else it.push(['X', mm(a.p.x)], ['Y', mm(a.p.y)], ['Z', mm(a.p.z)]);
+    return {itens: it, principal: it[0][1].replace(/^.*?: /, ''), seg: null};
+  }
+  const [a, b] = S;
+  const pontoPlano = (q, pl) => { const d = q.clone().sub(pl.p).dot(pl.n); return {d: Math.abs(d), seg: [q.clone(), q.clone().addScaledVector(pl.n, -d)]}; };
+  const pontoLinha = (q, ln) => { const l = new THREE.Line3(ln.a, ln.b), f = new THREE.Vector3(); l.closestPointToPoint(q, false, f); return {d: q.distanceTo(f), seg: [q.clone(), f]}; };
+  const dirDe = e => e.tipo === 'linha' ? e.b.clone().sub(e.a) : e.tipo === 'circulo' ? e.nrm : e.tipo === 'cilindro' ? new THREE.Vector3(0, 0, 1) : e.n;
+  const tipos = [a.tipo, b.tipo].sort().join('+');
+  let r = null;
+  const umDe = t => a.tipo === t ? [a, b] : [b, a];
+  if (tipos === 'plano+plano') {
+    if (paralelos(a.n, b.n)) { const m = pontoPlano(b.p, a); r = {itens: [['Distância', mm(m.d)]], seg: m.seg}; }
+    else r = {itens: [['Ângulo', fmt(angulo(a.n, b.n), 1) + '°']], seg: [a.p, b.p]};
+  } else if (tipos === 'linha+linha') {
+    const da = dirDe(a), db = dirDe(b);
+    if (paralelos(da, db)) { const m = pontoLinha(ancora(b), a); r = {itens: [['Distância', mm(m.d)]], seg: m.seg}; }
+    else {
+      const l1 = new THREE.Line3(a.a, a.b), l2 = new THREE.Line3(b.a, b.b), p1 = new THREE.Vector3(), p2 = new THREE.Vector3();
+      // menor distância entre os dois segmentos (amostrando)
+      let bd = Infinity; for (let k = 0; k <= 50; k++) { l1.at(k / 50, p1); l2.closestPointToPoint(p1, true, p2); const d = p1.distanceTo(p2); if (d < bd) { bd = d; r = {seg: [p1.clone(), p2.clone()]}; } }
+      r.itens = [['Ângulo', fmt(angulo(da, db), 1) + '°'], ['Menor distância', mm(bd)]];
+    }
+  } else if (tipos === 'circulo+circulo') {
+    const d = b.centro.clone().sub(a.centro), coax = paralelos(a.nrm, b.nrm) && d.clone().cross(a.nrm.clone().normalize()).length() < 0.05;
+    r = {itens: coax ? [['Distância (no eixo)', mm(d.length())], ['Ø 1', 'Ø ' + mm(2 * a.r)], ['Ø 2', 'Ø ' + mm(2 * b.r)]]
+      : [['Centro a centro', mm(d.length())], ['ΔX', mm(Math.abs(d.x))], ['ΔY', mm(Math.abs(d.y))], ['ΔZ', mm(Math.abs(d.z))], ['Ø 1', 'Ø ' + mm(2 * a.r)], ['Ø 2', 'Ø ' + mm(2 * b.r)]],
+      seg: [a.centro, b.centro]};
+  } else if (tipos === 'cilindro+cilindro') {
+    r = {itens: [['Espessura (Δ raio)', mm(Math.abs(a.r - b.r))], ['Ø 1', 'Ø ' + mm(2 * a.r)], ['Ø 2', 'Ø ' + mm(2 * b.r)]],
+      seg: [a.p, a.p.clone().sub(a.eixo).setZ(0).normalize().multiplyScalar(b.r).add(a.eixo).setZ(a.p.z)]};
+  } else if (a.tipo === 'plano' || b.tipo === 'plano') {
+    const [pl, o] = umDe('plano');
+    if ((o.tipo === 'linha' || o.tipo === 'circulo') && !paralelos(dirDe(o), pl.n) && o.tipo === 'linha' && Math.abs(dirDe(o).normalize().dot(pl.n)) > 0.01)
+      r = {itens: [['Ângulo com a face', fmt(90 - angulo(dirDe(o), pl.n), 1) + '°']], seg: [ancora(o), pl.p]};
+    else if (o.tipo === 'cilindro' && Math.abs(pl.n.z) < 0.01) {
+      const dEixo = Math.abs(o.eixo.clone().setZ(pl.p.z).sub(pl.p).dot(pl.n));
+      const m = pontoPlano(o.p, pl); r = {itens: [['Do eixo até a face', mm(dEixo)], ['Da superfície até a face', mm(m.d)]], seg: m.seg};
+    } else { const m = pontoPlano(ancora(o), pl); r = {itens: [['Distância', mm(m.d)]], seg: m.seg}; }
+    if (o.tipo === 'circulo') r.itens.push(['Ø', 'Ø ' + mm(2 * o.r)]);
+  } else if (a.tipo === 'linha' || b.tipo === 'linha') {
+    const [ln, o] = umDe('linha'); const m = pontoLinha(ancora(o), ln); r = {itens: [['Distância', mm(m.d)]], seg: m.seg};
+    if (o.tipo === 'circulo') r.itens.push(['Ø', 'Ø ' + mm(2 * o.r)]);
+  } else if (a.tipo === 'cilindro' || b.tipo === 'cilindro') {
+    const [cl, o] = umDe('cilindro'), q = ancora(o), rq = Math.hypot(q.x - cl.eixo.x, q.y - cl.eixo.y);
+    const naSup = q.clone().sub(cl.eixo).setZ(0).normalize().multiplyScalar(cl.r).add(cl.eixo).setZ(q.z);
+    r = {itens: [['Até a superfície', mm(Math.abs(rq - cl.r))], ['Até o eixo', mm(rq)], ['Ø', 'Ø ' + mm(2 * cl.r)]], seg: [q.clone(), naSup]};
+  } else {
+    const p = ancora(a), q = ancora(b), d = q.clone().sub(p);
+    r = {itens: [['Distância', mm(d.length())], ['ΔX', mm(Math.abs(d.x))], ['ΔY', mm(Math.abs(d.y))], ['ΔZ', mm(Math.abs(d.z))]], seg: [p, q]};
+    for (const [k, e] of [[1, a], [2, b]]) if (e.tipo === 'circulo') r.itens.push([`Ø ${k}`, 'Ø ' + mm(2 * e.r)]);
+  }
+  r.principal = r.itens[0][1];
+  return r;
+}
+function linhaMat(cor, op = 1) { return new THREE.LineBasicMaterial({color: cor, depthTest: false, transparent: true, opacity: op}); }
+function desenharEntidade(e, g, cor) {
+  const add = o => { o.renderOrder = 10; g.add(o); };
+  if (e.tipo === 'linha' || e.tipo === 'circulo') {
+    const pts = e.pts || [e.a, e.b];
+    add(new (e.fechada ? THREE.LineLoop : THREE.Line)(new THREE.BufferGeometry().setFromPoints(pts), linhaMat(cor)));
+    // contorno mais grosso: repete deslocado um pouco
+    for (const d of [0.12, -0.12]) add(new (e.fechada ? THREE.LineLoop : THREE.Line)(new THREE.BufferGeometry().setFromPoints(pts.map(p => p.clone().addScalar(d))), linhaMat(cor)));
+  } else if (e.tipo === 'cilindro') {
+    const pts = []; for (let k = 0; k <= 64; k++) { const t = k / 64 * 2 * Math.PI; pts.push(new THREE.Vector3(e.eixo.x + e.r * Math.cos(t), e.eixo.y + e.r * Math.sin(t), e.p.z)); }
+    add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), linhaMat(cor)));
+  } else if (e.tipo === 'plano') {
+    const s = 14 * mmPorPx(e.p) * 3, u = Math.abs(e.n.z) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), v = e.n.clone().cross(u).normalize();
+    const c = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => e.p.clone().addScaledVector(u, i * s / 2).addScaledVector(v, j * s / 2));
+    const geo = new THREE.BufferGeometry().setFromPoints([c[0], c[1], c[2], c[0], c[2], c[3]]);
+    add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color: cor, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthTest: false})));
+    add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c), linhaMat(cor)));
+  }
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({color: cor, depthTest: false}));
+  const p = e.tipo === 'circulo' ? e.centro : e.p; bola.position.copy(p); const s = 4 * mmPorPx(p); bola.scale.set(s, s, s); add(bola);
+}
+function mostrarMedida() {
+  const box = $('medidaCorpo'); box.textContent = '';
+  if (!medSel.length) { box.innerHTML = '<p class="note">Clique numa aresta, face ou ponto. Clique num segundo item para medir a distância entre os dois.</p>'; return; }
+  const r = calcularMedida(medSel);
+  const sel = document.createElement('p'); sel.className = 'note'; sel.textContent = medSel.map(e => NOME_ENT[e.tipo]).join(' + ');
+  const dl = document.createElement('dl');
+  for (const [k, v] of r.itens) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
+  box.append(sel, dl);
+  limparGrupo(grpMed);
+  for (const e of medSel) desenharEntidade(e, grpMed, COR_MED);
+  medLinha = null;
+  if (r.seg && r.seg[0].distanceTo(r.seg[1]) > 1e-6) {
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(r.seg), linhaMat(COR_MED)); l.renderOrder = 11; grpMed.add(l);
+    medLinha = {meio: r.seg[0].clone().add(r.seg[1]).multiplyScalar(0.5), txt: r.principal};
+  } else medLinha = {meio: (medSel[0].tipo === 'circulo' ? medSel[0].centro : medSel[0].p).clone(), txt: r.principal};
+}
+function cliqueMedir(ev) {
+  const e = entidadeNoMouse(ev);
+  if (!e) { limparMedida(); return; }
+  if (medSel.length >= 2) medSel = [];
+  medSel.push(e); limparGrupo(grpMedHover); mostrarMedida();
+}
+canvas.addEventListener('pointermove', ev => {
+  if (!modoMedir || ev.buttons) return;
+  limparGrupo(grpMedHover);
+  const e = entidadeNoMouse(ev); if (e) desenharEntidade(e, grpMedHover, COR_HOVER);
+  canvas.title = e ? NOME_ENT[e.tipo] : '';
+});
+canvas.addEventListener('pointerleave', () => limparGrupo(grpMedHover));
+function medirTick() {
+  const el = $('tmed');
+  if (!modoMedir || !medLinha) { el.style.display = 'none'; return; }
+  const v = medLinha.meio.clone().project(cam);
+  el.textContent = medLinha.txt; el.style.display = 'block';
+  el.style.left = ((v.x + 1) / 2 * stage.clientWidth) + 'px'; el.style.top = ((1 - v.y) / 2 * stage.clientHeight) + 'px';
+}
+$('bMedir').addEventListener('click', () => setMedir(!modoMedir));
+$('medFechar').addEventListener('click', () => setMedir(false));
+$('medLimpar').addEventListener('click', limparMedida);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modoMedir) setMedir(false); });
+var medPronto = true;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modoFuro) { setFuro(false); $('tconc').style.display = 'none'; } });
 $('bFuro2').addEventListener('click', () => setFuro(!modoFuro));
 $('ex').addEventListener('input', () => {
