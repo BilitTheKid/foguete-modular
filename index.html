@@ -875,7 +875,7 @@ function criar(wasm) {
     const pts = [[g.RI - 0.3, 0], [g.R, 0], ...ext.slice(1), [0, zc], ...inner, [g.RI - 0.3, 1]];
     const [ac, riAc, zmin] = acopladorInferior(g, abaixo, fechada);
     g.autos.push({z: zmin + 6});
-    return corteMacho(g, rev(pts).add(ac), abaixo);
+    return rev(pts).add(ac);   // a rosca da ogiva nunca leva corte (não vale a pena: nada passa por ela)
   }
 
   // ---------------- montagem
