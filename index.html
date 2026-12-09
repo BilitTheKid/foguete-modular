@@ -645,7 +645,13 @@ function criar(wasm) {
   // ---------------- juntas
   // corte no macho: feito depois de juntar o encaixe com o corpo do módulo, para o topo em 45° pegar a borda de cima também
   // junta fechada: a tampa do macho já bloqueia, ele fica sem corte
-  const corteMacho = (g, m, junta) => g.corte > 0 && junta === 'rosca' && !g.fechAbaixo ? m.subtract(rasgo(g, -g.tl - 1, 0.7)) : m;
+  // No macho, o ombro (rampa entre o encaixe e o tubo) também sai na faixa do corte: senão sobra uma aba solta no ar.
+  // O topo do corte vira então a borda do tubo (1 mm de largura), uma ponte curta de lado a lado do corte.
+  const corteMacho = (g, m, junta) => {
+    if (!(g.corte > 0 && junta === 'rosca' && !g.fechAbaixo)) return m;
+    const z0 = -g.tl - 1, w = g.corte / 2, ombro = caixa(-g.R - 1, g.R + 1, -w, w, z0, 0).rotate([0, 0, g.corteAng]);
+    return m.subtract(rasgo(g, z0, 0.7)).subtract(ombro);
+  };
   function acopladorInferior(g, junta, fechada = false) {
     const [m, ri, zmin] = acopladorBase(g, junta);
     // junta fechada: parede de 1,6 mm no fundo do encaixe (fica na mesa, imprime sem suporte)
