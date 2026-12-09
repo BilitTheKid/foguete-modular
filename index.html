@@ -154,7 +154,7 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .furo .seta svg{width:18px;height:18px;transition:transform .15s}.furo:not(.fechado) .seta svg{transform:rotate(180deg)}
 #c.pega,#c.mira.pega{cursor:grab}#c.pegando{cursor:grabbing}
 .fctr{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
-.fpad{border-top:1px dashed var(--rule);padding-top:6px}
+.fpad,.fpos{border-top:1px dashed var(--rule);padding-top:6px}
 .fc select{min-height:32px;font-size:14px;padding:3px 6px}
 .fc{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}
 .fc .stp>button{min-height:32px;width:28px;font-size:17px}.fc input{min-height:32px;font-size:14px}
@@ -1254,6 +1254,7 @@ function desenharFuros() {
       spr.addEventListener('change', () => { if (spr.value === 'peca') delete furo.passa; else furo.passa = spr.value; desenharFuros(); agendar(0); });
       lpr.append(tpr, spr); ctr.append(lpr);
       row.append(ctr);
+      row.append(camposPosicao(furo, rotulo, campo));   // posição com cota de referência
       // padrão linear / circular
       const pad = furo.padrao || (furo.padrao = {tipo: 'nenhum', n: 4, passo: 10});
       const pr = document.createElement('div'); pr.className = 'fctr fpad';
@@ -1292,6 +1293,7 @@ function desenharFuros() {
       : `${k + 1}. ${mod} · ${zt} · ${fmt(f.ang)}°${conc}`;
     linha(desc, 'furo ' + (k + 1), () => {
       P.furos.splice(k, 1);
+      refsAoApagar(k);
       for (const g of P.furos) { if (g.conc === k) delete g.conc; else if (g.conc > k) g.conc--; }
       desenharFuros(); agendar(0);
     }, f);
@@ -1761,11 +1763,118 @@ function copiasFuro(f) {           // mesma regra dos padrões linear e circular
   }
   return out;
 }
+// ---------- cotas de referência dos furos (como no SolidWorks): a posição do furo é medida a partir de outra coisa
+// e acompanha essa coisa quando ela muda (comprimento do módulo, outro furo, número de aletas).
+// furo.ref = {z: {tipo: 'base'|'topo'|'meio'|'foguete'|'furo', k, v}, a: {tipo: 'aleta'|'guia'|'furo', k, v}}
+const REF_Z = {base: 'base do módulo', topo: 'topo do módulo', meio: 'meio do módulo', foguete: 'base do foguete'};
+const REF_A = {aleta: 'aleta 1', guia: 'guia (canudo)'};
+const baseP = m => P.modulos.slice(0, m).reduce((s, x) => s + (+x.comprimento || 0), 0);
+const r1 = v => Math.round(v * 10) / 10;
+const ang180 = a => { a = ((a % 360) + 360) % 360; return a > 180 ? a - 360 : a; };
+const angFuro = g => g.tipo === 'axial' ? Math.atan2(g.y, g.x) * 180 / Math.PI : (+g.ang || 0);
+function origemZ(f, r) {          // altura da origem, no sistema do módulo do furo
+  const L = +(P.modulos[f.modulo] || {}).comprimento || 0;
+  if (r.tipo === 'topo') return L;
+  if (r.tipo === 'meio') return L / 2;
+  if (r.tipo === 'foguete') return -baseP(f.modulo);
+  if (r.tipo === 'furo') { const g = P.furos[r.k]; return g ? baseP(g.modulo) + g.z - baseP(f.modulo) : 0; }
+  return 0;
+}
+const sinalZ = r => r.tipo === 'topo' ? -1 : 1;      // do topo: mede para baixo
+function origemA(r) {
+  if (r.tipo === 'guia') return 180 / Math.round(P.aletas.quantidade);
+  if (r.tipo === 'furo') { const g = P.furos[r.k]; return g ? angFuro(g) : 0; }
+  return 0;
+}
+// valor da cota a partir da posição atual (usado ao arrastar ou ao trocar a referência)
+function cotaZ(f, r) { return r1(sinalZ(r) * (f.z - origemZ(f, r))); }
+function cotaA(f, r) { return r1(ang180(angFuro(f) - origemA(r))); }
+function refDe(f) {
+  f.ref = f.ref || {};
+  if (!f.ref.z) f.ref.z = {tipo: 'base', v: f.z};
+  if (!f.ref.a) f.ref.a = {tipo: 'aleta', v: r1(ang180(angFuro(f)))};
+  return f.ref;
+}
+// recalcula as posições pelas cotas (furos só se referem a furos anteriores, então uma passada basta)
+function aplicarRefs() {
+  let mudou = false;
+  (P.furos || []).forEach(f => {
+    const R = f.ref; if (!R) return;
+    if (R.z && f.tipo !== 'axial') { const z = r1(origemZ(f, R.z) + sinalZ(R.z) * +R.z.v); if (z !== f.z) { f.z = z; mudou = true; } }
+    if (R.a && f.tipo !== 'face') {
+      const a = origemA(R.a) + +R.a.v;
+      if (f.tipo === 'axial') {
+        const rr = Math.hypot(f.x, f.y), t = a * Math.PI / 180, x = r1(rr * Math.cos(t)), y = r1(rr * Math.sin(t));
+        if (rr > 0.05 && (x !== f.x || y !== f.y)) { f.x = x; f.y = y; mudou = true; }
+      } else { const an = r1(((a % 360) + 360) % 360); if (an !== f.ang) { f.ang = an; mudou = true; } }
+    }
+  });
+  return mudou;
+}
+// depois de arrastar/criar: a cota guarda a nova posição (mesma referência)
+function atualizarCotas(f) {
+  if (!f.ref) return;
+  if (f.ref.z && f.tipo !== 'axial') f.ref.z.v = cotaZ(f, f.ref.z);
+  if (f.ref.a && f.tipo !== 'face') f.ref.a.v = cotaA(f, f.ref.a);
+}
+// furo k apagado: quem media a partir dele passa a medir da base / da aleta 1 (sem sair do lugar)
+function refsAoApagar(k) {
+  for (const g of P.furos || []) {
+    if (!g.ref) continue;
+    for (const eixo of ['z', 'a']) {
+      const r = g.ref[eixo]; if (!r || r.tipo !== 'furo') continue;
+      if (r.k === k) { g.ref[eixo] = eixo === 'z' ? {tipo: 'base', v: g.z} : {tipo: 'aleta', v: r1(ang180(angFuro(g)))}; }
+      else if (r.k > k) r.k--;
+    }
+  }
+}
+// campos de posição no cartão do furo
+function camposPosicao(furo, rotulo, campo) {
+  const i = P.furos.indexOf(furo), R = refDe(furo), box = document.createElement('div'); box.className = 'fctr fpos';
+  const seletor = (opcoes, atual, aria, ao) => {
+    const l = document.createElement('label'); l.className = 'fc';
+    const t = document.createElement('span'); t.textContent = 'A partir de';
+    const s = document.createElement('select'); s.setAttribute('aria-label', aria);
+    for (const [v, txt] of opcoes) s.add(new Option(txt, v));
+    s.value = atual; s.addEventListener('change', () => ao(s.value)); l.append(t, s); return l;
+  };
+  const anteriores = filtro => P.furos.map((g, j) => [g, j]).filter(([g, j]) => j < i && filtro(g)).map(([g, j]) => [`furo:${j}`, `furo ${j + 1}`]);
+  const chave = r => r.tipo === 'furo' ? `furo:${r.k}` : r.tipo;
+  const deChave = c => c.startsWith('furo:') ? {tipo: 'furo', k: +c.slice(5)} : {tipo: c};
+  if (furo.tipo !== 'axial') {
+    box.append(campo(R.z.tipo === 'furo' ? 'Altura (mm, + acima)' : R.z.tipo === 'topo' ? 'Altura (mm, para baixo)' : 'Altura (mm)', R.z.v, '0.5', null,
+      v => { R.z.v = v; aplicarRefs(); destacarFuro(furo); agendar(700); }, 'Altura do ' + rotulo));
+    box.append(seletor([...Object.entries(REF_Z), ...anteriores(g => g.tipo !== 'axial')], chave(R.z), 'Referência da altura do ' + rotulo,
+      c => { furo.ref.z = {...deChave(c), v: 0}; furo.ref.z.v = cotaZ(furo, furo.ref.z); desenharFuros(); destacarFuro(furo); }));
+  }
+  if (furo.tipo !== 'face') {
+    if (furo.tipo === 'axial') box.append(campo('Do eixo (mm)', r1(Math.hypot(furo.x, furo.y)), '0.5', 0,
+      v => { const t = Math.atan2(furo.y, furo.x) || 0; furo.x = r1(v * Math.cos(t)); furo.y = r1(v * Math.sin(t)); if (v < 0.05) { furo.x = 0; furo.y = 0; } agendar(700); }, 'Distância do eixo do ' + rotulo));
+    box.append(campo('Ângulo (°)', R.a.v, '5', null, v => { R.a.v = v; aplicarRefs(); destacarFuro(furo); agendar(700); }, 'Ângulo do ' + rotulo));
+    box.append(seletor([...Object.entries(REF_A), ...anteriores(g => g.tipo !== 'face')], chave(R.a), 'Referência do ângulo do ' + rotulo,
+      c => { furo.ref.a = {...deChave(c), v: 0}; furo.ref.a.v = cotaA(furo, furo.ref.a); desenharFuros(); destacarFuro(furo); }));
+  }
+  return box;
+}
+// cota desenhada no 3D (linha laranja da origem até o furo) quando o cartão está em destaque
+const matCota = new THREE.LineBasicMaterial({color: 0xff7a00, depthTest: false});
+function desenharCota(f, x0, z0) {
+  if (!f.ref || !f.ref.z || f.tipo === 'axial') return;
+  const R = P.diametro / 2, a = (f.tipo === 'face' ? Math.atan2(f.y, f.x) * 180 / Math.PI : f.ang) * Math.PI / 180;
+  const rr = (f.tipo === 'face' ? Math.hypot(f.x, f.y) : R) + 4, c = Math.cos(a), s = Math.sin(a);
+  const zo = z0 + origemZ(f, f.ref.z), zf = z0 + f.z;
+  if (Math.abs(zf - zo) < 0.05) return;
+  const pts = [new THREE.Vector3(x0 + (rr - 3) * c, (rr - 3) * s, zo), new THREE.Vector3(x0 + (rr + 2) * c, (rr + 2) * s, zo),
+    new THREE.Vector3(x0 + rr * c, rr * s, zo), new THREE.Vector3(x0 + rr * c, rr * s, zf),
+    new THREE.Vector3(x0 + (rr + 2) * c, (rr + 2) * s, zf), new THREE.Vector3(x0 + (rr - 3) * c, (rr - 3) * s, zf)];
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matCota); l.renderOrder = 12; destaque.add(l);
+}
 function limparDestaque() { for (const c of [...destaque.children]) { destaque.remove(c); c.geometry.dispose(); } }
 function destacarFuro(f) {
   limparDestaque();
   const o = objs.find(o => o.grupo === f.modulo && !o.tampa); if (!o || !o.mesh.visible) return;
   const R = P.diametro / 2, z0 = o.mesh.position.z, x0 = o.mesh.position.x;
+  desenharCota(f, x0, z0);
   const anel = d => new THREE.Mesh(new THREE.TorusGeometry(d / 2 + 1.2, 0.7, 10, 40), matDestaque);
   const atravessa = f.passa === 'tudo' || f.passa === 'inteira';
   for (const c of copiasFuro(f)) {
@@ -2055,6 +2164,7 @@ canvas.addEventListener('pointermove', ev => {
     if (tipo === 'face') f.na = Math.round((((pf.na - circ) % 360) + 360) % 360);
   }
   if (pf.conc !== -1) f.conc = pf.conc; else delete f.conc;
+  atualizarCotas(f); aplicarRefs();
   arrasteFuro.moveu = true;
   destacarFuro(f);
   const tc = $('tconc'), rc = canvas.getBoundingClientRect();
@@ -2882,6 +2992,7 @@ async function gerar() {
   try {
     const t0 = performance.now();
     const Gn = await novoG();
+    if (aplicarRefs() && !$('furos').contains(document.activeElement)) desenharFuros();   // cotas: furos acompanham o que mudou
     const r = Gn.gerar(P), a = Gn.analisar(P, r);
     if (minha !== geracao) return;          // chegou uma mudança mais nova
     G = Gn; res = r; an = a;
