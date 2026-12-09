@@ -308,39 +308,69 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
  <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#d23c2f"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c3 3 4.5 7 4.5 11L12 16l-4.5-3C7.5 9 9 5 12 2z"/><circle cx="12" cy="9" r="1.6"/><path d="M7.5 13L5 17.5h3.5M16.5 13l2.5 4.5h-3.5M10.5 18.5L12 22l1.5-3.5"/></svg>Foguete</span></summary>
   <div class="corpo">
- <div class="g2">
-  <label class="f">Diâmetro interno (mm)<input type="number" step="0.5" min="10" data-k="diametro_interno"></label>
-  <label class="f">Espessura (mm)<input type="number" step="0.1" min="0.6" data-k="parede"></label>
-  <p class="note" id="dext" style="grid-column:1 / 3;margin:0">Diâmetro externo: —</p>
-  <label class="f">Material (g/cm³)<select data-k="material"><option value="PLA">PLA · 1,24</option><option value="PETG">PETG · 1,27</option><option value="ABS">ABS · 1,04</option><option value="ASA">ASA · 1,07</option><option value="TPU">TPU · 1,21</option><option value="Nylon">Nylon (PA) · 1,14</option><option value="PC">PC · 1,20</option><option value="PLA-CF">PLA-CF · 1,29</option><option value="LW-PLA">LW-PLA · 0,80</option><option value="custom">Personalizado</option></select></label>
-  <label class="f" id="campoDens">Densidade (g/cm³)<input type="number" step="0.01" min="0.1" data-k="densidade"></label>
-  <label class="f">Formato da ogiva<select data-k="ogiva_formato"><option value="tangente">Ogiva tangente</option><option value="conica">Cônica</option><option value="parabolica">Parabólica</option></select></label>
+
+ <div class="grupo" style="--gc:#d23c2f">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="6" ry="2.5"/><path d="M6 5v14c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5"/><path d="M9.5 5h5"/></svg>Tubo</div>
+  <p class="gd">O diâmetro interno é a medida principal: encaixes e aletas se ajustam a ele.</p>
+  <div class="g2">
+   <label class="f">Diâmetro interno (mm)<input type="number" step="0.5" min="10" data-k="diametro_interno"></label>
+   <label class="f">Espessura (mm)<input type="number" step="0.1" min="0.6" data-k="parede"></label>
+   <p class="note" id="dext" style="grid-column:1 / 3;margin:0">Diâmetro externo: —</p>
+  </div>
+ </div>
+
+ <div class="grupo" style="--gc:#8a6d3b">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6"/></svg>Material</div>
+  <p class="gd">Usado para calcular a massa das peças.</p>
+  <div class="g2">
+   <label class="f">Material (g/cm³)<select data-k="material"><option value="PLA">PLA · 1,24</option><option value="PETG">PETG · 1,27</option><option value="ABS">ABS · 1,04</option><option value="ASA">ASA · 1,07</option><option value="TPU">TPU · 1,21</option><option value="Nylon">Nylon (PA) · 1,14</option><option value="PC">PC · 1,20</option><option value="PLA-CF">PLA-CF · 1,29</option><option value="LW-PLA">LW-PLA · 0,80</option><option value="custom">Personalizado</option></select></label>
+   <label class="f" id="campoDens">Densidade (g/cm³)<input type="number" step="0.01" min="0.1" data-k="densidade"></label>
+  </div>
+ </div>
+
+ <div class="grupo" style="--gc:#e8a21b">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C8 6 7 12 7 20h10c0-8-1-14-5-18z"/><path d="M7 20h10"/></svg>Ogiva</div>
+  <div class="g2">
+   <label class="f" style="grid-column:1 / 3">Formato da ogiva<select data-k="ogiva_formato"><option value="tangente">Ogiva tangente</option><option value="conica">Cônica</option><option value="parabolica">Parabólica</option></select></label>
+  </div>
  </div>
   </div>
  </details>
  <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#e07a10"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/></svg>Motor</span></summary>
   <div class="corpo">
- <div class="g2">
-  <label class="f">Diâmetro (mm)<select data-k="motor.diametro"><option value="13">13 (mini A)</option><option value="18">18 (A, B, C)</option><option value="24">24 (D, E)</option><option value="29">29 (F, G)</option></select></label>
-  <label class="f">Comprimento (mm)<input type="number" step="1" data-k="motor.comprimento"></label>
-  <label class="f">Massa (g)<input type="number" step="1" data-k="motor.massa"></label>
-  <label class="f">Sobra para fora (mm)<input type="number" step="1" data-k="motor.sobra"></label>
+
+ <div class="grupo" style="--gc:#e07a10">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="11" rx="1"/><path d="M8 6h8"/><path d="M9.5 13l-1 2.5h7l-1-2.5"/><path d="M12 16c-1.8 1.6-1.2 3.6 0 6 1.2-2.4 1.8-4.4 0-6z"/></svg>Motor</div>
+  <p class="gd">Medidas do motor comprado (o 18 mm serve para A, B e C).</p>
+  <div class="g2">
+   <label class="f">Diâmetro (mm)<select data-k="motor.diametro"><option value="13">13 (mini A)</option><option value="18">18 (A, B, C)</option><option value="24">24 (D, E)</option><option value="29">29 (F, G)</option></select></label>
+   <label class="f">Comprimento (mm)<input type="number" step="1" data-k="motor.comprimento"></label>
+   <label class="f">Massa (g)<input type="number" step="1" data-k="motor.massa"></label>
+   <label class="f">Sobra para fora (mm)<input type="number" step="1" data-k="motor.sobra"></label>
+  </div>
  </div>
- <div class="gsub sem-linha" style="--gc:#e07a10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 12h4l3-3 3 3h4"/><path d="M12 15v4"/></svg>Batente do motor</div>
- <div class="g2">
-  <label class="f">Batente<select data-k="batente.ativo"><option value="1">Com batente</option><option value="0">Sem batente</option></select></label>
-  <label class="f">Altura (mm da base)<input type="number" step="1" min="0" data-k="batente.altura"></label>
-  <label class="f">Espessura (mm)<input type="number" step="0.5" min="0.6" data-k="batente.espessura"></label>
-  <label class="f">Furo central (mm)<input type="number" step="1" min="2" data-k="batente.furo"></label>
+
+ <div class="grupo" style="--gc:#e07a10">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 12h4l3-3 3 3h4"/><path d="M12 15v4"/></svg>Batente</div>
+  <p class="gd">Anel que segura o motor para ele não subir. Tem 45° por baixo: imprime sem suporte.</p>
+  <div class="g2">
+   <label class="f">Batente<select data-k="batente.ativo"><option value="1">Com batente</option><option value="0">Sem batente</option></select></label>
+   <label class="f">Altura (mm da base)<input type="number" step="1" min="0" data-k="batente.altura"></label>
+   <label class="f">Espessura (mm)<input type="number" step="0.5" min="0.6" data-k="batente.espessura"></label>
+   <label class="f">Furo central (mm)<input type="number" step="1" min="2" data-k="batente.furo"></label>
+  </div>
  </div>
- <div class="gsub sem-linha" style="--gc:#e07a10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6"/><circle cx="12" cy="12" r="3"/><path d="M12 15c0 4-4 3-4 6M14.5 13.5C19 15 20 19 17 21"/></svg>Ponto do barbante do paraquedas</div>
- <div class="g2">
-  <label class="f">Ponto<select data-k="ancora.ativo"><option value="1">Com ponto</option><option value="0">Sem ponto</option></select></label>
-  <label class="f">Furo do barbante (mm)<input type="number" step="0.5" min="1.5" data-k="ancora.furo"></label>
-  <label class="f">Altura da aba (topo, mm)<input type="number" step="1" min="0" data-k="ancora.altura"></label>
-  <label class="f">Ângulo (°)<input type="number" step="15" data-k="ancora.angulo"></label>
-  <p class="note" style="grid-column:1 / 3;margin:0">Aba dentro do tubo do motor, acima do batente. O furo entra pelo topo da aba e sai virado para o centro do tubo: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (logo abaixo do encaixe de cima). Ângulo 0 = na linha da aleta 1, onde a parede é mais firme.</p>
+
+ <div class="grupo" style="--gc:#e07a10">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6"/><circle cx="12" cy="12" r="3"/><path d="M12 15c0 4-4 3-4 6M14.5 13.5C19 15 20 19 17 21"/></svg>Ponto do barbante<span class="gtag">paraquedas</span></div>
+  <p class="gd">Aba acima do batente. O furo entra pelo topo e sai virado para o centro: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático; ângulo 0 = na linha da aleta 1.</p>
+  <div class="g2">
+   <label class="f">Ponto<select data-k="ancora.ativo"><option value="1">Com ponto</option><option value="0">Sem ponto</option></select></label>
+   <label class="f">Furo do barbante (mm)<input type="number" step="0.5" min="1.5" data-k="ancora.furo"></label>
+   <label class="f">Altura da aba (topo, mm)<input type="number" step="1" min="0" data-k="ancora.altura"></label>
+   <label class="f">Ângulo (°)<input type="number" step="15" data-k="ancora.angulo"></label>
+  </div>
  </div>
   </div>
  </details>
@@ -355,32 +385,49 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
  <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#c42f8a"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v20"/><path d="M8 7l11 9v6H8"/></svg>Aletas</span></summary>
   <div class="corpo">
- <div class="g2">
-  <label class="f">Quantidade<select data-k="aletas.quantidade"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-  <label class="f">Espessura (mm)<input type="number" step="0.1" data-k="aletas.espessura"></label>
-  <label class="f">Raiz (mm)<input type="number" step="1" data-k="aletas.raiz"></label>
-  <label class="f">Ponta (mm)<input type="number" step="1" data-k="aletas.ponta"></label>
-  <label class="f"><span id="rotEnv">Envergadura (mm)</span><input type="number" step="1" data-k="aletas.envergadura"></label>
-  <label class="f">Recuo da ponta (mm)<input type="number" step="1" data-k="aletas.recuo"></label>
+
+ <div class="grupo" style="--gc:#c42f8a">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L14 10"/><path d="M15 4v3M15 13v3M11 7h-3M22 7h-3M18 4l-1 1M18 10l-1-1"/></svg>Formato<span class="gtag">estabilidade</span></div>
+  <p class="gd">No ideal, o formato sai do diâmetro e a envergadura é calculada para a margem de estabilidade alvo.</p>
+  <div class="g2">
+   <label class="f">Formato<select data-k="aletas.auto"><option value="1">Ideal (auto)</option><option value="0">Manual</option></select></label>
+   <label class="f">Margem alvo (cal)<input type="number" step="0.1" min="1" max="2.5" data-k="aletas.margem_alvo"></label>
+  </div>
  </div>
- <div class="g2" style="margin-top:10px">
-  <label class="f">Formato<select data-k="aletas.auto"><option value="1">Ideal (auto)</option><option value="0">Manual</option></select></label>
-  <label class="f">Margem alvo (cal)<input type="number" step="0.1" min="1" max="2.5" data-k="aletas.margem_alvo"></label>
+
+ <div class="grupo" style="--gc:#c42f8a">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v20"/><path d="M8 7l11 9v6H8"/></svg>Medidas da aleta</div>
+  <div class="g2">
+   <label class="f">Quantidade<select data-k="aletas.quantidade"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+   <label class="f">Espessura (mm)<input type="number" step="0.1" data-k="aletas.espessura"></label>
+   <label class="f">Raiz (mm)<input type="number" step="1" data-k="aletas.raiz"></label>
+   <label class="f">Ponta (mm)<input type="number" step="1" data-k="aletas.ponta"></label>
+   <label class="f"><span id="rotEnv">Envergadura (mm)</span><input type="number" step="1" data-k="aletas.envergadura"></label>
+   <label class="f">Recuo da ponta (mm)<input type="number" step="1" data-k="aletas.recuo"></label>
+  </div>
  </div>
   </div>
  </details>
  <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#2fb5c4"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v20"/><rect x="10" y="5" width="6" height="12" rx="3"/><path d="M13 2v20"/></svg>Guia do canudo</span></summary>
   <div class="corpo">
- <p class="note" style="margin:0 0 6px">Módulos com guia (toque para ligar ou desligar):</p>
- <div class="guiamods" id="guiaMods" role="group" aria-label="Módulos com guia"></div>
- <div class="g2">
-  <label class="f">Diâmetro interno (mm)<input type="number" step="0.1" min="1" data-k="guia.diametro"></label>
-  <label class="f">Parede (mm)<input type="number" step="0.1" min="0.4" data-k="guia.parede"></label>
-  <label class="f">Comprimento (mm)<input type="number" step="5" min="5" data-k="guia.comprimento"></label>
-  <label class="f">Início (mm da base)<input type="number" step="5" min="0" data-k="guia.inicio"></label>
+
+ <div class="grupo" style="--gc:#2fb5c4">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="20" rx="1"/><path d="M16 7h3v6h-3"/></svg>Módulos com guia</div>
+  <p class="gd">Toque para ligar ou desligar. A guia fica sempre entre duas aletas, alinhada de um módulo para o outro.</p>
+  <div class="guiamods" id="guiaMods" role="group" aria-label="Módulos com guia"></div>
  </div>
- <p class="note">A guia fica sempre no mesmo ângulo (entre duas aletas), alinhada de um módulo para o outro, para o canudo passar reto. Início e comprimento valem para cada módulo, a partir da base dele. Se começar acima da base, ou em módulo com encaixe embaixo, ganha uma rampa de 45° por baixo para imprimir sem suporte. Na ogiva só cabe no trecho logo acima da base, onde ela ainda é quase reta.</p>
+
+ <div class="grupo" style="--gc:#2fb5c4">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v20"/><rect x="10" y="5" width="6" height="12" rx="3"/><path d="M13 2v20"/></svg>Medidas da guia</div>
+  <p class="gd">Início e comprimento contam a partir da base de cada módulo. Acima da base, ganha rampa de 45° por baixo. Na ogiva só cabe logo acima da base.</p>
+  <div class="g2">
+   <label class="f">Diâmetro interno (mm)<input type="number" step="0.1" min="1" data-k="guia.diametro"></label>
+   <label class="f">Parede (mm)<input type="number" step="0.1" min="0.4" data-k="guia.parede"></label>
+   <label class="f">Comprimento (mm)<input type="number" step="5" min="5" data-k="guia.comprimento"></label>
+   <label class="f">Início (mm da base)<input type="number" step="5" min="0" data-k="guia.inicio"></label>
+  </div>
+ </div>
   </div>
  </details>
  <details class="sec" name="painel">
@@ -434,7 +481,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
  <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#8a4fd2"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>Furos</span></summary>
   <div class="corpo">
- <div class="g2">
+
+ <div class="grupo" style="--gc:#8a4fd2">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Novo furo</div>
+  <div class="g2">
   <div class="f" style="grid-column:1 / 3">Formato do furo
    <div class="formas" id="formas" role="radiogroup" aria-label="Formato do furo"></div>
      <label class="f oculto-vis">Formato do furo<select data-k="furo_forma"><option value="redondo">Redondo</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option><option value="elipse">Elipse</option><option value="triangulo">Triângulo</option><option value="hexagono">Hexágono</option></select></label>
@@ -455,31 +505,52 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
    <li>Duplo clique fica de frente para o ponto; <b>botão direito</b> abre as vistas.</li>
   </ul>
  </details>
- <div class="furos" id="furos"></div>
+ </div>
+
+ <div class="grupo" style="--gc:#8a4fd2">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="4.5" cy="18" r="1.5"/></svg>Furos feitos</div>
+  <p class="gd">Clique no título de um furo para abrir as medidas, a posição e o padrão.</p>
+  <div class="furos" id="furos"></div>
+ </div>
   </div>
  </details>
  <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#55606b"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l1.5 12h-17z"/><path d="M9 9a3 3 0 0 1 6 0"/><path d="M10 15h4"/></svg>Cargas dentro do foguete</span></summary>
   <div class="corpo">
- <div class="g2">
-  <label class="f">Eletrônica (g)<input type="number" step="1" data-k="cargas.eletronica"></label>
-  <label class="f">Paraquedas (g)<input type="number" step="1" data-k="cargas.paraquedas"></label>
-  <label class="f">Lastro na ogiva (g)<input type="number" step="1" data-k="cargas.lastro"></label>
+
+ <div class="grupo" style="--gc:#55606b">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l1.5 12h-17z"/><path d="M9 9a3 3 0 0 1 6 0"/><path d="M10 15h4"/></svg>Pesos dentro do foguete</div>
+  <p class="gd">Entram na massa e no centro de gravidade. Lastro na ogiva deixa o foguete mais estável.</p>
+  <div class="g2">
+   <label class="f">Eletrônica (g)<input type="number" step="1" data-k="cargas.eletronica"></label>
+   <label class="f">Paraquedas (g)<input type="number" step="1" data-k="cargas.paraquedas"></label>
+   <label class="f">Lastro na ogiva (g)<input type="number" step="1" data-k="cargas.lastro"></label>
+  </div>
  </div>
   </div>
  </details>
  <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#d2782f"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 14h10v7H7z"/><path d="M17.5 11.5h.01"/></svg>Peças para imprimir</span></summary>
   <div class="corpo">
- <table id="pecas"></table>
+
+ <div class="grupo" style="--gc:#d2782f">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Arquivos STL</div>
+  <p class="gd">Uma peça por arquivo, já na posição de imprimir (em pé, sem suporte).</p>
+  <table id="pecas"></table>
  <div class="row" style="margin-top:12px"><button class="pri cico" id="zip" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg>Baixar tudo (.zip)</button></div>
+ </div>
   </div>
  </details>
  <details class="sec" name="painel">
   <summary><span class="stt" style="--ic:#6b7280"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6l2 2h10v13H3z"/><path d="M3 10h18"/></svg>Projeto</span></summary>
   <div class="corpo">
- <div class="row"><button id="salvar" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6"/></svg>Salvar</button><button id="abrir" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h9v3"/><path d="M3 6v13h15l3-8H7l-4 8"/></svg>Abrir</button><button id="reset" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Padrão</button></div>
+
+ <div class="grupo" style="--gc:#6b7280">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6v20h12V6z"/><path d="M14 2v4h4"/><path d="M9 13h6M9 17h6"/></svg>Arquivo do projeto</div>
+  <p class="gd">Salva tudo num arquivo .json, que abre aqui no site ou no arquivo do PC. Padrão volta ao foguete inicial.</p>
+  <div class="row"><button id="salvar" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6"/></svg>Salvar</button><button id="abrir" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h9v3"/><path d="M3 6v13h15l3-8H7l-4 8"/></svg>Abrir</button><button id="reset" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Padrão</button></div>
  <input type="file" id="arq" accept=".json,application/json">
+ </div>
   </div>
  </details>
 </section>
