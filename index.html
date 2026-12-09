@@ -172,6 +172,7 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
 .jwrap{display:flex;flex-direction:column}
+.baixar4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.baixar4 button{min-height:40px;padding:0 6px;font-size:13px;justify-content:center}
 .extras{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 0}
 .xbtn{min-height:26px;padding:0 1px;border-width:1px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:2px;color:var(--mut);white-space:nowrap;overflow:hidden}
 .xbtn svg{width:13px;height:13px;flex:none}
@@ -451,7 +452,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Arquivos STL e 3MF</div>
   <p class="gd">Uma peça por arquivo, já na posição de imprimir (em pé, sem suporte). O 3MF abre direto no Creality Print.</p>
   <table id="pecas"></table>
- <div class="row" style="margin-top:12px"><button class="pri cico" id="zip" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg>Baixar tudo (.zip)</button><button class="cico" id="b3mf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Tudo num 3MF</button></div>
+ <div class="baixar4">
+  <button class="cico" id="zipStl" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg>Todos em STL</button>
+  <button class="cico" id="zip3mf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg>Todos em 3MF</button>
+  <button class="cico" id="b3mf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Tudo num 3MF</button>
+  <button class="pri cico" id="zip" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg>Pacote completo</button>
+ </div>
+ <p class="gd">Todos em STL / 3MF: um .zip com um arquivo por peça. Tudo num 3MF: um arquivo só, com as peças lado a lado na mesa. Pacote completo: .zip com STL e 3MF, o projeto, o perfil do fatiador e o relatório.</p>
  </div>
   </div>
  </details>
@@ -3727,7 +3734,7 @@ async function gerar() {
     mostrar(); resultados(); aviso(''); registrarOk();
     if (!$('telaVoo').hidden) desenharVoo();
     status(`${res.pecas.length} peças geradas em ${fmt((performance.now() - t0) / 1000, 1)} s`);
-    $('zip').disabled = false; $('b3mf').disabled = false;
+    for (const id of ['zip', 'b3mf', 'zipStl', 'zip3mf']) $(id).disabled = false;
   } catch (e) {
     if (minha !== geracao) return;
     res = null;
@@ -3735,7 +3742,7 @@ async function gerar() {
     status(txt, true);
     aviso(txt + (objs.length ? ' (a imagem mostra a última versão que deu certo)' : ''));
     if (!(e instanceof ErroProjeto)) console.error(e);
-    $('zip').disabled = true; $('b3mf').disabled = true;
+    for (const id of ['zip', 'b3mf', 'zipStl', 'zip3mf']) $(id).disabled = true;
   }
   if (minha === geracao) $('busy').style.display = 'none';
 }
@@ -3814,8 +3821,22 @@ async function arquivo3mf(lista) {
   z.file('3D/3dmodel.model', modelo, {createFolders: false});
   return z.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'model/3mf'});
 }
+const pecasOrdem = () => [...res.pecas].sort((x, y) => x.nome.localeCompare(y.nome));
+$('zipStl').addEventListener('click', async () => {
+  if (!res) return;
+  status('Preparando os STL…');
+  const z = new JSZip(); for (const p of pecasOrdem()) z.file(p.nome + '.stl', G.stl(p.mesh), {createFolders: false});
+  baixar(await z.generateAsync({type: 'blob', compression: 'DEFLATE'}), 'FogueteModular_STL.zip');
+});
+$('zip3mf').addEventListener('click', async () => {
+  if (!res) return;
+  status('Preparando os 3MF…');
+  const z = new JSZip(); for (const p of pecasOrdem()) z.file(p.nome + '.3mf', await arquivo3mf([p]), {createFolders: false});
+  baixar(await z.generateAsync({type: 'blob'}), 'FogueteModular_3MF.zip');
+});
 $('b3mf').addEventListener('click', async () => {
   if (!res) return;
+  status('Preparando o 3MF…');
   const lista = [...res.pecas].sort((x, y) => x.nome.localeCompare(y.nome));
   baixar(await arquivo3mf(lista), 'FogueteModular.3mf');
 });
@@ -3843,9 +3864,11 @@ async function baixar(blob, nome) {
 }
 $('zip').addEventListener('click', async () => {
   if (!res) return;
+  status('Preparando o pacote completo…');
   const z = new JSZip(), pasta = z.folder('FogueteModular');
   for (const p of res.pecas) pasta.file(p.nome + '.stl', G.stl(p.mesh));
-  pasta.file('FogueteModular.3mf', await arquivo3mf([...res.pecas].sort((x, y) => x.nome.localeCompare(y.nome))));   // para o Creality Print
+  pasta.file('FogueteModular.3mf', await arquivo3mf(pecasOrdem()));   // todas as peças num 3MF, para o Creality Print
+  for (const p of res.pecas) pasta.file('3MF/' + p.nome + '.3mf', await arquivo3mf([p]));
   pasta.file('perfil_v3se_pla.ini', PERFIL_INI);
   pasta.file('projeto.json', JSON.stringify(P, null, 1));
   pasta.file('relatorio.txt', relatorio());
