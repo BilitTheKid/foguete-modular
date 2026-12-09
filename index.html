@@ -448,10 +448,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <div class="corpo">
 
  <div class="grupo" style="--gc:#d2782f">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Arquivos STL</div>
-  <p class="gd">Uma peça por arquivo, já na posição de imprimir (em pé, sem suporte).</p>
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Arquivos STL e 3MF</div>
+  <p class="gd">Uma peça por arquivo, já na posição de imprimir (em pé, sem suporte). O 3MF abre direto no Creality Print.</p>
   <table id="pecas"></table>
- <div class="row" style="margin-top:12px"><button class="pri cico" id="zip" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg>Baixar tudo (.zip)</button></div>
+ <div class="row" style="margin-top:12px"><button class="pri cico" id="zip" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg>Baixar tudo (.zip)</button><button class="cico" id="b3mf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Tudo num 3MF</button></div>
  </div>
   </div>
  </details>
@@ -3727,7 +3727,7 @@ async function gerar() {
     mostrar(); resultados(); aviso(''); registrarOk();
     if (!$('telaVoo').hidden) desenharVoo();
     status(`${res.pecas.length} peças geradas em ${fmt((performance.now() - t0) / 1000, 1)} s`);
-    $('zip').disabled = false;
+    $('zip').disabled = false; $('b3mf').disabled = false;
   } catch (e) {
     if (minha !== geracao) return;
     res = null;
@@ -3735,7 +3735,7 @@ async function gerar() {
     status(txt, true);
     aviso(txt + (objs.length ? ' (a imagem mostra a última versão que deu certo)' : ''));
     if (!(e instanceof ErroProjeto)) console.error(e);
-    $('zip').disabled = true;
+    $('zip').disabled = true; $('b3mf').disabled = true;
   }
   if (minha === geracao) $('busy').style.display = 'none';
 }
@@ -3772,9 +3772,53 @@ function resultados() {
     const c = tr.insertCell(); c.className = 'r'; const bt = document.createElement('button'); bt.textContent = 'STL';
     bt.setAttribute('aria-label', `Baixar STL de ${p.nome}`);
     bt.addEventListener('click', () => baixar(new Blob([G.stl(p.mesh)], {type: 'model/stl'}), p.nome + '.stl'));
-    c.append(bt);
+    const b3 = document.createElement('button'); b3.textContent = '3MF'; b3.setAttribute('aria-label', `Baixar 3MF de ${p.nome}`);
+    b3.addEventListener('click', async () => baixar(await arquivo3mf([p]), p.nome + '.3mf'));
+    c.append(bt, b3);
   }
 }
+// ---------- 3MF (Creality Print, Bambu, Prusa...): um zip com o modelo em XML. Cada peça vira um objeto, em pé,
+// apoiada na mesa (z = 0) e espalhada lado a lado na mesa de 220 mm (o fatiador pode rearrumar).
+async function arquivo3mf(lista) {
+  const xml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const objs = [], itens = [];
+  let cx = 0, cy = 0, linhaH = 0;
+  lista.forEach((p, k) => {
+    const m = p.mesh, v = m.vertProperties, np = m.numProp, nv0 = v.length / np;
+    // junta os vértices repetidos (o Manifold separa vértices nas quinas): malha fechada para o fatiador
+    const para = new Int32Array(nv0); for (let i = 0; i < nv0; i++) para[i] = i;
+    if (m.mergeFromVert) for (let i = 0; i < m.mergeFromVert.length; i++) para[m.mergeFromVert[i]] = m.mergeToVert[i];
+    const usado = new Int32Array(nv0).fill(-1), ordem = []; const t = new Uint32Array(m.triVerts.length);
+    for (let i = 0; i < t.length; i++) { const o = para[m.triVerts[i]]; if (usado[o] < 0) { usado[o] = ordem.length; ordem.push(o); } t[i] = usado[o]; }
+    const nv = ordem.length;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity;
+    for (const i of ordem) { const x = v[i * np], y = v[i * np + 1], z = v[i * np + 2];
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; }
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0;
+    const vs = new Array(nv), ts = new Array(t.length / 3);
+    ordem.forEach((i, k) => { vs[k] = `<vertex x="${(v[i * np] - mx).toFixed(6)}" y="${(v[i * np + 1] - my).toFixed(6)}" z="${(v[i * np + 2] - z0).toFixed(6)}"/>`; });
+    for (let i = 0; i < t.length; i += 3) ts[i / 3] = `<triangle v1="${t[i]}" v2="${t[i + 1]}" v3="${t[i + 2]}"/>`;
+    objs.push(`<object id="${k + 1}" name="${xml(p.nome)}" type="model"><mesh><vertices>${vs.join('')}</vertices><triangles>${ts.join('')}</triangles></mesh></object>`);
+    // posição na mesa: peças lado a lado, 8 mm entre elas
+    if (cx + w > MESA - 4 && cx > 0) { cx = 0; cy += linhaH + 8; linhaH = 0; }
+    const px = lista.length === 1 ? MESA / 2 : cx + w / 2 + 4, py = lista.length === 1 ? MESA / 2 : cy + h / 2 + 4;
+    itens.push(`<item objectid="${k + 1}" transform="1 0 0 0 1 0 0 0 1 ${px.toFixed(3)} ${py.toFixed(3)} 0"/>`);
+    cx += w + 8; linhaH = Math.max(linhaH, h);
+  });
+  const modelo = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">` +
+    `<metadata name="Application">Foguete Modular</metadata><metadata name="Title">${xml(lista.length === 1 ? lista[0].nome : 'Foguete Modular')}</metadata>` +
+    `<resources>${objs.join('')}</resources><build>${itens.join('')}</build></model>`;
+  const z = new JSZip();
+  z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>', {createFolders: false});
+  z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>', {createFolders: false});
+  z.file('3D/3dmodel.model', modelo, {createFolders: false});
+  return z.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'model/3mf'});
+}
+$('b3mf').addEventListener('click', async () => {
+  if (!res) return;
+  const lista = [...res.pecas].sort((x, y) => x.nome.localeCompare(y.nome));
+  baixar(await arquivo3mf(lista), 'FogueteModular.3mf');
+});
 // online (artifact do Claude) o download passa pelo "downloads" do visualizador; aberto do computador, link normal
 const dlPronto = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
 async function baixar(blob, nome) {
@@ -3789,12 +3833,19 @@ async function baixar(blob, nome) {
     blob = await z.generateAsync({type: 'blob', compression: 'DEFLATE'}); nome = nome.replace(/\.stl$/i, '.zip');
   }
   try { await dl.save({filename: nome, data: blob}); }
-  catch (e) { if (e && e.code !== 'declined') $('st').textContent = 'Não foi possível salvar o arquivo aqui.'; }
+  catch (e) {
+    if (e && e.code === 'declined') return;
+    if (/\.3mf$/i.test(nome)) {             // se o visualizador recusar o .3mf, manda dentro de um .zip
+      try { const z = new JSZip(); z.file(nome, blob); await dl.save({filename: nome.replace(/\.3mf$/i, '.zip'), data: await z.generateAsync({type: 'blob'})}); return; } catch (e2) {}
+    }
+    $('st').textContent = 'Não foi possível salvar o arquivo aqui.';
+  }
 }
 $('zip').addEventListener('click', async () => {
   if (!res) return;
   const z = new JSZip(), pasta = z.folder('FogueteModular');
   for (const p of res.pecas) pasta.file(p.nome + '.stl', G.stl(p.mesh));
+  pasta.file('FogueteModular.3mf', await arquivo3mf([...res.pecas].sort((x, y) => x.nome.localeCompare(y.nome))));   // para o Creality Print
   pasta.file('perfil_v3se_pla.ini', PERFIL_INI);
   pasta.file('projeto.json', JSON.stringify(P, null, 1));
   pasta.file('relatorio.txt', relatorio());
