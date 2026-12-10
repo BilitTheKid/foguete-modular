@@ -402,6 +402,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
    <label class="f">Espessura (mm)<input type="number" step="0.5" min="0.6" data-k="batente.espessura"></label>
    <label class="f">Furo central (mm)<input type="number" step="1" min="2" data-k="batente.furo"></label>
   </div>
+  <div class="gsub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v10a5 5 0 0 0 10 0V3"/></svg>Passagem em U para amarrar o cordão</div>
+  <div class="g2">
+   <label class="f">Passagem em U<select data-k="batente.u"><option value="0">Sem</option><option value="1">Com</option></select></label>
+   <label class="f">Ângulo (°)<input type="number" step="15" data-k="batente.u_ang"></label>
+  </div>
+  <p class="gd">Túnel por dentro do batente: o cordão entra por um furo em cima, passa por dentro e sai pelo outro, sem nada exposto ao gás da ejeção. Com ele, dá para desligar o Barbante no cartão do motor.</p>
  </div>
 
   </div>
@@ -568,7 +574,7 @@ const PADRAO = {
   cargas: {eletronica: 0, paraquedas: 0, lastro: 0},   // antigo: agora o peso fica em cada módulo (campo Peso do cartão)
   guia_vareta: 4.2,
   guia: {ativo: 1, diametro: 4.2, parede: 0.6, comprimento: 60, inicio: 0},
-  batente: {ativo: 1, altura: 67, espessura: 2, furo: 14},
+  batente: {ativo: 1, altura: 67, espessura: 2, furo: 14, u: 0, u_ang: 90},   // u: passagem em U por dentro para amarrar o cordão
   ancora: {ativo: 1, altura: 0, angulo: 0, furo: 3},   // ponto do barbante do paraquedas no módulo do motor (altura 0 = automático)   // ressalto que segura o motor (altura = onde o topo do motor encosta)   // guia do canudo / vareta
   material: 'PLA',
   densidade: 1.24,             // g/cm³ (usada quando material = 'custom')
@@ -1056,6 +1062,18 @@ function criar(wasm) {
       if (topo > livre) throw new ErroProjeto(`Batente alto demais para o módulo do motor: a altura máxima é ${Math.floor(livre - (Rm - rf) - esp)} mm.`);
       m = m.add(rev([[g.RI + 0.3, zb - 0.3], [rf, zb + (g.RI - rf)], [rf, topo], [g.RI + 0.3, topo]]));
       topoBat = topo;
+      if (+bt.u) {
+        // passagem em U: dois furos verticais (Ø 2,4) 7 mm entre si, perto da parede, ligados por um túnel deitado por dentro
+        // do anel. Piso de 1,5 mm embaixo do túnel: o cordão não fica exposto ao gás da ejeção.
+        const ru = 1.2, sU = 3.5, rU = g.RI - 1.2 - ru, yL = Math.sqrt(rU * rU - sU * sU);
+        const zc = zb + (g.RI - (yL - ru)) + 1.5 + ru;            // fundo do batente sobe a 45° para dentro
+        if (yL - ru < rf + 1) throw new ErroProjeto('Batente estreito demais para a passagem em U: diminua o furo central do batente.');
+        if (zc + ru + 0.8 > topo) throw new ErroProjeto(`Batente fino demais para a passagem em U: aumente a espessura do batente para ${Math.ceil(esp + zc + ru + 0.8 - topo)} mm ou mais.`);
+        let U = Manifold.cylinder(2 * sU, ru, ru, 24).rotate([0, 90, 0]).translate([-sU, yL, zc]);
+        for (const sx of [-sU, sU]) U = U.add(cil(ru, zc, topo + 1, sx, yL, 24)).add(Manifold.sphere(ru, 24).translate([sx, yL, zc]))
+          .add(Manifold.cylinder(1.01, ru, ru + 0.8, 24).translate([sx, yL, topo - 1]));   // boca escareada para enfiar o cordão
+        m = m.subtract(U.rotate([0, 0, (+bt.u_ang || 0) - 90]));
+      }
     }
     g.topoBat = topoBat; g.temBat = !!+bt.ativo; g.livre = livre;
     if (rosc(acima)) m = m.add(buchaFemea(g, L, acima));
