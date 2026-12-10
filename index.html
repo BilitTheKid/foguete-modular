@@ -1076,10 +1076,12 @@ function criar(wasm) {
   // Por baixo tem 45° (imprime sem suporte); quando começa na base do módulo o fundo é reto (fica na mesa).
   function anelSolido(g, an, L, num, k = 1, nb = 1) {
     const q = nb > 1 ? `Batente ${k} do módulo ${num}` : `Batente do módulo ${num}`;
-    const esp = +an.espessura, H = +an.altura, d = Math.max(0, +an.distancia || 0);
-    if (!(esp > 0) || !(H > 0)) throw new ErroProjeto(`${q}: espessura e altura têm que ser maiores que zero.`);
+    // furo: diâmetro que sobra no meio (projetos antigos guardavam a espessura)
+    const esp = +an.furo > 0 ? g.RI - +an.furo / 2 : +an.espessura, H = +an.altura, d = Math.max(0, +an.distancia || 0);
+    if (!(esp > 0)) throw new ErroProjeto(`${q}: o furo tem que ser menor que o tubo (${fmt(2 * g.RI, 1)} mm por dentro).`);
+    if (!(H > 0)) throw new ErroProjeto(`${q}: a altura tem que ser maior que zero.`);
     const ri = g.RI - esp;
-    if (ri < 1) throw new ErroProjeto(`${q}: espessura grande demais (o tubo tem ${fmt(2 * g.RI, 1)} mm por dentro).`);
+    if (ri < 1) throw new ErroProjeto(`${q}: furo pequeno demais (mínimo Ø 2 mm).`);
     const z0 = an.borda === 'cima' ? L - d - H : d, z1 = z0 + H, teto = g.livre ?? L;
     if (z0 < -0.01) throw new ErroProjeto(`${q} passa da base do módulo: diminua a altura ou a distância.`);
     if (z1 > teto + 0.01) throw new ErroProjeto(`${q} entra no encaixe de cima: o topo dele pode ir até ${Math.floor(teto)} mm da base (está em ${Math.round(z1)} mm).`);
@@ -1964,7 +1966,7 @@ const ICO_EXTRA = {
 };
 const NOME_EXTRA = {aletas: 'Aletas', guia: 'Guia', ancora: 'Barbante', porta: 'Porta', batente: 'Batente'};
 const TITULO_EXTRA = {aletas: 'Aletas deste módulo', guia: 'Guia do canudo (vareta de lançamento)', ancora: 'Ponto para amarrar o barbante do paraquedas', porta: 'Portinhola (com dobradiça impressa)', batente: 'Batentes (anéis por dentro)'};
-const CAMPOS_BAT = [['espessura', 'Espessura (mm)', 0.05, 0.4], ['altura', 'Altura (mm)', 1, 1], ['distancia', 'Distância da borda (mm)', 1, 0]];
+const CAMPOS_BAT = [['furo', 'Furo Ø (mm)', 0.1, 2], ['altura', 'Altura (mm)', 1, 1], ['distancia', 'Distância da borda (mm)', 1, 0]];
 const temBatente = (m, i) => (m.batentes || []).length > 0 || (i === 0 && !!+(P.batente || {}).ativo);
 // painel Batente do cartão: lista de batentes (anel por dentro: espessura, altura e distância da borda).
 // No módulo do motor, o batente do motor (com a passagem em U) aparece em cima da lista.
@@ -1975,7 +1977,8 @@ function painelBatentes(m, i, marca) {
   if (i === 0) { const gm = document.getElementById('grupoBatMotor'); if (gm) box.append(gm); }
   const Di = () => +P.diametro_interno || (+P.diametro - 2 * +P.parede);
   const dica = document.createElement('p'); dica.className = 'gd';
-  dica.textContent = `Anel por dentro que engrossa a parede numa faixa: segura o motor, um peso, uma peça. Espessura = quanto ele entra (sobra o furo do meio). Tem 45° por baixo (imprime sem suporte), menos quando começa na base do módulo. Motor de ${P.motor.diametro} mm justo neste tubo de ${fmt(Di(), 1)} mm: espessura ${fmt(Math.max(0, (Di() - +P.motor.diametro - 0.3) / 2), 2)} mm.`;
+  const furoDe = b => +b.furo > 0 ? +b.furo : Di() - 2 * +b.espessura;
+  dica.textContent = `Anel por dentro que estreita o tubo numa faixa: segura o motor, um peso, uma peça. Crie quantos quiser, cada um com o seu furo, altura e distância da borda. Tem 45° por baixo (imprime sem suporte), menos quando começa na base do módulo. O tubo tem ${fmt(Di(), 1)} mm por dentro; motor de ${P.motor.diametro} mm justo: furo ${fmt(+P.motor.diametro + 0.3, 1)} mm.`;
   const lista = document.createElement('div'); lista.className = 'furos';
   const desenhar = () => {
     lista.textContent = '';
@@ -1983,7 +1986,7 @@ function painelBatentes(m, i, marca) {
       const card = document.createElement('div'); card.className = 'furo';
       const topo = document.createElement('div'); topo.className = 'ftopo';
       const t = document.createElement('span');
-      const tit = () => { t.textContent = `Batente ${k + 1} · sobra furo de Ø ${fmt(Di() - 2 * +b.espessura, 2)} mm`; }; tit();
+      const tit = () => { t.textContent = `Batente ${k + 1} · Ø ${fmt(furoDe(b), 1)} mm · parede de ${fmt((Di() - furoDe(b)) / 2, 2)} mm`; }; tit();
       const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
       x.setAttribute('aria-label', `Apagar o batente ${k + 1} do ${nomeM}`);
       x.addEventListener('click', () => { m.batentes.splice(k, 1); desenhar(); marca(); agendar(0); });
@@ -1992,9 +1995,10 @@ function painelBatentes(m, i, marca) {
       for (const [kk, rot, passo, min] of CAMPOS_BAT) {
         const l = document.createElement('label'); l.className = 'fc';
         const sp = document.createElement('span'); sp.textContent = rot;
-        const inp = document.createElement('input'); inp.type = 'number'; inp.step = passo; inp.min = min; inp.value = b[kk];
+        const inp = document.createElement('input'); inp.type = 'number'; inp.step = passo; inp.min = min;
+        inp.value = kk === 'furo' ? Math.round(furoDe(b) * 100) / 100 : b[kk];
         inp.setAttribute('aria-label', `${rot} do batente ${k + 1} do ${nomeM}`);
-        inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (!isFinite(v) || v < min) return; b[kk] = v; tit(); agendar(700); });
+        inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (!isFinite(v) || v < min) return; b[kk] = v; if (kk === 'furo') delete b.espessura; tit(); agendar(700); });
         l.append(sp, inp); g2.append(l);
       }
       const l = document.createElement('label'); l.className = 'fc';
@@ -2012,7 +2016,7 @@ function painelBatentes(m, i, marca) {
   add.addEventListener('click', () => {
     m.batentes = m.batentes || [];
     const ult = m.batentes[m.batentes.length - 1], ini = anelInicial(m);
-    m.batentes.push(ult ? {...ult, distancia: +ult.distancia + +ult.altura + 10} : {espessura: ini.espessura, altura: ini.altura, distancia: 0, borda: 'baixo'});
+    m.batentes.push(ult ? {...ult, distancia: +ult.distancia + +ult.altura + 10} : {furo: Math.round((Di() - 2 * ini.espessura) * 100) / 100, altura: ini.altura, distancia: 0, borda: 'baixo'});
     desenhar(); marca(); agendar(0);
   });
   box.append(dica, lista, add);
