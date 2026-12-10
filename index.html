@@ -913,21 +913,26 @@ function criar(wasm) {
   // paralelo à parede. O cordão passa pelo furo e o nó fica atrás do bloco, fora do caminho do gás (que sai pelo furo do meio).
   // Apoiado no batente e colado na parede: imprime sem suporte; furo com teto em ponta (45°).
   function alcaCanto(g, an, topoBat, livre, num) {
+    // passagem em V: dois furos a 45° com funil em cima que se encontram no fundo do bloco. Enfia o cordão num funil,
+    // ele desce, faz a curva no fundo e sai pelo outro, tudo por cima. Os 45° também imprimem sem suporte.
     const RI = g.RI, rf = Math.max(1, Math.min((+P.motor.diametro || 18) / 2 - 0.5, (+P.batente.furo || 14) / 2));
-    const rh = Math.max(0.8, Math.min(1.6, (+an.furo || 2.4) / 2)), dW = 0.9 + rh, prof = dW + rh + 1.1;   // furo a dW da parede
-    const h = 2 * rh + 2.6, larg = 9, z0 = topoBat, zt = z0 + h;
+    const rh = Math.max(0.8, Math.min(1.6, (+an.furo || 2.4) / 2)), dW = 0.9 + rh, prof = dW + rh + 1.1;
+    const z0 = topoBat, zv = z0 + 1.3 + rh, zt = zv + 4.5, sV = zt + 1.2 - zv, larg = 2 * (sV + rh + 0.6);
     if (zt > livre - 0.5) throw new ErroProjeto(`Não cabe a alça do barbante no módulo ${num}: aumente o módulo em ${Math.ceil(zt - livre + 0.5)} mm ou baixe o batente.`);
     const xi = RI - prof;
-    // perfil (radial x, altura z); se passar da borda do furo do batente, o fundo sobe a 45° (sem parte no ar)
     const perfil = xi >= rf ? [[RI + 0.3, z0 - 0.3], [RI + 0.3, zt], [xi, zt], [xi, z0 - 0.3]]
       : [[RI + 0.3, z0 - 0.3], [RI + 0.3, zt], [xi, zt], [xi, z0 + (rf - xi)], [rf, z0 - 0.3]];
     let bloco = Manifold.extrude([perfil], larg).translate([0, 0, -larg / 2]).rotate([90, 0, 0]);
     bloco = bloco.intersect(Manifold.cylinder(zt - z0 + 2, RI + 0.3, RI + 0.3, 64).translate([0, 0, z0 - 1]));
-    // furo deitado, paralelo à parede (ao longo de y), com teto em ponta
-    const xf = RI - dW, zf = z0 + 1.3 + rh, n = 20;
-    const gota = [[xf, zf + rh * Math.SQRT2], ...Array.from({length: 24}, (_, i) => { const t = Math.PI * 0.75 + i / 23 * Math.PI * 1.5; return [xf + rh * Math.cos(t), zf + rh * Math.sin(t)]; })];
-    const furo = Manifold.extrude([gota], larg + 2).translate([0, 0, -larg / 2 - 1]).rotate([90, 0, 0]);
-    return bloco.subtract(furo).rotate([0, 0, +an.angulo || 0]);
+    // braços do V no plano da parede (y = tangente, z = altura), a dW da parede
+    const xf = RI - dW, Lb = sV * Math.SQRT2;
+    let V = Manifold.sphere(rh, 24).translate([xf, 0, zv]);
+    for (const sy of [-1, 1]) {
+      V = V.add(Manifold.cylinder(Lb, rh, rh, 24).rotate([-45 * sy, 0, 0]).translate([xf, 0, zv]));
+      // funil na boca de cima (cone vertical), para acertar fácil
+      V = V.add(Manifold.cylinder(1.6, rh, rh + 1.4, 24).translate([xf, sy * (zt - zv), zt - 1.6 + 0.01]));
+    }
+    return bloco.subtract(V).rotate([0, 0, +an.angulo || 0]);
   }
   // Ponto para amarrar o barbante do paraquedas: aba presa na parede de dentro, com um canal inclinado a 45°
   // que entra pelo topo da aba e sai na face virada para o centro do tubo: as duas pontas ficam à vista de quem olha
@@ -1945,7 +1950,7 @@ function dicaExtra(t, m, i) {
     : 'Aletas mais para a frente tiram estabilidade: confira a margem em Resultado. Use a mesma quantidade do módulo do motor para a guia não bater nelas.';
   if (t === 'porta') return 'No 3D: clique na porta para abrir ou fechar e arraste para mudar de lugar. Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
   if (t === 'guia') return 'A guia fica sempre entre duas aletas, alinhada de um módulo para o outro. Acima da base ganha rampa de 45° por baixo.';
-  return i === 0 ? 'Altura 0: alça de canto, um bloquinho entre o topo do batente e a parede com um furo paralelo à parede. Passe o cordão pelo furo e dê o nó: fica fora do caminho do gás da ejeção. Com altura maior que 0 vira a aba antiga, na altura escolhida. Ângulo 0 = na linha da aleta 1.'
+  return i === 0 ? 'Altura 0: alça de canto, um bloquinho entre o topo do batente e a parede com uma passagem em V: enfie o cordão num dos funis de cima, ele desce, faz a curva e sai pelo outro funil; dê o nó por cima. Fica fora do caminho do gás da ejeção. Com altura maior que 0 vira a aba antiga, na altura escolhida. Ângulo 0 = na linha da aleta 1.'
     : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (o mais baixo possível, para o cordão sair por baixo do paraquedas).';
 }
 // cria o objeto do módulo na primeira vez (aletas novas já saem no formato ideal para o tamanho do módulo)
