@@ -525,6 +525,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
  </div>
  <div class="vis" role="group" aria-label="Visualização">
   <button id="bCut" aria-pressed="false" title="Ver em corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z" opacity=".35"/><path d="M12 2v20"/><path d="M12 4h8v16h-8" fill="currentColor" opacity=".25"/></svg><span>Corte</span></button>
+  <button id="bTrans" aria-pressed="false" title="Deixar o foguete meio transparente (ver o que tem dentro)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1"/><rect x="9" y="9" width="12" height="12" rx="1" stroke-dasharray="2 2"/></svg><span>Transparente</span></button>
   <button id="bMark" aria-pressed="true" title="Mostrar CG e CP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg><span>CG / CP</span></button>
   <button id="bPlanos" aria-pressed="true" title="Mostrar planos e réguas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l9-5 9 5-9 5z"/><path d="M12 10V3"/></svg><span>Planos</span></button>
   <button id="bMedir" aria-pressed="false" title="Medir: clique em arestas, faces ou pontos (Esc sai)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span>Medir</span></button>
@@ -2199,6 +2200,16 @@ function setCut(on) {
   cutOn = on; $('bCut').setAttribute('aria-pressed', on);
   for (const o of objs) o.mesh.traverse(m => { if (m.material) { m.material.clippingPlanes = on ? [cut] : []; m.material.needsUpdate = true; } });
 }
+// foguete meio transparente: vê batente, alça, portas e furos por dentro sem precisar do corte
+let transOn = false;
+function aplicarTrans(raiz) {
+  raiz.traverse(m => { if (!m.material) return;
+    m.material.transparent = transOn; m.material.opacity = transOn ? 0.32 : 1; m.material.depthWrite = !transOn; m.material.needsUpdate = true; });
+}
+function setTrans(on) {
+  transOn = on; $('bTrans').setAttribute('aria-pressed', on);
+  for (const o of objs) aplicarTrans(o.mesh);
+}
 function mostrar() {
   if (medPronto) limparMedida();
   for (const o of objs) { scene.remove(o.mesh); o.mesh.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
@@ -2232,6 +2243,7 @@ function mostrar() {
       dm.userData.porta = info; girarPorta(info, aberturaPorta[info.chave] || 0);
       portasVis.push(info);
     });
+    if (transOn) aplicarTrans(mesh);
   }
   const r = P.diametro / 2 + 3;
   for (const k of ['cg', 'cp']) rings[k].scale.set(r, r, r);
@@ -3710,6 +3722,7 @@ $('ex0').addEventListener('click', () => {      // volta animando até o foguete
 });
 $('ex0').disabled = true;
 $('bCut').addEventListener('click', () => setCut(!cutOn));
+$('bTrans').addEventListener('click', () => setTrans(!transOn));
 $('bMark').addEventListener('click', () => { markOn = !markOn; $('bMark').setAttribute('aria-pressed', markOn); });
 $('bHome').addEventListener('click', home);
 $('bPlanos').addEventListener('click', () => {      // planos e réguas somem e voltam juntos
