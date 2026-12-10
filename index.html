@@ -2494,8 +2494,11 @@ function atualizarGuias() { guias.visible = modoFuro; if (modoFuro) montarGuias(
 let modoFuro = false, apertou = null, modoMedir = false;
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 const marcaMat = new THREE.MeshBasicMaterial({color: 0xe4002b});
-const marcaRedonda = new THREE.SphereGeometry(1, 16, 12), marcaQuadrada = new THREE.BoxGeometry(1.6, 1.6, 1.6);
-const marca = new THREE.Mesh(marcaRedonda, marcaMat);
+// marcador do furo: pontinho no centro + contorno vazado do tamanho do furo (não esconde o furo depois de feito)
+let avisoFeito = '';         // "Furo N feito": continua visível junto da mensagem de peças geradas
+const marcaRedonda = new THREE.TorusGeometry(1, 0.07, 6, 48), marcaQuadrada = new THREE.TorusGeometry(Math.SQRT2, 0.07, 6, 4).rotateZ(Math.PI / 4);
+const marca = new THREE.Group(), marcaAnel = new THREE.Mesh(marcaRedonda, marcaMat), marcaPonto = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), marcaMat);
+marca.add(marcaAnel, marcaPonto);
 marca.visible = false; scene.add(marca);
 const ICO_MIRA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>';
 function setFuro(on) {
@@ -2618,11 +2621,16 @@ canvas.addEventListener('pointermove', ev => {
       tc.textContent = pf.txt; tc.style.display = 'block'; tc.classList.toggle('meio', !!pf.snap);
       tc.style.left = (ev.clientX - rc.left) + 'px'; tc.style.top = (ev.clientY - rc.top) + 'px';
     } else tc.style.display = 'none';
-    const q = (P.furo_forma || 'redondo') !== 'redondo';
-    marca.geometry = q ? marcaQuadrada : marcaRedonda;
-    marca.position.copy(a.p); const s = Math.max(1, (P.furo_diametro || 3) / 2); marca.scale.set(s, s, s);
-    if (q && a.n && Math.abs(a.n.z) > 0.9) { marca.rotation.set(0, 0, (+P.furo_giro || 0) * Math.PI / 180); }
-    else if (q) { marca.rotation.set(0, 0, 0); marca.rotateZ(Math.atan2(a.p.y, a.p.x)); marca.rotateX((+P.furo_giro || 0) * Math.PI / 180); } else marca.rotation.set(0, 0, 0);
+    const fm = P.furo_forma || 'redondo', q = fm !== 'redondo' && fm !== 'elipse';
+    marcaAnel.geometry = q ? marcaQuadrada : marcaRedonda;
+    marca.position.copy(a.p);
+    const sx = Math.max(0.8, (+P.furo_diametro || 3) / 2), sy = temAltura(fm) ? Math.max(0.8, (+P.furo_altura || 3) / 2) : sx;
+    marcaAnel.scale.set(sx, sy, Math.min(sx, sy));
+    // contorno deitado na superfície: face plana -> plano xy; parede -> tangente ao tubo
+    const plano = a.n && Math.abs(a.n.z) > 0.9, ang = Math.atan2(a.p.y, a.p.x - a.o.mesh.position.x);
+    marca.rotation.set(0, 0, 0);
+    if (plano) marca.rotateZ((+P.furo_giro || 0) * Math.PI / 180);
+    else { marca.rotateZ(ang); marca.rotateY(Math.PI / 2); if (fm !== 'porta') marca.rotateZ((+P.furo_giro || 0) * Math.PI / 180); }
   } else tc.style.display = 'none';
 });
 canvas.addEventListener('pointerdown', ev => { apertou = ev.button === 0 ? [ev.clientX, ev.clientY] : null; });
@@ -2639,8 +2647,8 @@ canvas.addEventListener('pointerup', ev => {
   if (forma === 'porta') {
     if (pf.face || pf.axial || P.modulos[a.o.grupo].tipo === 'ogiva') { status('A porta só pode ser feita na parede de um tubo ou do módulo do motor.', true); return; }
     const nova = {modulo: a.o.grupo, z: pf.z, ang: pf.ang, d: Math.max(10, +P.furo_diametro || 16), h: Math.max(10, +P.furo_altura || 24), forma, lado: P.furo_dobradica || 'dir', trava: +(P.furo_trava ?? 1)};
-    P.furos.push(nova); furosAbertos.add(nova); $('tconc').style.display = 'none';
-    desenharFuros(); agendar(0); return;
+    P.furos.push(nova); furosAbertos.add(nova); $('tconc').style.display = 'none'; marca.visible = false;
+    avisoFeito = `Porta feita no módulo ${numMod(a.o.grupo)}.`; status(avisoFeito); desenharFuros(); agendar(0); return;
   }
   const novo = pf.face
     ? {modulo: a.o.grupo, tipo: 'face', x: pf.x, y: pf.y, z: pf.z, na: pf.na, d: +P.furo_diametro || 3, forma}
@@ -2652,8 +2660,9 @@ canvas.addEventListener('pointerup', ev => {
   if (P.furo_passa === 'tudo' || P.furo_passa === 'inteira') novo.passa = P.furo_passa;
   if (pf.conc !== -1) novo.conc = pf.conc;
   P.furos.push(novo); furosAbertos.add(novo);
-  $('tconc').style.display = 'none';
+  $('tconc').style.display = 'none'; marca.visible = false;   // some até o mouse mexer: deixa ver o furo novo
   desenharFuros(); agendar(0);
+  avisoFeito = `Furo ${P.furos.length} feito no módulo ${numMod(a.o.grupo)}${novo.tipo === 'axial' ? ' (face plana)' : novo.tipo === 'face' ? ' (face lateral)' : ''}.`; status(avisoFeito);
 });
 // ---------- arrastar um furo já feito para outro lugar (no 3D, com o botão esquerdo)
 // Pega qualquer cópia do padrão; o furo base se move junto (o padrão continua igual).
@@ -3733,7 +3742,7 @@ async function gerar() {
     if (JSON.stringify(novosAutos) !== JSON.stringify(autosUlt)) { autosUlt = novosAutos; desenharFuros(); }   // só redesenha se mudou (não tira o foco de quem está digitando)
     mostrar(); resultados(); aviso(''); registrarOk();
     if (!$('telaVoo').hidden) desenharVoo();
-    status(`${res.pecas.length} peças geradas em ${fmt((performance.now() - t0) / 1000, 1)} s`);
+    status(`${avisoFeito ? avisoFeito + ' ' : ''}${res.pecas.length} peças geradas em ${fmt((performance.now() - t0) / 1000, 1)} s`); avisoFeito = '';
     for (const id of ['zip', 'b3mf', 'zipStl', 'zip3mf']) $(id).disabled = false;
   } catch (e) {
     if (minha !== geracao) return;
