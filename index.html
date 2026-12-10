@@ -173,7 +173,7 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
 .jwrap{display:flex;flex-direction:column}
 .baixar4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.baixar4 button{min-height:40px;padding:0 6px;font-size:13px;justify-content:center}
-.extras{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 0}
+.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 0}
 .xbtn{min-height:26px;padding:0 1px;border-width:1px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:2px;color:var(--mut);white-space:nowrap;overflow:hidden}
 .xbtn svg{width:13px;height:13px;flex:none}
 .xbtn.on{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
@@ -393,8 +393,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
  </div>
 
- <div class="grupo" style="--gc:#e07a10">
-  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 12h4l3-3 3 3h4"/><path d="M12 15v4"/></svg>Batente</div>
+ <div class="grupo" id="grupoBatMotor" style="--gc:#e07a10">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 12h4l3-3 3 3h4"/><path d="M12 15v4"/></svg>Batente do motor</div>
   <p class="gd">Anel que segura o motor para ele não subir. Tem 45° por baixo: imprime sem suporte.</p>
   <div class="g2">
    <label class="f">Batente<select data-k="batente.ativo"><option value="1">Com batente</option><option value="0">Sem batente</option></select></label>
@@ -605,9 +605,11 @@ const ANCORA_PADRAO = {ativo: 0, altura: 0, angulo: 0, furo: 3};
 const PORTA_PADRAO = {ativo: 0, largura: 16, altura: 30, inicio: 15, angulo: 180, lado: 'dir', trava: 1};
 const aberturaPorta = {};                     // graus abertos de cada porta na tela (continua depois de gerar de novo)
 const PORTA_MAX = 100, PORTA_ABERTA = 90, PIVO_E = 6, PIVO_MAX = 90;
-const EXTRA_PADRAO = {aletas: ALETAS_PADRAO, guia: GUIA_PADRAO, ancora: ANCORA_PADRAO, porta: PORTA_PADRAO};
+// anel interno (recheio na parede): engrossa o tubo para dentro numa faixa (ex.: motor de 18 mm num tubo de 22 mm)
+const ANEL_PADRAO = {ativo: 0, espessura: 2, altura: 20, distancia: 0, borda: 'baixo'};
+const EXTRA_PADRAO = {aletas: ALETAS_PADRAO, guia: GUIA_PADRAO, ancora: ANCORA_PADRAO, porta: PORTA_PADRAO, anel: ANEL_PADRAO};
 const extraDe = (m, t) => m && m.tipo !== 'ogiva' && m[t] && typeof m[t] === 'object' && +m[t].ativo ? {...EXTRA_PADRAO[t], ...m[t]} : null;
-const aletasDe = m => extraDe(m, 'aletas'), guiaDe = m => extraDe(m, 'guia'), ancoraDe = m => extraDe(m, 'ancora'), portaDe = m => extraDe(m, 'porta');
+const aletasDe = m => extraDe(m, 'aletas'), guiaDe = m => extraDe(m, 'guia'), ancoraDe = m => extraDe(m, 'ancora'), portaDe = m => extraDe(m, 'porta'), anelDe = m => extraDe(m, 'anel');
 // a guia fica sempre entre duas aletas do conjunto de referência (o do motor; senão o primeiro que existir), alinhada entre módulos
 function nAletasRef(P) { const a = aletasDe(P.modulos[0]) || P.modulos.map(aletasDe).find(Boolean); return a ? Math.max(2, Math.round(+a.quantidade)) : 4; }
 const envergaduraMax = P => Math.max(0, ...P.modulos.map(m => { const a = aletasDe(m); return a ? +a.envergadura || 0 : 0; }));
@@ -1070,6 +1072,22 @@ function criar(wasm) {
     const portaW = fim(porta);
     return {s: fim(corpo).add(portaW), porta: portaW, eixo: {p: gz(ep), d: gz(ed), max: flap ? 75 : PIVO_MAX}};
   }
+  // Anel interno: faixa da parede engrossada para dentro, medida da borda de baixo ou de cima do módulo.
+  // Por baixo tem 45° (imprime sem suporte); quando começa na base do módulo o fundo é reto (fica na mesa).
+  function anelSolido(g, an, L, num, k = 1, nb = 1) {
+    const q = nb > 1 ? `Batente ${k} do módulo ${num}` : `Batente do módulo ${num}`;
+    const esp = +an.espessura, H = +an.altura, d = Math.max(0, +an.distancia || 0);
+    if (!(esp > 0) || !(H > 0)) throw new ErroProjeto(`${q}: espessura e altura têm que ser maiores que zero.`);
+    const ri = g.RI - esp;
+    if (ri < 1) throw new ErroProjeto(`${q}: espessura grande demais (o tubo tem ${fmt(2 * g.RI, 1)} mm por dentro).`);
+    const z0 = an.borda === 'cima' ? L - d - H : d, z1 = z0 + H, teto = g.livre ?? L;
+    if (z0 < -0.01) throw new ErroProjeto(`${q} passa da base do módulo: diminua a altura ou a distância.`);
+    if (z1 > teto + 0.01) throw new ErroProjeto(`${q} entra no encaixe de cima: o topo dele pode ir até ${Math.floor(teto)} mm da base (está em ${Math.round(z1)} mm).`);
+    const pe = z0 > 0.5;
+    if (pe && H < esp + 0.5) throw new ErroProjeto(`${q}: altura mínima ${fmt(esp + 0.5, 1)} mm (ele tem 45° por baixo para imprimir sem suporte).`);
+    const zb = Math.max(0, z0);
+    return rev(pe ? [[g.RI + 0.3, zb], [ri, zb + esp + 0.3], [ri, z1], [g.RI + 0.3, z1]] : [[g.RI + 0.3, zb], [ri, zb], [ri, z1], [g.RI + 0.3, z1]]);
+  }
   function moduloMotor(g, L, acima) {
     // Módulo do motor: só tubo oco + aletas + guia (sem suporte interno).
     const P = g.P;
@@ -1225,6 +1243,8 @@ function criar(wasm) {
       if (mod.tipo !== 'ogiva') {               // aletas, ponto do barbante e guia: qualquer módulo menos a ogiva
         const al = aletasDe(mod), an = ancoraDe(mod), gu = guiaDe(mod);
         if (al) s = s.add(aletasSolido(g, al, L, +num));
+        const bts = mod.batentes || [];
+        bts.forEach((b, k) => { s = s.add(anelSolido(g, {...ANEL_PADRAO, ...b}, L, +num, k + 1, bts.length)); });
         if (an) s = s.add(ancoraSolida(g, an, g.topoBat || 0, !!g.temBat, g.livre ?? L, +num));
         if (gu) {
           const gs = guiaSolida(g, gu, i > 0, i < n - 1 ? L - 1.5 : L);   // não invade o encaixe do módulo de cima
@@ -1444,6 +1464,10 @@ function migrarEncaixes(p) {
 function migrarExtras(p, obj) {
   const semGuia = !p.modulos.some(m => 'guia' in m);
   p.modulos.forEach((m, i) => {
+    if (m.anel) {   // anel interno (versão de um dia) virou batente da lista
+      if (+m.anel.ativo && m.tipo !== 'ogiva') (m.batentes = m.batentes || []).push({espessura: +m.anel.espessura, altura: +m.anel.altura, distancia: +m.anel.distancia || 0, borda: m.anel.borda || 'baixo'});
+      delete m.anel;
+    }
     if (m.porta) {   // portinhola do cartão virou um tipo de furo
       const q = {...PORTA_PADRAO, ...m.porta};
       if (+q.ativo && m.tipo !== 'ogiva') { p.furos = p.furos || [];
@@ -1876,6 +1900,7 @@ const CAB_PAINEL = {
   guia: ['#2fb5c4', '<path d="M6 2v20"/><rect x="10" y="5" width="6" height="12" rx="3"/><path d="M13 2v20"/>', 'Guia do canudo', 'lançamento'],
   ancora: ['#e07a10', '<path d="M12 3v6"/><circle cx="12" cy="12" r="3"/><path d="M12 15c0 4-4 3-4 6M14.5 13.5C19 15 20 19 17 21"/>', 'Ponto do barbante', 'paraquedas'],
   porta: ['#8a4fd2', '<path d="M5 21V3h11v18"/><path d="M16 5l4 1.5v15L16 21"/><circle cx="13" cy="12" r="0.8" fill="currentColor"/><path d="M3 21h18"/>', 'Portinhola', 'dobradiça impressa'],
+  batente: ['#6b7280', '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 12h4l3-3 3 3h4"/>', 'Batentes', 'anéis por dentro'],
 };
 function cabecalho(box, t) {
   const [cor, ico, nome, tag] = CAB_PAINEL[t];
@@ -1935,18 +1960,78 @@ const ICO_EXTRA = {
   guia: '<path d="M6 2v20"/><rect x="10" y="5" width="6" height="12" rx="3"/><path d="M13 2v20"/>',
   ancora: '<path d="M12 3v6"/><circle cx="12" cy="12" r="3"/><path d="M12 15c0 4-4 3-4 6M14.5 13.5C19 15 20 19 17 21"/>',
   porta: '<path d="M5 21V3h11v18"/><path d="M16 5l4 1.5v15L16 21"/><circle cx="13" cy="12" r="0.8" fill="currentColor"/><path d="M3 21h18"/>',
+  batente: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 12h4l3-3 3 3h4"/>',
 };
-const NOME_EXTRA = {aletas: 'Aletas', guia: 'Guia', ancora: 'Barbante', porta: 'Porta'};
-const TITULO_EXTRA = {aletas: 'Aletas deste módulo', guia: 'Guia do canudo (vareta de lançamento)', ancora: 'Ponto para amarrar o barbante do paraquedas', porta: 'Portinhola (com dobradiça impressa)'};
-const SEL_EXTRA = {porta: [['lado', 'Dobradiça', [['dir', 'À direita'], ['esq', 'À esquerda'], ['baixo', 'Embaixo (flap)'], ['cima', 'Em cima (flap)']]], ['trava', 'Trava', [['1', 'Com palito'], ['0', 'Sem trava']]]]};
+const NOME_EXTRA = {aletas: 'Aletas', guia: 'Guia', ancora: 'Barbante', porta: 'Porta', batente: 'Batente'};
+const TITULO_EXTRA = {aletas: 'Aletas deste módulo', guia: 'Guia do canudo (vareta de lançamento)', ancora: 'Ponto para amarrar o barbante do paraquedas', porta: 'Portinhola (com dobradiça impressa)', batente: 'Batentes (anéis por dentro)'};
+const CAMPOS_BAT = [['espessura', 'Espessura (mm)', 0.05, 0.4], ['altura', 'Altura (mm)', 1, 1], ['distancia', 'Distância da borda (mm)', 1, 0]];
+const temBatente = (m, i) => (m.batentes || []).length > 0 || (i === 0 && !!+(P.batente || {}).ativo);
+// painel Batente do cartão: lista de batentes (anel por dentro: espessura, altura e distância da borda).
+// No módulo do motor, o batente do motor (com a passagem em U) aparece em cima da lista.
+function painelBatentes(m, i, marca) {
+  const box = document.createElement('div'); box.className = 'encpanel';
+  cabecalho(box, 'batente');
+  const nomeM = `módulo ${numMod(i)}`;
+  if (i === 0) { const gm = document.getElementById('grupoBatMotor'); if (gm) box.append(gm); }
+  const Di = () => +P.diametro_interno || (+P.diametro - 2 * +P.parede);
+  const dica = document.createElement('p'); dica.className = 'gd';
+  dica.textContent = `Anel por dentro que engrossa a parede numa faixa: segura o motor, um peso, uma peça. Espessura = quanto ele entra (sobra o furo do meio). Tem 45° por baixo (imprime sem suporte), menos quando começa na base do módulo. Motor de ${P.motor.diametro} mm justo neste tubo de ${fmt(Di(), 1)} mm: espessura ${fmt(Math.max(0, (Di() - +P.motor.diametro - 0.3) / 2), 2)} mm.`;
+  const lista = document.createElement('div'); lista.className = 'furos';
+  const desenhar = () => {
+    lista.textContent = '';
+    (m.batentes || []).forEach((b, k) => {
+      const card = document.createElement('div'); card.className = 'furo';
+      const topo = document.createElement('div'); topo.className = 'ftopo';
+      const t = document.createElement('span');
+      const tit = () => { t.textContent = `Batente ${k + 1} · sobra furo de Ø ${fmt(Di() - 2 * +b.espessura, 2)} mm`; }; tit();
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
+      x.setAttribute('aria-label', `Apagar o batente ${k + 1} do ${nomeM}`);
+      x.addEventListener('click', () => { m.batentes.splice(k, 1); desenhar(); marca(); agendar(0); });
+      topo.append(t, x); card.append(topo);
+      const g2 = document.createElement('div'); g2.className = 'fctr';
+      for (const [kk, rot, passo, min] of CAMPOS_BAT) {
+        const l = document.createElement('label'); l.className = 'fc';
+        const sp = document.createElement('span'); sp.textContent = rot;
+        const inp = document.createElement('input'); inp.type = 'number'; inp.step = passo; inp.min = min; inp.value = b[kk];
+        inp.setAttribute('aria-label', `${rot} do batente ${k + 1} do ${nomeM}`);
+        inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (!isFinite(v) || v < min) return; b[kk] = v; tit(); agendar(700); });
+        l.append(sp, inp); g2.append(l);
+      }
+      const l = document.createElement('label'); l.className = 'fc';
+      const sp = document.createElement('span'); sp.textContent = 'Distância medida da';
+      const s = document.createElement('select'); s.setAttribute('aria-label', `Borda de referência do batente ${k + 1} do ${nomeM}`);
+      s.add(new Option('Borda de baixo', 'baixo')); s.add(new Option('Borda de cima', 'cima')); s.value = b.borda || 'baixo';
+      s.addEventListener('change', () => { b.borda = s.value; agendar(0); });
+      l.append(sp, s); g2.append(l);
+      card.append(g2); lista.append(card);
+    });
+    if (lista.isConnected) aplicarSteppers(lista.closest('.left') ? lista : document.createElement('div'));
+  };
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'cico'; add.style.width = '100%'; add.style.marginTop = '6px';
+  add.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar batente';
+  add.addEventListener('click', () => {
+    m.batentes = m.batentes || [];
+    const ult = m.batentes[m.batentes.length - 1], ini = anelInicial(m);
+    m.batentes.push(ult ? {...ult, distancia: +ult.distancia + +ult.altura + 10} : {espessura: ini.espessura, altura: ini.altura, distancia: 0, borda: 'baixo'});
+    desenhar(); marca(); agendar(0);
+  });
+  box.append(dica, lista, add);
+  desenhar();
+  return box;
+}
+const SEL_EXTRA = {porta: [['lado', 'Dobradiça', [['dir', 'À direita'], ['esq', 'À esquerda'], ['baixo', 'Embaixo (flap)'], ['cima', 'Em cima (flap)']]], ['trava', 'Trava', [['1', 'Com palito'], ['0', 'Sem trava']]]],
+  anel: [['borda', 'Distância medida da', [['baixo', 'Borda de baixo'], ['cima', 'Borda de cima']]]]};
 const CAMPOS_EXTRA = {
   aletas: [['quantidade', 'Quantidade', 1, 2, 8], ['espessura', 'Espessura (mm)', 0.1, 0.4], ['raiz', 'Raiz (mm)', 1, 5], ['ponta', 'Ponta (mm)', 1, 0],
            ['envergadura', 'Envergadura (mm)', 1, 1], ['recuo', 'Recuo da ponta (mm)', 1, -200], ['inicio', 'Início (mm da base)', 5, 0]],
   guia: [['diametro', 'Diâmetro interno (mm)', 0.1, 1], ['parede', 'Parede (mm)', 0.1, 0.4], ['comprimento', 'Comprimento (mm)', 5, 5], ['inicio', 'Início (mm da base)', 5, 0]],
   ancora: [['furo', 'Furo do cordão (mm)', 0.5, 1.5], ['altura', 'Altura (0 = automático)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
   porta: [['largura', 'Largura (mm)', 1, 6], ['altura', 'Altura (mm)', 1, 8], ['inicio', 'Início (mm da base)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
+  anel: [['espessura', 'Espessura (mm)', 0.05, 0.4], ['altura', 'Altura (mm)', 1, 1], ['distancia', 'Distância da borda (mm)', 1, 0]],
 };
 function dicaExtra(t, m, i) {
+  if (t === 'anel') { const a = {...ANEL_PADRAO, ...anelInicial(m), ...(m.anel || {})}, Di = +P.diametro_interno || (+P.diametro - 2 * +P.parede);
+    return `Engrossa a parede para dentro nesta faixa: sobra um furo de Ø ${fmt(Di - 2 * +a.espessura, 2)} mm (o tubo tem ${fmt(Di, 1)} mm por dentro). Para o motor de ${P.motor.diametro} mm entrar justo, espessura ${fmt(Math.max(0, (Di - +P.motor.diametro - 0.3) / 2), 2)} mm. Tem 45° por baixo (sem suporte), menos quando começa na base do módulo.`; }
   if (t === 'aletas') return i === 0 ? 'No ideal, o formato sai do diâmetro e a envergadura é calculada para a margem alvo.'
     : 'Aletas mais para a frente tiram estabilidade: confira a margem em Resultado. Use a mesma quantidade do módulo do motor para a guia não bater nelas.';
   if (t === 'porta') return 'No 3D: clique na porta para abrir ou fechar e arraste para mudar de lugar. Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
@@ -1955,24 +2040,33 @@ function dicaExtra(t, m, i) {
     : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (o mais baixo possível, para o cordão sair por baixo do paraquedas).';
 }
 // cria o objeto do módulo na primeira vez (aletas novas já saem no formato ideal para o tamanho do módulo)
+// anel novo: espessura para o motor entrar justo (0,3 mm de folga no diâmetro); no módulo do motor, altura até o topo do motor
+function anelInicial(m) {
+  const Di = +P.diametro_interno || (+P.diametro - 2 * +P.parede), Dm = +P.motor.diametro || 18;
+  const espessura = Di - Dm - 0.3 >= 0.8 ? Math.round((Di - Dm - 0.3) / 2 * 100) / 100 : 2;
+  const altura = m && m.tipo === 'motor' ? Math.max(10, Math.round((+P.motor.comprimento || 70) - (+P.motor.sobra || 0))) : 20;
+  return {espessura, altura};
+}
 function garantirExtra(m, t) {
   if (m[t] && typeof m[t] === 'object') return m[t];
   m[t] = {...EXTRA_PADRAO[t], ...(t === 'aletas' ? formaIdeal(P, m.comprimento) : {})};
   if (t === 'aletas') { const r = aletasDe(P.modulos[0]); if (r) m[t].quantidade = r.quantidade; }
   if (t === 'porta') m[t].angulo = Math.round(540 / nAletasRef(P)) % 360;   // entre aletas, longe da guia
+  if (t === 'anel') Object.assign(m[t], anelInicial(m));
   return m[t];
 }
 function extrasDoCartao(card, m, i) {
   const fila = document.createElement('div'); fila.className = 'extras';
   const paineis = [], fechadores = [];
-  for (const t of ['aletas', 'guia', 'ancora']) {
+  const XT = ['aletas', 'guia', 'ancora', 'batente'];
+  for (const t of XT) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'xbtn';
-    const chave = `${i}.${t}`, aberto = extrasAbertos.has(chave) && !['aletas', 'guia', 'ancora'].slice(0, ['aletas', 'guia', 'ancora'].indexOf(t)).some(u => extrasAbertos.has(`${i}.${u}`));
-    const marca = () => { const on = !!extraDe(m, t); b.classList.toggle('on', on);
+    const chave = `${i}.${t}`, aberto = extrasAbertos.has(chave) && !XT.slice(0, XT.indexOf(t)).some(u => extrasAbertos.has(`${i}.${u}`));
+    const marca = () => { const on = t === 'batente' ? temBatente(m, i) : !!extraDe(m, t); b.classList.toggle('on', on);
       b.title = `${TITULO_EXTRA[t]}: ${on ? 'ligado' : 'desligado'}. Toque para ${b.getAttribute('aria-expanded') === 'true' ? 'fechar' : 'abrir'}.`; };
     b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_EXTRA[t]}</svg>${NOME_EXTRA[t]}`;
     b.setAttribute('aria-expanded', aberto); b.setAttribute('aria-label', `${TITULO_EXTRA[t]} do módulo ${numMod(i)}`);
-    const pn = painelExtra(m, i, t, marca); pn.hidden = !aberto;
+    const pn = t === 'batente' ? painelBatentes(m, i, marca) : painelExtra(m, i, t, marca); pn.hidden = !aberto;
     const fechar = () => { pn.hidden = true; b.setAttribute('aria-expanded', false); extrasAbertos.delete(chave); marca(); card.classList.remove('aberto'); };
     b.addEventListener('click', () => { const ab = pn.hidden;
       if (ab) {
@@ -1989,7 +2083,7 @@ function extrasDoCartao(card, m, i) {
 function painelExtra(m, i, t, marca) {
   const box = document.createElement('div'); box.className = 'encpanel';
   cabecalho(box, t);
-  const v = {...EXTRA_PADRAO[t], ...(m[t] || {}), ...(m[t] ? {} : t === 'aletas' ? formaIdeal(P, m.comprimento) : t === 'porta' ? {angulo: Math.round(540 / nAletasRef(P)) % 360} : {})};
+  const v = {...EXTRA_PADRAO[t], ...(m[t] || {}), ...(m[t] ? {} : t === 'aletas' ? formaIdeal(P, m.comprimento) : t === 'porta' ? {angulo: Math.round(540 / nAletasRef(P)) % 360} : t === 'anel' ? anelInicial(m) : {})};
   const nomeM = `módulo ${numMod(i)}`;
   const sel = (rot, opcoes, valor, ao) => {
     const l = document.createElement('label'); l.className = 'f'; l.append(rot);
@@ -2018,6 +2112,7 @@ function painelExtra(m, i, t, marca) {
       let x = parseFloat(inp.value); if (!isFinite(x) || x < min || (max !== undefined && x > max)) return;
       if (k === 'quantidade') x = Math.round(x);
       garantirExtra(m, t)[k] = x; agendar(700);
+      if (t === 'anel') dica.textContent = dicaExtra(t, m, i);
     });
     l.append(inp); g2.append(l);
   }
