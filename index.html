@@ -921,7 +921,7 @@ function criar(wasm) {
     const hChanfro = dx + saida + (xp - xi), hSentada = dx + saida + 0.3;
     const zMin = temBat ? topoBat - 0.3 + hSentada : piso + hChanfro, zMax = teto;
     if (zMax < zMin) throw new ErroProjeto(`Não cabe o ponto do barbante no módulo ${num}: aumente o módulo em ${Math.ceil(zMin - zMax)} mm ou desligue o ponto (botão Barbante no cartão do módulo).`);
-    const zt = +an.altura > 0 ? +an.altura : zMax;
+    const zt = +an.altura > 0 ? +an.altura : zMin;   // automático: o mais baixo possível (sentada no batente): o cordão sai por baixo do paraquedas
     if (zt < zMin - 0.01 || zt > zMax + 0.01) throw new ErroProjeto(`Ponto do barbante do módulo ${num} fora do lugar: o topo da aba tem que ficar entre ${Math.ceil(zMin)} e ${Math.floor(zMax)} mm (0 = automático).`);
     const zb = zt - hChanfro, sentada = temBat && zb < piso;                    // sem espaço para o 45°: apoia no batente
     const perfilAba = sentada ? [[xp, topoBat - 0.3], [xp, zt], [xi, zt], [xi, topoBat - 0.3]] : [[xp, zb], [xp, zt], [xi, zt], [xi, zb + (xp - xi)]];
@@ -1924,8 +1924,8 @@ function dicaExtra(t, m, i) {
     : 'Aletas mais para a frente tiram estabilidade: confira a margem em Resultado. Use a mesma quantidade do módulo do motor para a guia não bater nelas.';
   if (t === 'porta') return 'No 3D: clique na porta para abrir ou fechar e arraste para mudar de lugar. Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
   if (t === 'guia') return 'A guia fica sempre entre duas aletas, alinhada de um módulo para o outro. Acima da base ganha rampa de 45° por baixo.';
-  return i === 0 ? 'Aba acima do batente. O furo entra pelo topo e sai virado para o centro: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático; ângulo 0 = na linha da aleta 1.'
-    : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (logo abaixo do encaixe de cima).';
+  return i === 0 ? 'Aba sentada no batente. O furo entra pelo topo e sai virado para o centro: enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (o mais baixo possível, para o cordão sair por baixo do paraquedas); ângulo 0 = na linha da aleta 1.'
+    : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (o mais baixo possível, para o cordão sair por baixo do paraquedas).';
 }
 // cria o objeto do módulo na primeira vez (aletas novas já saem no formato ideal para o tamanho do módulo)
 function garantirExtra(m, t) {
