@@ -191,7 +191,11 @@ button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7p
 .jcfg{min-height:28px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center;flex:none}.jcfg svg{width:17px;height:17px}.jcfg[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 .encpanel{border:1px dashed var(--rule);padding:8px;margin:4px 0 6px;background:var(--bg)}.encpanel[hidden]{display:none}.encpanel>.f{margin-bottom:4px}
 .jrot{font-size:11px;color:var(--mut);margin:6px 0 0}
-.cardmod .mod.cab{grid-template-columns:24px 1fr 30px 30px}
+.cardmod .mod.cab{grid-template-columns:24px 1fr 30px 30px 30px}
+.cardmod .abrir{min-height:30px;padding:0;border:0;background:none;color:var(--c);display:flex;align-items:center;justify-content:center}
+.cardmod .abrir svg{width:20px;height:20px;transition:transform .15s}.cardmod .abrir[aria-expanded=true] svg{transform:rotate(180deg)}
+.cardmod.min{cursor:pointer;padding-top:2px;padding-bottom:2px}.cardmod.min>:not(.cab){display:none!important}
+.cardmod.min:hover{background:color-mix(in srgb,var(--c) 18%,var(--bg))}
 /* faixas de encaixe: as "pontas" do tubo, em cima e embaixo do cartão */
 .cardmod .jwrap{background:color-mix(in srgb,var(--c) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);padding:5px 6px 6px;margin:6px 0}
 .cardmod .jw-cima{border-radius:8px 8px 2px 2px}.cardmod .jw-baixo{border-radius:2px 2px 8px 8px;margin-top:8px}
@@ -1789,6 +1793,7 @@ function encaixesIdeais() {
 
 // número mostrado: 1 = ogiva (topo) ... último = motor (base), igual à lista
 function numMod(i) { return P.modulos.length - i; }
+let moduloAberto = -1;      // tubo aberto em Outros módulos (os outros ficam minimizados)
 function desenharModulos() {
   const box = $('mods'); box.textContent = '';
   const n = P.modulos.length;
@@ -1822,7 +1827,21 @@ function desenharModulos() {
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     olho.addEventListener('click', ev => { ev.stopPropagation(); if (ocultos.has(i)) ocultos.delete(i); else ocultos.add(i); desenharModulos(); aplicarOcultos(); atualizarGuias(); });
     if (oc) card.classList.add('oculto');
-    row.classList.add('cab'); row.append(num, tipo, olho, del); card.append(row);
+    row.classList.add('cab');
+    // tubos começam minimizados (só o nome); clicar no cartão abre. Um aberto por vez.
+    const minimizavel = i > 0 && i < n - 1, minimo = minimizavel && moduloAberto !== i;
+    const abrir = document.createElement('button'); abrir.type = 'button'; abrir.className = 'abrir';
+    abrir.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    abrir.setAttribute('aria-expanded', !minimo); abrir.setAttribute('aria-label', `${minimo ? 'Abrir' : 'Fechar'} o módulo ${numMod(i)}`);
+    abrir.title = minimo ? 'Abrir' : 'Minimizar';
+    if (!minimizavel) abrir.style.visibility = 'hidden';
+    const alternar = () => { moduloAberto = moduloAberto === i ? -1 : i; desenharModulos(); };
+    abrir.addEventListener('click', ev => { ev.stopPropagation(); alternar(); });
+    row.append(num, tipo, abrir, olho, del); card.append(row);
+    if (minimo) {
+      card.classList.add('min'); card.title = 'Clique para abrir';
+      card.addEventListener('click', ev => { if (!ev.target.closest('button,input,select')) alternar(); });
+    }
     // encaixe de cima (junta com o módulo acima): é a mesma junta que o módulo de cima mostra como "encaixe de baixo"
     if (i < n - 1) card.append(criarJunta(m, i, 'cima'));
     if (i > 0 && i < n - 1) {           // só os tubos do meio trocam de lugar (motor embaixo e ogiva em cima são fixos)
@@ -2166,6 +2185,7 @@ function trocarModulos(a, b) {
   Object.assign(M[a], ja); Object.assign(M[b], jb);
   for (const m of [M[a], M[b]]) { if (m.fechada === undefined) delete m.fechada; if (m.enc === undefined) delete m.enc; }
   P.furos = (P.furos || []).map(f => f.modulo === a ? {...f, modulo: b} : f.modulo === b ? {...f, modulo: a} : f);
+  if (moduloAberto === a) moduloAberto = b; else if (moduloAberto === b) moduloAberto = a;
   const oa = ocultos.has(a), ob = ocultos.has(b);
   ocultos.delete(a); ocultos.delete(b); if (oa) ocultos.add(b); if (ob) ocultos.add(a);
   P.furos_auto_removidos = [];
@@ -2958,6 +2978,7 @@ function selecionarModulo(i) {
   const c = document.querySelector(`.left .cardmod[data-i="${i}"]`);
   const sec = c && c.closest('details');
   if (sec && !sec.open) { sec.dataset.semRolar = 1; sec.open = true; }
+  if (i > 0 && i < P.modulos.length - 1 && moduloAberto !== i) { moduloAberto = i; desenharModulos(); }
   document.querySelectorAll('.left .cardmod').forEach(k => k.classList.toggle('sel', +k.dataset.i === i));
   if (c) setTimeout(() => c.scrollIntoView({block: 'center', behavior: 'smooth'}), 30);
 }
