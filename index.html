@@ -191,6 +191,11 @@ button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7p
 .jcfg{min-height:28px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center;flex:none}.jcfg svg{width:17px;height:17px}.jcfg[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 .encpanel{border:1px dashed var(--rule);padding:8px;margin:4px 0 6px;background:var(--bg)}.encpanel[hidden]{display:none}.encpanel>.f{margin-bottom:4px}
 .jrot{font-size:11px;color:var(--mut);margin:6px 0 0}
+.cardmod .jwrap{margin:4px 0}.cardmod .jw-baixo{margin-top:8px;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--c) 45%,transparent)}
+.cardmod .jw-cima{margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed color-mix(in srgb,var(--c) 45%,transparent)}
+.junta.jcard{display:flex;align-items:center;gap:5px;padding-left:0;margin:0}.junta.jcard::before{display:none}
+.junta.jcard select{flex:1;min-height:28px;font-size:13px;padding:2px 4px;min-width:0}
+.jlado{display:flex;align-items:center;justify-content:center;width:24px;flex:none;color:var(--c)}.jlado svg{width:16px;height:16px}
 .grupo .junta{padding-left:0;margin:2px 0 0}.grupo .junta::before{display:none}.grupo .junta select{font-size:12.5px;padding:2px 2px}
 .mhead{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--gc);margin:10px 0 2px}.mhead:first-child{margin-top:0}.mhead svg{width:18px;height:18px;flex:none}.mhead span{margin-left:auto;font-size:11px;font-weight:500;color:var(--mut)}
 .fpad,.fpos{border-top:1px dashed var(--rule);padding-top:6px}
@@ -1811,6 +1816,8 @@ function desenharModulos() {
     olho.addEventListener('click', ev => { ev.stopPropagation(); if (ocultos.has(i)) ocultos.delete(i); else ocultos.add(i); desenharModulos(); aplicarOcultos(); atualizarGuias(); });
     if (oc) card.classList.add('oculto');
     row.append(num, tipo, comp, olho, del); card.append(row);
+    // encaixe de cima (junta com o módulo acima): é a mesma junta que o módulo de cima mostra como "encaixe de baixo"
+    if (i < n - 1) card.append(criarJunta(m, i, 'cima'));
     if (i > 0 && i < n - 1) {           // só os tubos do meio trocam de lugar (motor embaixo e ogiva em cima são fixos)
       card.classList.add('movel');
       num.tabIndex = 0;
@@ -1844,38 +1851,47 @@ function desenharModulos() {
       card.append(seta);
       card.classList.toggle('aberto', [...card.querySelectorAll(':scope>.encpanel')].some(x => !x.hidden));
     }
+    // encaixe de baixo (junta com o módulo abaixo) fica no pé do cartão
+    if (i > 0) card.append(criarJunta(P.modulos[i - 1], i - 1, 'baixo'));
     box.prepend(card);            // lista de cima (ogiva) para baixo (motor), igual à imagem
-    if (i < n - 1) box.prepend(criarJunta(m, i));
   });
-  function criarJunta(m, i) {
-      const j = document.createElement('div'); j.className = 'junta';
+  // uma junta aparece em dois cartões (encaixe de cima de um = encaixe de baixo do outro): os dois mexem no mesmo dado
+  function criarJunta(m, i, lugar) {
+      const j = document.createElement('div'); j.className = 'junta jcard';
+      const outro = lugar === 'cima' ? i + 1 : i;      // módulo do outro lado da junta (no índice interno)
+      const rotulo = document.createElement('span'); rotulo.className = 'jlado';
+      rotulo.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${lugar === 'cima' ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'}"/></svg>`;
+      rotulo.title = lugar === 'cima' ? `Encaixe de cima: junta com o módulo ${numMod(i + 1)}` : `Encaixe de baixo: junta com o módulo ${numMod(i)}`;
+      j.append(rotulo);
       const s = document.createElement('select'); s.setAttribute('aria-label', `Junta entre os módulos ${numMod(i + 1)} e ${numMod(i)}`);
       s.add(new Option('Rosca', 'rosca')); s.add(new Option('Ajuste', 'ajuste')); s.add(new Option('Engate', 'engate'));
       s.title = 'Rosca: firme · Ajuste: encaixe liso · Engate: rosqueia fácil e solta reto com um empurrão';
       s.value = m.junta || 'rosca'; s.addEventListener('change', () => { m.junta = s.value; desenharModulos(); agendar(); });
+      s.setAttribute('aria-label', `Encaixe de ${lugar} do módulo ${numMod(lugar === 'cima' ? i : i + 1)} (junta ${numMod(i + 1)}/${numMod(i)})`);
       const f = document.createElement('select'); f.setAttribute('aria-label', `Junta ${numMod(i + 1)}/${numMod(i)} aberta ou fechada`);
       f.add(new Option('Aberta', 'aberta')); f.add(new Option('Fechada', 'fechada'));
-      f.value = m.fechada ? 'fechada' : 'aberta'; f.addEventListener('change', () => { m.fechada = f.value === 'fechada'; agendar(); });
-      const t = document.createElement('span'); t.textContent = 'junta'; t.className = 'oculto-vis';   // a linha tracejada já indica a junta
-      j.append(t, s, f);
+      f.value = m.fechada ? 'fechada' : 'aberta'; f.addEventListener('change', () => { m.fechada = f.value === 'fechada'; desenharModulos(); agendar(); });
+      j.append(s, f);
       // botão de medidas: abre o painel do encaixe desta junta
       const bm = document.createElement('button'); bm.type = 'button'; bm.className = 'jcfg'; bm.title = 'Medidas do encaixe desta junta';
-      bm.setAttribute('aria-expanded', juntasAbertas.has(i)); bm.setAttribute('aria-label', `Medidas da junta ${numMod(i + 1)}/${numMod(i)}`);
+      const chave = i + lugar;
+      bm.setAttribute('aria-expanded', juntasAbertas.has(chave)); bm.setAttribute('aria-label', `Medidas do encaixe de ${lugar} (junta ${numMod(i + 1)}/${numMod(i)})`);
       bm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
       j.append(bm);
-      const w = document.createElement('div'); w.className = 'jwrap'; w.dataset.i = i; w.append(j);
-      const painel = painelEncaixe(m, i); painel.hidden = !juntasAbertas.has(i); w.append(painel);
+      const w = document.createElement('div'); w.className = 'jwrap jw-' + lugar; w.dataset.i = i; w.append(j);
+      const painel = painelEncaixe(m, i); painel.hidden = !juntasAbertas.has(chave); w.append(painel);
+      // mudou uma medida aqui: redesenha para o outro cartão mostrar o mesmo valor (ao sair do campo)
+      painel.addEventListener('change', ev => { if (ev.target.matches('input')) desenharModulos(); });
       bm.addEventListener('click', () => { const ab = painel.hidden; painel.hidden = !ab; bm.setAttribute('aria-expanded', ab);
-        if (ab) juntasAbertas.add(i); else juntasAbertas.delete(i); });
+        if (ab) juntasAbertas.add(chave); else juntasAbertas.delete(chave); });
       return w;
   }
   // módulo da ogiva e módulo do motor ficam nas seções deles; aqui ficam só os tubos do meio
   const mm = $('modMotor'), mo = $('modOgiva');
   mm.textContent = ''; mo.textContent = '';
-  const card = k => box.querySelector(`.cardmod[data-i="${k}"]`), junta = k => box.querySelector(`.jwrap[data-i="${k}"]`);
-  const rot = t => { const e = document.createElement('p'); e.className = 'jrot'; e.textContent = t; return e; };
-  mm.append(card(0), rot('Junta com o módulo de cima'), junta(0));
-  mo.append(card(n - 1), rot('Junta com o módulo de baixo'), n > 2 ? junta(n - 2) : criarJunta(P.modulos[0], 0));
+  const card = k => box.querySelector(`.cardmod[data-i="${k}"]`);
+  mm.append(card(0));
+  mo.append(card(n - 1));
   if (n <= 2) { const v = document.createElement('p'); v.className = 'note'; v.textContent = 'Nenhum tubo entre a ogiva e o motor. Use Adicionar tubo.'; box.append(v); }
   aplicarSteppers(mm); aplicarSteppers(mo);
   $('add').disabled = n >= 8;
