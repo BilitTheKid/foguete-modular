@@ -191,11 +191,18 @@ button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7p
 .jcfg{min-height:28px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center;flex:none}.jcfg svg{width:17px;height:17px}.jcfg[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 .encpanel{border:1px dashed var(--rule);padding:8px;margin:4px 0 6px;background:var(--bg)}.encpanel[hidden]{display:none}.encpanel>.f{margin-bottom:4px}
 .jrot{font-size:11px;color:var(--mut);margin:6px 0 0}
-.cardmod .jwrap{margin:4px 0}.cardmod .jw-baixo{margin-top:8px;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--c) 45%,transparent)}
-.cardmod .jw-cima{margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed color-mix(in srgb,var(--c) 45%,transparent)}
+.cardmod .mod.cab{grid-template-columns:24px 1fr 30px 30px}
+/* faixas de encaixe: as "pontas" do tubo, em cima e embaixo do cartão */
+.cardmod .jwrap{background:color-mix(in srgb,var(--c) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);padding:5px 6px 6px;margin:6px 0}
+.cardmod .jw-cima{border-radius:8px 8px 2px 2px}.cardmod .jw-baixo{border-radius:2px 2px 8px 8px;margin-top:8px}
+.jtit{display:flex;align-items:center;gap:5px;font-size:12px;margin:0 0 4px;color:var(--ink)}.jtit svg{width:14px;height:14px;color:var(--c);flex:none}
+.jtit b{font-weight:700}.jtit span{color:var(--mut);font-size:11.5px}
 .junta.jcard{display:flex;align-items:center;gap:5px;padding-left:0;margin:0}.junta.jcard::before{display:none}
 .junta.jcard select{flex:1;min-height:28px;font-size:13px;padding:2px 4px;min-width:0}
-.jlado{display:flex;align-items:center;justify-content:center;width:24px;flex:none;color:var(--c)}.jlado svg{width:16px;height:16px}
+/* meio: comprimento e peso */
+.cardmod .meio{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 2px 0}
+.cardmod .meio .f{font-size:11.5px;color:var(--mut);margin:0;gap:2px}
+.cardmod .meio .stp>button{min-height:28px;width:26px;font-size:15px}.cardmod .meio input{min-height:28px;font-size:13.5px}
 .grupo .junta{padding-left:0;margin:2px 0 0}.grupo .junta::before{display:none}.grupo .junta select{font-size:12.5px;padding:2px 2px}
 .mhead{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--gc);margin:10px 0 2px}.mhead:first-child{margin-top:0}.mhead svg{width:18px;height:18px;flex:none}.mhead span{margin-left:auto;font-size:11px;font-weight:500;color:var(--mut)}
 .fpad,.fpos{border-top:1px dashed var(--rule);padding-top:6px}
@@ -1815,7 +1822,7 @@ function desenharModulos() {
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     olho.addEventListener('click', ev => { ev.stopPropagation(); if (ocultos.has(i)) ocultos.delete(i); else ocultos.add(i); desenharModulos(); aplicarOcultos(); atualizarGuias(); });
     if (oc) card.classList.add('oculto');
-    row.append(num, tipo, comp, olho, del); card.append(row);
+    row.classList.add('cab'); row.append(num, tipo, olho, del); card.append(row);
     // encaixe de cima (junta com o módulo acima): é a mesma junta que o módulo de cima mostra como "encaixe de baixo"
     if (i < n - 1) card.append(criarJunta(m, i, 'cima'));
     if (i > 0 && i < n - 1) {           // só os tubos do meio trocam de lugar (motor embaixo e ogiva em cima são fixos)
@@ -1833,13 +1840,16 @@ function desenharModulos() {
         const novo = $('mods').querySelector(`.cardmod[data-i="${j}"] .n`); if (novo) novo.focus();
       });
     }
-    const lp = document.createElement('label'); lp.className = 'peso';
-    const tp = document.createElement('span'); tp.textContent = m.tipo === 'ogiva' ? 'Lastro (g)' : 'Peso (g)';
+    // meio do tubo: comprimento e peso lado a lado, com o nome em cima
+    const meio = document.createElement('div'); meio.className = 'meio';
+    const lc = document.createElement('label'); lc.className = 'f'; lc.append('Comprimento (mm)', comp); meio.append(lc);
+    const lp = document.createElement('label'); lp.className = 'f';
+    const tp = document.createElement('span'); tp.textContent = m.tipo === 'ogiva' ? 'Lastro (g)' : 'Peso dentro (g)';
     tp.title = m.tipo === 'ogiva' ? 'Peso colocado na ponta (deixa o foguete mais estável)' : 'Eletrônica, paraquedas, sementes… o que vai dentro deste módulo';
     const ip = document.createElement('input'); ip.type = 'number'; ip.step = '1'; ip.min = '0'; ip.value = +m.carga || 0;
     ip.setAttribute('aria-label', `Peso dentro do módulo ${numMod(i)} em gramas`);
     ip.addEventListener('input', () => { const v = parseFloat(ip.value); if (isFinite(v) && v >= 0) { m.carga = v; agendar(600); } });
-    lp.append(tp, ip); card.append(lp);
+    lp.append(tp, ip); meio.append(lp); card.append(meio);
     if (m.tipo !== 'ogiva') extrasDoCartao(card, m, i);   // aletas, guia e barbante: qualquer módulo menos a ogiva
     if (m.tipo !== 'ogiva') {
       // cartão reduzido: painéis fechados; abre ao tocar num botão (Aletas, Guia...) e a setinha fecha
@@ -1859,10 +1869,9 @@ function desenharModulos() {
   function criarJunta(m, i, lugar) {
       const j = document.createElement('div'); j.className = 'junta jcard';
       const outro = lugar === 'cima' ? i + 1 : i;      // módulo do outro lado da junta (no índice interno)
-      const rotulo = document.createElement('span'); rotulo.className = 'jlado';
-      rotulo.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${lugar === 'cima' ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'}"/></svg>`;
-      rotulo.title = lugar === 'cima' ? `Encaixe de cima: junta com o módulo ${numMod(i + 1)}` : `Encaixe de baixo: junta com o módulo ${numMod(i)}`;
-      j.append(rotulo);
+      const rotulo = document.createElement('div'); rotulo.className = 'jtit';
+      rotulo.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${lugar === 'cima' ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'}"/></svg>`
+        + `<b>Encaixe de ${lugar}</b><span>com o módulo ${numMod(lugar === 'cima' ? i + 1 : i)} ${P.modulos[lugar === 'cima' ? i + 1 : i].tipo === 'ogiva' ? '(ogiva)' : P.modulos[lugar === 'cima' ? i + 1 : i].tipo === 'motor' ? '(motor)' : ''}</span>`;
       const s = document.createElement('select'); s.setAttribute('aria-label', `Junta entre os módulos ${numMod(i + 1)} e ${numMod(i)}`);
       s.add(new Option('Rosca', 'rosca')); s.add(new Option('Ajuste', 'ajuste')); s.add(new Option('Engate', 'engate'));
       s.title = 'Rosca: firme · Ajuste: encaixe liso · Engate: rosqueia fácil e solta reto com um empurrão';
@@ -1878,7 +1887,7 @@ function desenharModulos() {
       bm.setAttribute('aria-expanded', juntasAbertas.has(chave)); bm.setAttribute('aria-label', `Medidas do encaixe de ${lugar} (junta ${numMod(i + 1)}/${numMod(i)})`);
       bm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
       j.append(bm);
-      const w = document.createElement('div'); w.className = 'jwrap jw-' + lugar; w.dataset.i = i; w.append(j);
+      const w = document.createElement('div'); w.className = 'jwrap jw-' + lugar; w.dataset.i = i; w.append(rotulo, j);
       const painel = painelEncaixe(m, i); painel.hidden = !juntasAbertas.has(chave); w.append(painel);
       // mudou uma medida aqui: redesenha para o outro cartão mostrar o mesmo valor (ao sair do campo)
       painel.addEventListener('change', ev => { if (ev.target.matches('input')) desenharModulos(); });
