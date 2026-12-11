@@ -931,25 +931,35 @@ function criar(wasm) {
   // Alça de canto (módulo do motor com batente): bloquinho no canto entre o topo do batente e a parede, com um furo
   // paralelo à parede. O cordão passa pelo furo e o nó fica atrás do bloco, fora do caminho do gás (que sai pelo furo do meio).
   // Apoiado no batente e colado na parede: imprime sem suporte; furo com teto em ponta (45°).
-  function alcaCanto(g, an, topoBat, livre, num) {
+  function alcaCanto(g, an, chao, temBat, livre, num) {
     // passagem em V: dois furos a 45° com funil em cima que se encontram no fundo do bloco. Enfia o cordão num funil,
     // ele desce, faz a curva no fundo e sai pelo outro, tudo por cima. Os 45° também imprimem sem suporte.
-    const RI = g.RI, rf = Math.max(1, Math.min((+P.motor.diametro || 18) / 2 - 0.5, (+P.batente.furo || 14) / 2));
+    // Altura: 0 = automático, no alto (logo abaixo do encaixe de cima, fácil de alcançar); > 0 = fundo da alça medido
+    // do fundo do módulo. Fora do batente o bloco tem apoio a 45° por baixo, colado na parede.
+    const RI = g.RI;
     const rh = Math.max(0.8, Math.min(1.6, (+an.furo || 2.4) / 2)), dW = 0.9 + rh, prof = dW + rh + 1.1;
-    const z0 = topoBat, zv = z0 + 1.3 + rh, zt = zv + 4.5, sV = zt + 1.2 - zv, larg = 2 * (sV + rh + 0.6);
-    if (zt > livre - 0.5) throw new ErroProjeto(`Não cabe a alça do barbante no módulo ${num}: aumente o módulo em ${Math.ceil(zt - livre + 0.5)} mm ou baixe o batente.`);
-    const xi = RI - prof;
-    const perfil = xi >= rf ? [[RI + 0.3, z0 - 0.3], [RI + 0.3, zt], [xi, zt], [xi, z0 - 0.3]]
-      : [[RI + 0.3, z0 - 0.3], [RI + 0.3, zt], [xi, zt], [xi, z0 + (rf - xi)], [rf, z0 - 0.3]];
+    const h = 1.3 + rh + 4.5, zMinB = temBat ? chao : chao + prof + 0.5, zMaxB = livre - 0.5 - h;
+    if (zMaxB < zMinB - 0.01) throw new ErroProjeto(`Não cabe a alça do barbante no módulo ${num}: aumente o módulo em ${Math.ceil(zMinB - zMaxB)} mm ou desligue o Barbante.`);
+    const z0 = +an.altura > 0 ? +an.altura : zMaxB;
+    if (z0 < zMinB - 0.01 || z0 > zMaxB + 0.01)
+      throw new ErroProjeto(`Alça do barbante do módulo ${num} fora do lugar: o fundo dela tem que ficar entre ${Math.ceil(zMinB)} e ${Math.floor(zMaxB)} mm do fundo do módulo (0 = automático, no alto).`);
+    const zv = z0 + 1.3 + rh, zt = zv + 4.5, sV = zt + 1.2 - zv, larg = 2 * (sV + rh + 0.6), xi = RI - prof;
+    const sentada = temBat && z0 - chao < prof;
+    let perfil;
+    if (sentada) {           // apoiada no batente; se passar da borda do furo dele, o fundo sobe a 45°
+      const rf = Math.max(1, Math.min((+P.motor.diametro || 18) / 2 - 0.5, (+P.batente.furo || 14) / 2));
+      const zb = chao - 0.3;
+      perfil = xi >= rf ? [[RI + 0.3, zb], [RI + 0.3, zt], [xi, zt], [xi, zb]]
+        : [[RI + 0.3, zb], [RI + 0.3, zt], [xi, zt], [xi, chao + (rf - xi)], [rf, zb]];
+    } else perfil = [[RI + 0.3, z0 - prof - 0.3], [RI + 0.3, zt], [xi, zt], [xi, z0]];   // apoio a 45° na parede
     let bloco = Manifold.extrude([perfil], larg).translate([0, 0, -larg / 2]).rotate([90, 0, 0]);
-    bloco = bloco.intersect(Manifold.cylinder(zt - z0 + 2, RI + 0.3, RI + 0.3, 64).translate([0, 0, z0 - 1]));
+    bloco = bloco.intersect(Manifold.cylinder(zt - z0 + prof + 3, RI + 0.3, RI + 0.3, 64).translate([0, 0, z0 - prof - 2]));
     // braços do V no plano da parede (y = tangente, z = altura), a dW da parede
     const xf = RI - dW, Lb = sV * Math.SQRT2;
     let V = Manifold.sphere(rh, 24).translate([xf, 0, zv]);
     for (const sy of [-1, 1]) {
       V = V.add(Manifold.cylinder(Lb, rh, rh, 24).rotate([-45 * sy, 0, 0]).translate([xf, 0, zv]));
-      // funil na boca de cima (cone vertical), para acertar fácil
-      V = V.add(Manifold.cylinder(1.6, rh, rh + 1.4, 24).translate([xf, sy * (zt - zv), zt - 1.6 + 0.01]));
+      V = V.add(Manifold.cylinder(1.6, rh, rh + 1.4, 24).translate([xf, sy * (zt - zv), zt - 1.6 + 0.01]));   // funil
     }
     return bloco.subtract(V).rotate([0, 0, +an.angulo || 0]);
   }
@@ -958,7 +968,7 @@ function criar(wasm) {
   // pela boca do tubo (enfia o barbante por cima e puxa pelo meio). Aba com 45° por baixo, ou sentada no batente.
   // chao: altura abaixo da qual não pode ir (topo do batente / do motor; 0 num tubo). livre: até onde pode subir.
   function ancoraSolida(g, an, chao, temBat, livre, num) {
-    if (temBat && !(+an.altura > 0)) return alcaCanto(g, an, chao, livre, num);
+    return alcaCanto(g, an, chao, temBat, livre, num);   // alça em V em todos os módulos (a aba antiga ficou abaixo, sem uso)
     const rd = Math.max(0.8, (+an.furo || 3) / 2), prof = 2 * rd + 4, esp = Math.max(4, 2 * rd + 2.4);
     const xp = g.RI + 0.3, xi = g.RI - prof, xe = g.RI - 1 - rd * Math.SQRT2;   // xe: entrada do canal no topo
     const dx = xe - xi, saida = rd * Math.SQRT2 + 1;                            // canal a 45°: desce dx até a face de dentro
@@ -2073,7 +2083,7 @@ const CAMPOS_EXTRA = {
   aletas: [['quantidade', 'Quantidade', 1, 2, 8], ['espessura', 'Espessura (mm)', 0.1, 0.4], ['raiz', 'Raiz (mm)', 1, 5], ['ponta', 'Ponta (mm)', 1, 0],
            ['envergadura', 'Envergadura (mm)', 1, 1], ['recuo', 'Recuo da ponta (mm)', 1, -200], ['inicio', 'Início (mm da base)', 5, 0]],
   guia: [['diametro', 'Diâmetro interno (mm)', 0.1, 1], ['parede', 'Parede (mm)', 0.1, 0.4], ['comprimento', 'Comprimento (mm)', 5, 5], ['inicio', 'Início (mm da base)', 5, 0]],
-  ancora: [['furo', 'Furo do cordão (mm)', 0.5, 1.5], ['altura', 'Altura (0 = automático)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
+  ancora: [['furo', 'Furo do cordão (mm)', 0.5, 1.5], ['altura', 'Altura do fundo (mm, 0 = no alto)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
   porta: [['largura', 'Largura (mm)', 1, 6], ['altura', 'Altura (mm)', 1, 8], ['inicio', 'Início (mm da base)', 1, 0], ['angulo', 'Ângulo (°)', 15, -360]],
   anel: [['espessura', 'Espessura (mm)', 0.05, 0.4], ['altura', 'Altura (mm)', 1, 1], ['distancia', 'Distância da borda (mm)', 1, 0]],
 };
@@ -2084,8 +2094,7 @@ function dicaExtra(t, m, i) {
     : 'Aletas mais para a frente tiram estabilidade: confira a margem em Resultado. Use a mesma quantidade do módulo do motor para a guia não bater nelas.';
   if (t === 'porta') return 'No 3D: clique na porta para abrir ou fechar e arraste para mudar de lugar. Imprime já montada, com o módulo em pé e sem suporte. A dobradiça fica toda por dentro e a porta abre para dentro (para fora ela trava). O flap embaixo imprime melhor que em cima. Depois de imprimir, empurre a porta devagar para soltar. Trava: palito no furo ao lado da porta.';
   if (t === 'guia') return 'A guia fica sempre entre duas aletas, alinhada de um módulo para o outro. Acima da base ganha rampa de 45° por baixo.';
-  return i === 0 ? 'Altura 0: alça de canto, um bloquinho entre o topo do batente e a parede com uma passagem em V: enfie o cordão num dos funis de cima, ele desce, faz a curva e sai pelo outro funil; dê o nó por cima. Fica fora do caminho do gás da ejeção. Com altura maior que 0 vira a aba antiga, na altura escolhida. Ângulo 0 = na linha da aleta 1.'
-    : 'Aba presa na parede de dentro, com 45° por baixo. Enfie o barbante por cima e puxe pelo meio. Altura 0 = automático (o mais baixo possível, para o cordão sair por baixo do paraquedas).';
+  return 'Alça com passagem em V: enfie o cordão num funil, ele faz a curva por dentro e sai pelo outro; dê o nó por cima. Altura 0 = automático, no alto (logo abaixo do encaixe de cima, fácil de alcançar). Maior que 0 = altura do fundo da alça, medida do fundo do módulo. Ângulo 0 = na linha da aleta 1.';
 }
 // cria o objeto do módulo na primeira vez (aletas novas já saem no formato ideal para o tamanho do módulo)
 // anel novo: espessura para o motor entrar justo (0,3 mm de folga no diâmetro); no módulo do motor, altura até o topo do motor
