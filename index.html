@@ -1104,8 +1104,9 @@ function criar(wasm) {
     return {s: fim(corpo).add(portaW), porta: portaW, eixo: {p: gz(ep), d: gz(ed), max: flap ? 75 : PIVO_MAX}};
   }
   // Anel interno: faixa da parede engrossada para dentro, medida da borda de baixo ou de cima do módulo.
-  // Por baixo tem 45° (imprime sem suporte); quando começa na base do módulo o fundo é reto (fica na mesa).
-  function anelSolido(g, an, L, num, k = 1, nb = 1) {
+  // Por baixo tem 45° (imprime sem suporte); só é reto embaixo quando encosta na mesa de impressão
+  // (módulo com encaixe macho embaixo: a base do tubo fica no ar, então leva a rampa).
+  function anelSolido(g, an, L, num, k = 1, nb = 1, zMesa = 0) {
     const q = nb > 1 ? `Anel ${k} do módulo ${num}` : `Anel do módulo ${num}`;
     // furo: diâmetro que sobra no meio (projetos antigos guardavam a espessura)
     const esp = +an.furo > 0 ? g.RI - +an.furo / 2 : +an.espessura, H = +an.altura, d = Math.max(0, +an.distancia || 0);
@@ -1116,7 +1117,7 @@ function criar(wasm) {
     const z0 = an.borda === 'cima' ? L - d - H : d, z1 = z0 + H, teto = g.livre ?? L;
     if (z0 < -0.01) throw new ErroProjeto(`${q} passa da base do módulo: diminua a altura ou a distância.`);
     if (z1 > teto + 0.01) throw new ErroProjeto(`${q} entra no encaixe de cima: o topo dele pode ir até ${Math.floor(teto)} mm da base (está em ${Math.round(z1)} mm).`);
-    const pe = z0 > 0.5;
+    const pe = z0 > zMesa + 0.5;   // só fica reto embaixo quando encosta na mesa de impressão
     if (pe && H < esp + 0.5) throw new ErroProjeto(`${q}: altura mínima ${fmt(esp + 0.5, 1)} mm (ele tem 45° por baixo para imprimir sem suporte).`);
     const zb = Math.max(0, z0);
     return rev(pe ? [[g.RI + 0.3, zb], [ri, zb + esp + 0.3], [ri, z1], [g.RI + 0.3, z1]] : [[g.RI + 0.3, zb], [ri, zb], [ri, z1], [g.RI + 0.3, z1]]);
@@ -1277,7 +1278,8 @@ function criar(wasm) {
         const al = aletasDe(mod), an = ancoraDe(mod), gu = guiaDe(mod);
         if (al) s = s.add(aletasSolido(g, al, L, +num));
         const bts = mod.batentes || [];
-        bts.forEach((b, k) => { s = s.add(anelSolido(g, {...ANEL_PADRAO, ...b}, L, +num, k + 1, bts.length)); });
+        const zMesa = bts.length ? s.boundingBox().min[2] : 0;   // ponto mais baixo da peça = o que fica na mesa
+        bts.forEach((b, k) => { s = s.add(anelSolido(g, {...ANEL_PADRAO, ...b}, L, +num, k + 1, bts.length, zMesa)); });
         if (an) s = s.add(ancoraSolida(g, an, g.topoBat || 0, !!g.temBat, g.livre ?? L, +num));
         if (gu) {
           const gs = guiaSolida(g, gu, i > 0, i < n - 1 ? L - 1.5 : L);   // não invade o encaixe do módulo de cima
@@ -2037,7 +2039,7 @@ function painelBatentes(m, i, marca) {
   const Di = () => +P.diametro_interno || (+P.diametro - 2 * +P.parede);
   const dica = document.createElement('p'); dica.className = 'gd';
   const furoDe = b => +b.furo > 0 ? +b.furo : Di() - 2 * +b.espessura;
-  dica.textContent = `Anel por dentro numa faixa de altura: engrossa a parede para reforçar o tubo, ou estreita a passagem para segurar o motor, um peso, uma peça (batente). Crie quantos quiser. Espessura e furo andam juntos: mude um e o outro acompanha. Tem 45° por baixo (imprime sem suporte), menos quando começa na base do módulo. O tubo tem ${fmt(Di(), 1)} mm por dentro; motor de ${P.motor.diametro} mm justo: furo ${fmt(+P.motor.diametro + 0.3, 1)} mm.`;
+  dica.textContent = `Anel por dentro numa faixa de altura: engrossa a parede para reforçar o tubo, ou estreita a passagem para segurar o motor, um peso, uma peça (batente). Crie quantos quiser. Espessura e furo andam juntos: mude um e o outro acompanha. Tem 45° por baixo (imprime sem suporte); só fica reto quando encosta na mesa de impressão. O tubo tem ${fmt(Di(), 1)} mm por dentro; motor de ${P.motor.diametro} mm justo: furo ${fmt(+P.motor.diametro + 0.3, 1)} mm.`;
   const lista = document.createElement('div'); lista.className = 'furos';
   const desenhar = () => {
     lista.textContent = '';
