@@ -938,13 +938,14 @@ function criar(wasm) {
     // do fundo do módulo. Fora do batente o bloco tem apoio a 45° por baixo, colado na parede.
     const RI = g.RI;
     // compacta: paredes de 0,8 mm, piso de 1 mm, V que sobe 3 mm
-    const rh = Math.max(0.6, Math.min(1.6, (+an.furo || 2) / 2)), dW = 0.8 + rh, prof = dW + rh + 0.8, subida = 3;
+    const rh = Math.max(0.6, Math.min(1.6, (+an.furo || 2) / 2)), dW = 1.0 + rh, prof = dW + rh + 1.0, subida = 3;
+    const fx = rh + 0.35, fy = rh + 1.2;   // funil oval: estreito para os lados (parede e meio do tubo), comprido ao longo da parede
     const h = 1.0 + rh + subida, zMinB = temBat ? chao : chao + prof + 0.5, zMaxB = livre - 0.5 - h;
     if (zMaxB < zMinB - 0.01) throw new ErroProjeto(`Não cabe a alça do barbante no módulo ${num}: aumente o módulo em ${Math.ceil(zMinB - zMaxB)} mm ou desligue o Barbante.`);
     const z0 = +an.altura > 0 ? +an.altura : zMaxB;
     if (z0 < zMinB - 0.01 || z0 > zMaxB + 0.01)
       throw new ErroProjeto(`Alça do barbante do módulo ${num} fora do lugar: o fundo dela tem que ficar entre ${Math.ceil(zMinB)} e ${Math.floor(zMaxB)} mm do fundo do módulo (0 = automático, no alto).`);
-    const zv = z0 + 1.0 + rh, zt = zv + subida, sV = zt + 0.8 - zv, larg = 2 * (sV + rh + 0.5), xi = RI - prof;
+    const zv = z0 + 1.0 + rh, zt = zv + subida, sV = zt + 0.8 - zv, larg = 2 * (subida + fy + 1.2), xi = RI - prof;   // 1,2 mm além do funil nas pontas
     const sentada = temBat && z0 - chao < prof;
     let perfil;
     if (sentada) {           // apoiada no batente; se passar da borda do furo dele, o fundo sobe a 45°
@@ -960,7 +961,10 @@ function criar(wasm) {
     let V = Manifold.sphere(rh, 24).translate([xf, 0, zv]);
     for (const sy of [-1, 1]) {
       V = V.add(Manifold.cylinder(Lb, rh, rh, 24).rotate([-45 * sy, 0, 0]).translate([xf, 0, zv]));
-      V = V.add(Manifold.cylinder(1.2, rh, rh + 1.0, 24).translate([xf, sy * (zt - zv), zt - 1.2 + 0.01]));   // funil
+      // funil oval: casco entre o círculo do furo (1,2 mm abaixo do topo) e uma elipse na boca
+      const fb = Manifold.cylinder(0.02, rh, rh, 32).translate([xf, sy * (zt - zv), zt - 1.2]);
+      const ft = Manifold.cylinder(0.02, 1, 1, 48).scale([fx, fy, 1]).translate([xf, sy * (zt - zv), zt + 0.01]);
+      V = V.add(Manifold.hull([fb, ft]));
     }
     return bloco.subtract(V).rotate([0, 0, +an.angulo || 0]);
   }
