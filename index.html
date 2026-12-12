@@ -156,6 +156,8 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .furo{display:flex;flex-direction:column;gap:6px;font-size:13px;border:1px solid var(--rule);padding:8px}
 .furo:hover,.furo:focus-within{border-color:#ffb000;box-shadow:0 0 0 2px rgba(255,176,0,.35)}
 .ftopo{display:flex;align-items:flex-start;gap:8px}.ftopo>span{flex:1}
+.furo.piscar{animation:piscaFuro 1.6s ease-out}
+@keyframes piscaFuro{0%,35%{border-color:#ffb000;box-shadow:0 0 0 4px rgba(255,176,0,.6)}100%{box-shadow:0 0 0 0 rgba(255,176,0,0)}}
 .furo.fechado{gap:0}.furo.fechado>.fctr{display:none}
 .furo .seta{min-height:32px;width:30px;padding:0;border:1px solid light-dark(#bbb,#444);display:flex;align-items:center;justify-content:center}
 .furo .seta svg{width:18px;height:18px;transition:transform .15s}.furo:not(.fechado) .seta svg{transform:rotate(180deg)}
@@ -1701,7 +1703,7 @@ function desenharFuros() {
     l.append(t, i); return l;
   };
   const linha = (txt, rotulo, apagar, furo) => {
-    const row = document.createElement('div'); row.className = 'furo';
+    const row = document.createElement('div'); row.className = 'furo'; if (furo) row._furo = furo;
     const topo = document.createElement('div'); topo.className = 'ftopo';
     const t = document.createElement('span'); t.textContent = txt;
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Apagar ' + rotulo);
@@ -3023,13 +3025,24 @@ canvas.addEventListener('pointermove', ev => {
 });
 function soltarFuro(ev) {
   if (!arrasteFuro) return;
-  const {moveu} = arrasteFuro; arrasteFuro = null;
+  const arr = arrasteFuro, {moveu} = arr; arrasteFuro = null;
   ctl.enabled = true; canvas.classList.remove('pegando'); $('tconc').style.display = 'none'; limparDestaque(); atualizarGuias();
   try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
   if (moveu) { desenharFuros(); agendar(0); }
+  else selecionarFuro(arr.f);                                // clique sem arrastar: vai para as configurações do furo
 }
 canvas.addEventListener('pointerup', soltarFuro);
 canvas.addEventListener('pointercancel', soltarFuro);
+// ---------- clique num furo: abre a seção Furos, abre o cartão dele e rola até lá
+function selecionarFuro(f) {
+  if (!f) return;
+  const box = $('furos'), sec = box && box.closest('details');
+  if (sec && !sec.open) { sec.dataset.semRolar = 1; sec.open = true; }
+  furosAbertos.add(f); desenharFuros();
+  const row = [...box.querySelectorAll('.furo')].find(r => r._furo === f); if (!row) return;
+  row.classList.remove('piscar'); void row.offsetWidth; row.classList.add('piscar');
+  setTimeout(() => row.scrollIntoView({block: 'center', behavior: 'smooth'}), 30);
+}
 // ---------- clique num módulo: abre ele no menu lateral
 function selecionarModulo(i) {
   // motor e ogiva estão nas seções deles; os tubos em Outros módulos
@@ -3615,6 +3628,7 @@ function soltarPorta(ev) {
   const {info, moveu} = arrastePorta; arrastePorta = null;
   ctl.enabled = true; canvas.classList.remove('pegando'); dicaPorta(null);
   try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+  if (!moveu && /^f\d+$/.test(info.chave)) selecionarFuro(P.furos[+info.chave.slice(1)]);
   if (!moveu) animarPorta(info, (aberturaPorta[info.chave] || 0) > 2 ? 0 : Math.min(PORTA_ABERTA, info.max || PORTA_MAX));   // clique: abre ou fecha
 }
 canvas.addEventListener('pointerup', soltarPorta);
