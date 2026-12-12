@@ -2993,13 +2993,14 @@ stage.addEventListener('pointerdown', ev => {
   if (ev.button !== 0 || ev.target !== canvas || modoMedir) return;       // funciona também com o modo furo ligado
   const alvo = furoNoMouse(ev); if (!alvo) return;
   ev.stopPropagation(); ev.preventDefault();                 // não deixa a câmera girar
-  arrasteFuro = {...alvo, antes: JSON.stringify(alvo.f), moveu: false};
+  arrasteFuro = {...alvo, antes: JSON.stringify(alvo.f), moveu: false, x0: ev.clientX, y0: ev.clientY};
   canvas.setPointerCapture(ev.pointerId); canvas.classList.add('pegando'); ctl.enabled = false;
   destacarFuro(alvo.f);
   montarGuias(); guias.visible = true;                       // linhas de apoio (eixo e pontos médios) enquanto arrasta
 }, true);
 canvas.addEventListener('pointermove', ev => {
   if (!arrasteFuro) { canvas.classList.toggle('pega', !modoMedir && !!furoNoMouse(ev)); return; }
+  if (!arrasteFuro.moveu && arrasteFuro.x0 != null && Math.hypot(ev.clientX - arrasteFuro.x0, ev.clientY - arrasteFuro.y0) < 6) return;   // tremidinha do clique não move o furo
   const a = pontoArraste(ev, arrasteFuro); if (!a) return;
   const f = arrasteFuro.f, pf = pontoFuro(a, ev.shiftKey), p = f.padrao || {}, n = Math.max(1, Math.round(+p.n || 1)), k = arrasteFuro.k;
   const tipo = f.tipo || 'radial', tipoNovo = pf.face ? 'face' : pf.axial ? 'axial' : 'radial';
