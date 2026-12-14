@@ -2069,7 +2069,7 @@ const ICO_EXTRA = {
 };
 const NOME_EXTRA = {aletas: 'Aletas', guia: 'Guia', ancora: 'Barbante', porta: 'Porta', batente: 'Anéis'};
 const TITULO_EXTRA = {aletas: 'Aletas deste módulo', guia: 'Guia do canudo (vareta de lançamento)', ancora: 'Ponto para amarrar o barbante do paraquedas', porta: 'Portinhola (com dobradiça impressa)', batente: 'Anéis por dentro (batente ou reforço)'};
-const CAMPOS_BAT = [['inicio', 'Começa em (mm da base)', 1, 0], ['fim', 'Termina em (mm da base)', 1, 1], ['espessura', 'Espessura (mm)', 0.1, 0.2], ['furo', 'Furo Ø (mm)', 0.1, 2]];
+const CAMPOS_BAT = [['inicio', 'Começa em (mm da base)', 1, 0], ['fim', 'Termina em (mm da base)', 1, 1], ['espessura', 'Espessura (mm)', 0.1, 0.2]];
 const temBatente = (m, i) => (m.batentes || []).length > 0 || (i === 0 && !!+(P.batente || {}).ativo);
 // painel Batente do cartão: lista de batentes (anel por dentro: espessura, altura e distância da borda).
 // No módulo do motor, o batente do motor (com a passagem em U) aparece em cima da lista.
@@ -2081,7 +2081,7 @@ function painelBatentes(m, i, marca) {
   const Di = () => +P.diametro_interno || (+P.diametro - 2 * +P.parede);
   const dica = document.createElement('p'); dica.className = 'gd';
   const furoDe = b => +b.furo > 0 ? +b.furo : Di() - 2 * +b.espessura;
-  dica.textContent = `Engrossa a parede por dentro entre duas alturas (mm a partir da base da peça; se ela tem encaixe embaixo, a ponta do encaixe é o 0). Acompanha a parede que estiver ali, tubo ou encaixe. Fino reforça; grosso vira batente (motor de ${P.motor.diametro} mm justo: furo ${fmt(+P.motor.diametro + 0.3, 1)} mm, medido no tubo de ${fmt(Di(), 1)} mm). Tem 45° por baixo, menos quando encosta na mesa.`;
+  dica.textContent = `Engrossa a parede por dentro entre duas alturas (mm a partir da base da peça; se ela tem encaixe embaixo, a ponta do encaixe é o 0). Acompanha a parede que estiver ali, tubo ou encaixe. Fino reforça; grosso vira batente (para segurar o motor de ${P.motor.diametro} mm: espessura ${fmt((Di() - P.motor.diametro - 0.3) / 2, 2)} mm). Tem 45° por baixo, menos quando encosta na mesa.`;
   const lista = document.createElement('div'); lista.className = 'furos';
   const desenhar = () => {
     lista.textContent = '';
@@ -2094,7 +2094,7 @@ function painelBatentes(m, i, marca) {
       const topo = document.createElement('div'); topo.className = 'ftopo';
       const t = document.createElement('span');
       const ini = () => +b.distancia || 0, fim = () => ini() + +b.altura;
-      const tit = () => { t.textContent = `Anel ${k + 1} · de ${fmt(ini(), 1)} a ${fmt(fim(), 1)} mm · +${fmt((Di() - furoDe(b)) / 2, 2)} mm de parede`; }; tit();
+      const tit = () => { t.textContent = `Anel ${k + 1} · de ${fmt(ini(), 1)} a ${fmt(fim(), 1)} mm · +${fmt((Di() - furoDe(b)) / 2, 2)} mm de parede (no tubo sobra Ø ${fmt(furoDe(b), 1)} mm)`; }; tit();
       const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
       x.setAttribute('aria-label', `Apagar o anel ${k + 1} do ${nomeM}`);
       x.addEventListener('click', () => { m.batentes.splice(k, 1); desenhar(); marca(); agendar(0); });
