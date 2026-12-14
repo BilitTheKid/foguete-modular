@@ -595,7 +595,7 @@ const PADRAO = {
   ogiva_formato: 'tangente',
   aletas: {quantidade: 3, raiz: 72, ponta: 27, envergadura: 55, espessura: 1.8, recuo: 0, auto: 1, margem_alvo: 1.3},   // antigo: agora aletas, guia e ponto do barbante ficam em cada módulo
   ajuste: {folga: 0.2, comprimento: 25},
-  engate: {giro: 30, profundidade: 0.8, largura: 3, folga: 0.3, comprimento: 20},   // 2 trilhos em espiral: solta com pouca força
+  engate: {giro: 30, profundidade: 0.8, largura: 3, folga: 0.3, comprimento: 10},   // 2 trilhos em espiral (giro em ° a cada 20 mm): solta com pouca força
   rosca: {passo: 2, profundidade: 0.8, folga: 0.3, comprimento: 8, corte: 0, corte_ang: 0},   // corte: largura do rasgo para passar peças (0 = sem)
   baia: {altura: 0.55},
   cargas: {eletronica: 0, paraquedas: 0, lastro: 0},   // antigo: agora o peso fica em cada módulo (campo Peso do cartão)
@@ -726,12 +726,12 @@ function criar(wasm) {
       this.rFuro = this.rr - NUCLEO_MACHO;
       this.corte = Math.max(0, Math.min(+r.corte || 0, 2 * this.rr * 0.9)); this.corteAng = +r.corte_ang || 0;
       this.fl = this.td;
-      // engate: 2 trilhos em espiral no macho (e 2 canais na fêmea) que giram só uns 30° no comprimento todo:
+      // engate: 2 trilhos em espiral no macho (e 2 canais na fêmea) que giram só uns 30° a cada 20 mm de descida:
       // o trilho é quase reto, então um empurrão pequeno (a ejeção) faz a peça girar sozinha e soltar.
       const e = P.engate || {}, E = Object.create(this);
-      E.trilhos = true; E.td = +e.profundidade || 0.8; E.tc = +e.folga || 0.3; E.tl = +e.comprimento || 20;
+      E.trilhos = true; E.td = +e.profundidade || 0.8; E.tc = +e.folga || 0.3; E.tl = Math.max(10, +e.comprimento || 10);
       E.giro = (isFinite(+e.giro) ? +e.giro : 30) * Math.PI / 180; E.larg = +e.largura || 3;
-      E.k = E.giro / E.tl;                                         // radianos por mm de descida
+      E.k = E.giro / 20;                                           // radianos por mm de descida (giro = ° a cada 20 mm)
       E.tp = E.tl; E.rr = this.RI - ATRAS_FEMEA - E.td - E.tc; E.rFuro = E.rr - NUCLEO_MACHO; E.fl = E.td; E.corte = 0;
       this.E = E;
       this.shRo = this.RI - P.ajuste.folga; this.shRi = this.shRo - 1.0; this.shL = P.ajuste.comprimento;
@@ -1873,7 +1873,7 @@ function encaixesIdeaisPara(Di) {
       comprimento: Math.max(6, Math.ceil(4 * passo), Math.round(0.25 * Di))},
     ajuste: {folga: 0.2, comprimento: Math.max(12, Math.min(30, Math.round(0.7 * Di)))},
     // engate: 2 trilhos em espiral que giram 30° em 20 mm de descida: segura no voo, solta com um empurrão pequeno
-    engate: {giro: 30, profundidade: Di < 22 ? 0.6 : 0.8, largura: Di < 22 ? 2.5 : 3, folga: 0.3, comprimento: 20},
+    engate: {giro: 30, profundidade: Di < 22 ? 0.6 : 0.8, largura: Di < 22 ? 2.5 : 3, folga: 0.3, comprimento: 10},
   };
 }
 function encaixesIdeais() {
@@ -2022,12 +2022,12 @@ function desenharModulos() {
 const juntasAbertas = new Set();
 const CAMPOS_ENC = {
   rosca: [['passo', 'Passo (mm)', 0.5], ['profundidade', 'Profundidade (mm)', 0.1], ['folga', 'Folga (mm)', 0.05], ['comprimento', 'Comprimento (mm)', 1]],
-  engate: [['giro', 'Giro no comprimento todo (°)', 5], ['comprimento', 'Comprimento (mm)', 1], ['profundidade', 'Altura do trilho (mm)', 0.1], ['largura', 'Largura do trilho (mm)', 0.5], ['folga', 'Folga (mm)', 0.05]],
+  engate: [['giro', 'Giro a cada 2 cm (°)', 5], ['comprimento', 'Comprimento (mm, mín. 10)', 1, 10], ['profundidade', 'Altura do trilho (mm)', 0.1], ['largura', 'Largura do trilho (mm)', 0.5], ['folga', 'Folga (mm)', 0.05]],
   ajuste: [['folga', 'Folga (mm)', 0.05], ['comprimento', 'Comprimento (mm)', 1]],
 };
 const DICA_ENC = {
   rosca: 'Fica bem presa. Use entre módulos que não se separam no voo.',
-  engate: 'Dois trilhos em espiral: encaixa girando só um pouquinho (30° em 2 cm) e solta com um empurrão pequeno, porque o trilho faz a peça girar sozinha. Menos giro = solta mais fácil.',
+  engate: 'Dois trilhos em espiral: encaixa girando só um pouquinho (30° a cada 2 cm; com 1 cm de engate, 15°) e solta com um empurrão pequeno, porque o trilho faz a peça girar sozinha. Menos giro = solta mais fácil.',
   ajuste: 'Um tubo entra no outro, sem filete. Solta com o empurrão da ejeção.',
 };
 // cabeçalho colorido com ícone (mesmo estilo dos grupos do menu)
@@ -2069,12 +2069,12 @@ function painelEncaixe(m, i) {
     inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (isFinite(v) && v >= min) ao(v); });
     l.append(inp); return l;
   };
-  for (const [k, rot, passo] of CAMPOS_ENC[tipo]) {
+  for (const [k, rot, passo, mn = 0] of CAMPOS_ENC[tipo]) {
     g2.append(campo(rot, e[tipo][k], passo, `${rot} da ${nomeJ}`, v => {
       garantir(); m.enc[tipo][k] = v;
       if (m.enc.auto !== 0) { m.enc.auto = 0; sel.value = '0'; status('Junta em medidas manuais (você editou um valor)'); }
       agendar(700);
-    }));
+    }, mn));
   }
   box.append(g2);
   if (tipo === 'rosca') {           // corte para passar peças: escolhido em cada junta, vale no automático e no manual
@@ -2841,7 +2841,7 @@ function segmentos(i) {
   if (i > 0) {
     const j = P.modulos[i - 1].junta;
     const ej = encJ(P, i - 1);
-    const zmin = j === 'rosca' ? -(+ej.rosca.comprimento - 0.5) : j === 'engate' ? -(+ej.engate.comprimento - 0.5) : -comprimentoAjuste(P, i - 1);
+    const zmin = j === 'rosca' ? -(+ej.rosca.comprimento - 0.5) : j === 'engate' ? -(Math.max(10, +ej.engate.comprimento) - 0.5) : -comprimentoAjuste(P, i - 1);
     out.push({z0: zmin, z1: 0, nome: 'do encaixe'});
   }
   out.push({z0: 0, z1: L, nome: m.tipo === 'ogiva' ? 'da ogiva' : 'do módulo'});
