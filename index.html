@@ -175,7 +175,7 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
 .jwrap{display:flex;flex-direction:column}
 .baixar4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.baixar4 button{min-height:40px;padding:0 6px;font-size:13px;justify-content:center}
-.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 0}
+.extras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 0}
 .xbtn{min-height:26px;padding:0 1px;border-width:1px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:2px;color:var(--mut);white-space:nowrap;overflow:hidden}
 .xbtn svg{width:13px;height:13px;flex:none}
 .xbtn.on{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
@@ -199,14 +199,20 @@ button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7p
 .cardmod.min{cursor:pointer;padding-top:2px;padding-bottom:2px}.cardmod.min>:not(.cab){display:none!important}
 .cardmod.min:hover{background:color-mix(in srgb,var(--c) 18%,var(--bg))}
 /* faixas de encaixe: as "pontas" do tubo, em cima e embaixo do cartão */
-.cardmod .jwrap{background:color-mix(in srgb,var(--c) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);padding:5px 6px 6px;margin:6px 0}
-.cardmod .jw-cima{border-radius:8px 8px 2px 2px}.cardmod .jw-baixo{border-radius:2px 2px 8px 8px;margin-top:8px}
-.jtit{display:flex;align-items:center;gap:5px;font-size:12px;margin:0 0 4px;color:var(--ink)}.jtit svg{width:14px;height:14px;color:var(--c);flex:none}
-.jtit b{font-weight:700}.jtit span{color:var(--mut);font-size:11.5px}
+.cardmod .jwrap{background:color-mix(in srgb,var(--c) 22%,var(--bg));border:1.5px solid var(--c);padding:0 6px 6px;margin:6px 0;overflow:hidden}
+.cardmod .jw-cima{border-radius:9px 9px 2px 2px}.cardmod .jw-baixo{border-radius:2px 2px 9px 9px;margin-top:10px}
+.jtit{display:flex;align-items:center;gap:5px;font-size:12px;margin:0 -6px 6px;padding:4px 8px;color:#fff;background:var(--c);letter-spacing:.02em}
+.jtit svg{width:14px;height:14px;color:#fff;flex:none}
+.jtit b{font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.06em}.jtit span{color:#fff;opacity:.9;font-size:11.5px}
 .junta.jcard{display:flex;align-items:center;gap:5px;padding-left:0;margin:0}.junta.jcard::before{display:none}
 .junta.jcard select{flex:1;min-height:28px;font-size:13px;padding:2px 4px;min-width:0}
 /* meio: comprimento e peso */
-.cardmod .meio{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 2px 0}
+/* corpo do módulo: caixa branca entre as duas faixas de encaixe */
+.cardmod .meio{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0;padding:6px 8px 8px;background:var(--bg);border:1px solid var(--rule);border-bottom:0;border-radius:4px 4px 0 0}
+.cardmod .meio::before,.cardmod .extras::before{grid-column:1/-1;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+.cardmod .meio::before{content:"Corpo do módulo"}
+.cardmod .meio+.extras{margin:0 0 10px;padding:6px 8px 8px;background:var(--bg);border:1px solid var(--rule);border-top:1px dashed var(--rule);border-radius:0 0 4px 4px}
+.cardmod .extras::before{content:"Extras (clique para ligar/ajustar)";font-weight:700;text-transform:none;letter-spacing:0;color:var(--mut);font-size:11px}
 .cardmod .meio .f{font-size:11.5px;color:var(--mut);margin:0;gap:2px}
 .cardmod .meio .stp>button{min-height:28px;width:26px;font-size:15px}.cardmod .meio input{min-height:28px;font-size:13.5px}
 .grupo .junta{padding-left:0;margin:2px 0 0}.grupo .junta::before{display:none}.grupo .junta select{font-size:12.5px;padding:2px 2px}
