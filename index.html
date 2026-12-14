@@ -558,6 +558,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
+const ZMESA = {};   // por módulo: z da base da peça (ponta do encaixe de baixo) em relação à base do tubo; 0 dos anéis
+
 import Module from 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
 
 // Gerador de foguete modular (porte do geometria.py para o navegador, usando manifold-3d WASM).
@@ -1126,7 +1128,8 @@ function criar(wasm) {
     if (!r.length) return null;
     r.sort((p, q) => p - q); return r[r.length >> 1];
   }
-  // Anel por dentro (batente ou reforço): de z0 a z1 (mm da base do módulo; negativo = dentro do encaixe macho de baixo),
+  // Anel por dentro (batente ou reforço): de z0 a z1, em mm a partir da base da peça (o que encosta na mesa; com encaixe
+  // macho embaixo, a ponta do encaixe é o 0). Anéis antigos (sem zero: 'peca') eram medidos da base do tubo.
   // engrossa a parede de dentro, qualquer que seja ela nessa altura. Por baixo tem 45° (imprime sem suporte);
   // só é reto embaixo quando encosta na mesa de impressão.
   function anelSolido(g, an, L, num, k = 1, nb = 1, zMesa = 0, s = null) {
@@ -1136,9 +1139,9 @@ function criar(wasm) {
     if (!(esp > 0)) throw new ErroProjeto(`${q}: o furo tem que ser menor que o tubo (${fmt(2 * g.RI, 1)} mm por dentro).`);
     if (!(H > 0)) throw new ErroProjeto(`${q}: o fim tem que ficar acima do começo.`);
     if (g.RI - esp < 1) throw new ErroProjeto(`${q}: furo pequeno demais (mínimo Ø 2 mm).`);
-    const z0 = an.borda === 'cima' ? L - d - H : d, z1 = z0 + H, teto = g.livre ?? L;
-    if (z0 < zMesa - 0.01) throw new ErroProjeto(`${q} começa abaixo da peça: o mínimo é ${Math.ceil(zMesa - 0.01)} mm${zMesa < -0.5 ? ' (os negativos ficam dentro do encaixe de baixo)' : ''}.`);
-    if (z1 > teto + 0.01) throw new ErroProjeto(`${q} entra no encaixe de cima, onde o módulo de cima se encaixa: aqui o fim pode ir até ${Math.floor(teto)} mm. Para reforçar essa junta, ponha o anel no módulo de cima, com números negativos (dentro do encaixe dele).`);
+    const z0 = an.zero === 'peca' ? zMesa + d : an.borda === 'cima' ? L - d - H : d, z1 = z0 + H, teto = g.livre ?? L;
+    if (z0 < zMesa - 0.01) throw new ErroProjeto(`${q} começa abaixo da peça: o começo tem que ser 0 ou mais.`);
+    if (z1 > teto + 0.01) throw new ErroProjeto(`${q} entra no encaixe de cima, onde o módulo de cima se encaixa: aqui o fim pode ir até ${Math.floor(teto - zMesa)} mm. Para reforçar essa junta, ponha o anel no módulo de cima, logo no começo dele (o encaixe dele começa no 0).`);
     const pe = z0 > zMesa + 0.5;
     if (pe && H < esp + 0.5) throw new ErroProjeto(`${q}: altura mínima ${fmt(esp + 0.5, 1)} mm (ele tem 45° por baixo para imprimir sem suporte).`);
     if (!s) return rev(pe ? [[g.RI + 0.3, z0], [g.RI - esp, z0 + esp + 0.3], [g.RI - esp, z1], [g.RI + 0.3, z1]] : [[g.RI + 0.3, z0], [g.RI - esp, z0], [g.RI - esp, z1], [g.RI + 0.3, z1]]);
@@ -1312,7 +1315,8 @@ function criar(wasm) {
       {   // anéis por dentro (batente ou reforço): qualquer módulo, ogiva também; a parede é medida na peça sem os anéis
         const bts = mod.batentes || [];
         if (mod.tipo === 'ogiva') g.livre = L;
-        const zMesa = bts.length ? s.boundingBox().min[2] : 0, base = s;   // ponto mais baixo da peça = o que fica na mesa
+        const zMesa = s.boundingBox().min[2], base = s;   // ponto mais baixo da peça = o que fica na mesa = 0 dos anéis
+        ZMESA[i] = zMesa;
         bts.forEach((b, k) => { s = s.add(anelSolido(g, {...ANEL_PADRAO, ...b}, L, +num, k + 1, bts.length, zMesa, base)); });
       }
       if (mod.tipo !== 'ogiva') {               // aletas, ponto do barbante e guia: qualquer módulo menos a ogiva
@@ -2065,7 +2069,7 @@ const ICO_EXTRA = {
 };
 const NOME_EXTRA = {aletas: 'Aletas', guia: 'Guia', ancora: 'Barbante', porta: 'Porta', batente: 'Anéis'};
 const TITULO_EXTRA = {aletas: 'Aletas deste módulo', guia: 'Guia do canudo (vareta de lançamento)', ancora: 'Ponto para amarrar o barbante do paraquedas', porta: 'Portinhola (com dobradiça impressa)', batente: 'Anéis por dentro (batente ou reforço)'};
-const CAMPOS_BAT = [['inicio', 'Começa em (mm da base)', 1, -100], ['fim', 'Termina em (mm da base)', 1, -100], ['espessura', 'Espessura (mm)', 0.1, 0.2], ['furo', 'Furo Ø (mm)', 0.1, 2]];
+const CAMPOS_BAT = [['inicio', 'Começa em (mm da base)', 1, 0], ['fim', 'Termina em (mm da base)', 1, 1], ['espessura', 'Espessura (mm)', 0.1, 0.2], ['furo', 'Furo Ø (mm)', 0.1, 2]];
 const temBatente = (m, i) => (m.batentes || []).length > 0 || (i === 0 && !!+(P.batente || {}).ativo);
 // painel Batente do cartão: lista de batentes (anel por dentro: espessura, altura e distância da borda).
 // No módulo do motor, o batente do motor (com a passagem em U) aparece em cima da lista.
@@ -2077,12 +2081,15 @@ function painelBatentes(m, i, marca) {
   const Di = () => +P.diametro_interno || (+P.diametro - 2 * +P.parede);
   const dica = document.createElement('p'); dica.className = 'gd';
   const furoDe = b => +b.furo > 0 ? +b.furo : Di() - 2 * +b.espessura;
-  dica.textContent = `Engrossa a parede por dentro entre duas alturas (mm a partir da base do módulo; negativo = dentro do encaixe de baixo). Acompanha a parede que estiver ali, tubo ou encaixe. Fino reforça; grosso vira batente (motor de ${P.motor.diametro} mm justo: furo ${fmt(+P.motor.diametro + 0.3, 1)} mm, medido no tubo de ${fmt(Di(), 1)} mm). Tem 45° por baixo, menos quando encosta na mesa.`;
+  dica.textContent = `Engrossa a parede por dentro entre duas alturas (mm a partir da base da peça; se ela tem encaixe embaixo, a ponta do encaixe é o 0). Acompanha a parede que estiver ali, tubo ou encaixe. Fino reforça; grosso vira batente (motor de ${P.motor.diametro} mm justo: furo ${fmt(+P.motor.diametro + 0.3, 1)} mm, medido no tubo de ${fmt(Di(), 1)} mm). Tem 45° por baixo, menos quando encosta na mesa.`;
   const lista = document.createElement('div'); lista.className = 'furos';
   const desenhar = () => {
     lista.textContent = '';
     (m.batentes || []).forEach((b, k) => {
-      if (b.borda === 'cima') { b.distancia = Math.max(0, +m.comprimento - (+b.distancia || 0) - +b.altura); b.borda = 'baixo'; }   // tudo medido da base
+      if (b.zero !== 'peca' && ZMESA[i] != null) {   // anel antigo (medido da base do tubo): passa a medir da base da peça
+        const z0 = b.borda === 'cima' ? +m.comprimento - (+b.distancia || 0) - +b.altura : +b.distancia || 0;
+        b.distancia = Math.max(0, Math.round((z0 - ZMESA[i]) * 100) / 100); b.borda = 'baixo'; b.zero = 'peca';
+      }
       const card = document.createElement('div'); card.className = 'furo';
       const topo = document.createElement('div'); topo.className = 'ftopo';
       const t = document.createElement('span');
@@ -2121,7 +2128,7 @@ function painelBatentes(m, i, marca) {
   add.addEventListener('click', () => {
     m.batentes = m.batentes || [];
     const ult = m.batentes[m.batentes.length - 1];
-    m.batentes.push(ult ? {...ult, borda: 'baixo', distancia: (ult.borda === 'cima' ? +m.comprimento - +ult.distancia : +ult.distancia + +ult.altura) + 10} : {furo: Math.round((Di() - 3) * 100) / 100, altura: 15, distancia: 0, borda: 'baixo'});
+    m.batentes.push(ult ? {...ult, distancia: +ult.distancia + +ult.altura + 10} : {furo: Math.round((Di() - 3) * 100) / 100, altura: 15, distancia: 0, borda: 'baixo', zero: 'peca'});
     desenhar(); marca(); agendar(0);
   });
   box.append(dica, lista, add);
