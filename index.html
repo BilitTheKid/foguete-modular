@@ -2407,7 +2407,14 @@ function layout() {
   for (const mk of marcasFuro) mk.mesh.position.z = mk.o.mesh.position.z + mk.z;
   if (medPronto && medSel.length) limparMedida();
 }
+// O corte passa pelo eixo do foguete e fica sempre de frente para a câmera (paralelo à tela): tira a metade mais perto.
+function alinharCorte() {
+  const v = cam.position.clone().sub(ctl.target); v.z = 0;
+  if (v.lengthSq() < 1e-6) return;                 // olhando de cima/de baixo: mantém o último
+  v.normalize().negate(); cut.normal.set(v.x, v.y, 0); cut.constant = 0;
+}
 function setCut(on) {
+  if (on) alinharCorte();
   cutOn = on; $('bCut').setAttribute('aria-pressed', on);
   for (const o of objs) o.mesh.traverse(m => { if (m.material) { m.material.clippingPlanes = on ? [cut] : []; m.material.needsUpdate = true; } });
 }
@@ -2514,6 +2521,7 @@ function tag(el, ring, z) {
   }
   if (typeof reguasProntas !== 'undefined' && refs.visible) reguasDePonta();
   if (medPronto) medirTick();
+  if (cutOn) alinharCorte();
   renderer.render(scene, cam); requestAnimationFrame(tick);
 })();
 // ---------- referências: plano vertical + 3 réguas (X, Y, Z)
@@ -2780,7 +2788,7 @@ function acertar(ev) {
   ray.setFromCamera(ptr, cam);
   const hits = ray.intersectObjects(objs.filter(o => o.mesh.visible).map(o => o.mesh));
   for (const h of hits) {
-    if (cutOn && h.point.y < 0) continue;            // parte escondida pelo corte
+    if (cutOn && cut.distanceToPoint(h.point) < 0) continue;            // parte escondida pelo corte
     let ob = h.object; while (ob && !objs.some(o => o.mesh === ob)) ob = ob.parent;
     const o = objs.find(o => o.mesh === ob);
     let porta = null; for (let x = h.object; x && !porta; x = x.parent) porta = x.userData.porta || null;
@@ -2952,7 +2960,7 @@ function furoNoMouse(ev) {
       for (const oposto of atravessa ? [false, true] : [false]) {
         const {p, n} = posCopiaFuro(oposto ? {...c, ang: c.ang + 180} : c, o);
         if (n && n.dot(olhar) > 0.15) continue;               // lado de trás do tubo
-        if (cutOn && p.y < 0) continue;
+        if (cutOn && cut.distanceToPoint(p) < 0) continue;
         const s = p.clone().project(cam), sx = (s.x + 1) / 2 * r.width, sy = (1 - s.y) / 2 * r.height;
         const d = Math.hypot(sx - mx, sy - my);
         if (d < dmin) { dmin = d; melhor = {f, idx, k, oposto}; }
