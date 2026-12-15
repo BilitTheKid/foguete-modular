@@ -1146,23 +1146,28 @@ function criar(wasm) {
   // Anel interno: faixa da parede engrossada para dentro, medida da borda de baixo ou de cima do módulo.
   // Por baixo tem 45° (imprime sem suporte); só é reto embaixo quando encosta na mesa de impressão
   // (módulo com encaixe macho embaixo: a base do tubo fica no ar, então leva a rampa).
-  // Raio da parede de dentro na altura z: corta a peça nessa altura e, em 16 direções, acha o primeiro material
-  // saindo do centro; usa a mediana (ignora furos, portas e o barbante, que só ocupam uma direção).
+  // Parede na altura z: corta a peça nessa altura e, em 16 direções, acha onde começa e onde acaba o primeiro material
+  // saindo do centro ([dentro, fora]); usa a mediana (ignora furos, portas e o barbante, que só ocupam uma direção).
+  // Se o centro é cheio (fundo fechado), dentro = 0.
   function raioDentro(s, z) {
-    const pol = s.slice(z).toPolygons(), r = [];
+    const pol = s.slice(z).toPolygons(), ri = [], ro = [];
     for (let a = 0; a < 16; a++) {
-      const c = Math.cos(a * Math.PI / 8 + 0.1), sn = Math.sin(a * Math.PI / 8 + 0.1); let m = Infinity;
+      const c = Math.cos(a * Math.PI / 8 + 0.1), sn = Math.sin(a * Math.PI / 8 + 0.1), hits = [];
       for (const P of pol) for (let i = 0; i < P.length; i++) {
         const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length];
         const d1 = -x1 * sn + y1 * c, d2 = -x2 * sn + y2 * c;           // lado da reta da direção
         if ((d1 > 0) === (d2 > 0)) continue;
         const t = d1 / (d1 - d2), x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t, ao = x * c + y * sn;
-        if (ao > 0 && ao < m) m = ao;
+        if (ao > 0) hits.push(ao);
       }
-      if (isFinite(m)) r.push(m);
+      if (!hits.length) continue;
+      hits.sort((p, q) => p - q);
+      if (hits.length % 2) { ri.push(0); ro.push(hits[0]); }            // centro dentro do material
+      else { ri.push(hits[0]); ro.push(hits[1]); }
     }
-    if (!r.length) return null;
-    r.sort((p, q) => p - q); return r[r.length >> 1];
+    if (!ri.length) return null;
+    const med = v => v.sort((p, q) => p - q)[v.length >> 1];
+    return [med(ri), med(ro)];
   }
   // Anel por dentro (batente ou reforço): de z0 a z1, em mm a partir da base da peça (o que encosta na mesa; com encaixe
   // macho embaixo, a ponta do encaixe é o 0). Anéis antigos (sem zero: 'peca') eram medidos da base do tubo.
@@ -1182,15 +1187,22 @@ function criar(wasm) {
     if (pe && H < esp + 0.5) throw new ErroProjeto(`${q}: altura mínima ${fmt(esp + 0.5, 1)} mm (ele tem 45° por baixo para imprimir sem suporte).`);
     if (!s) return rev(pe ? [[g.RI + 0.3, z0], [g.RI - esp, z0 + esp + 0.3], [g.RI - esp, z1], [g.RI + 0.3, z1]] : [[g.RI + 0.3, z0], [g.RI - esp, z0], [g.RI - esp, z1], [g.RI + 0.3, z1]]);
     // perfil da parede de dentro, de 0,5 em 0,5 mm
-    const n = Math.max(2, Math.ceil(H / 0.5)), zs = [], rw = [];
-    for (let i = 0; i <= n; i++) { const z = z0 + H * i / n, zz = Math.min(Math.max(z + 0.013, zMesa + 0.02), z1 - 0.02); zs.push(z); rw.push(raioDentro(s, zz)); }
-    for (let i = 0; i <= n; i++) if (rw[i] == null) rw[i] = rw.find(v => v != null) ?? g.RI;
+    const n = Math.max(2, Math.ceil(H / 0.5)), zs = [], pr = [];
+    for (let i = 0; i <= n; i++) { const z = z0 + H * i / n, zz = Math.min(Math.max(z + 0.013, zMesa + 0.02), z1 - 0.02); zs.push(z); pr.push(raioDentro(s, zz)); }
+    for (let i = 0; i <= n; i++) if (pr[i] == null) pr[i] = pr.find(v => v != null) ?? [g.RI, g.R];
+    const rw = pr.map(p => p[0]), rf = pr.map(p => p[1]);   // parede de dentro e de fora (do primeiro material)
     // lado de dentro do anel: espessura a partir da parede; subindo, nunca avança para dentro mais que 45°
     const ri = rw.map(r => Math.max(0.5, r - esp));
     if (pe) ri[0] = rw[0] + 0.3;   // começa colado na parede e sobe a 45°
     for (let i = 1; i <= n; i++) ri[i] = Math.max(ri[i], ri[i - 1] - (zs[i] - zs[i - 1]));
     // lado de fora (entra 0,3 mm na parede); nos degraus usa o maior vizinho, para preencher o canto (sem bolha de ar)
-    const fora = rw.map((r, i) => Math.max(Math.max(r, rw[i - 1] ?? r, rw[i + 1] ?? r) + 0.3, ri[i] + 0.2));
+    // ...mas no fundo fechado nunca passa da face de fora (senão vira um ressalto por fora, que trava o encaixe)
+    const fora = rw.map((r, i) => {
+      const lim = rw[i] === 0 ? rf[i] - 0.2 : Infinity;   // fundo fechado: o anel fica dentro do disco do fundo
+      const f = Math.min(Math.max(r, rw[i - 1] ?? r, rw[i + 1] ?? r) + 0.3, lim);
+      if (ri[i] > f - 0.2) ri[i] = Math.max(0.3, f - 0.2);
+      return Math.max(f, ri[i] + 0.2);
+    });
     const pts = [];
     for (let i = 0; i <= n; i++) pts.push([fora[i], zs[i]]);
     for (let i = n; i >= 0; i--) pts.push([ri[i], zs[i]]);
