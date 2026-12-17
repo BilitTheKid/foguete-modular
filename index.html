@@ -172,6 +172,12 @@ h3.sub{font-size:13px;margin:14px 0 6px;font-weight:700}
 .grupo>.f{margin-bottom:2px}
 .stt{display:inline-flex;align-items:center;gap:10px}.stt .si{width:21px;height:21px;color:var(--ic);flex:none}
 .gsub.sem-linha{border-top:0;padding-top:0;margin-top:16px}
+#proj{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}#proj+.hb{margin-left:0}
+#proj .pn{display:flex;flex-direction:column;line-height:1.2;margin-right:6px;text-align:right}#projNome{font-size:14px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#projEst{font-size:12px;color:var(--mut)}#projEst.mudou{color:var(--red);font-weight:700}
+#proj button{font-size:13px;padding:5px 9px}#proj button svg{width:16px;height:16px}
+#dlgProj{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:18px;max-width:min(440px,92vw)}#dlgProj::backdrop{background:#0007}
+#dlgProj p{margin:6px 0 14px;font-size:14px}#dlgNome{width:100%;margin-bottom:14px;font-size:16px;padding:7px 9px}
 button.cico{display:inline-flex;align-items:center;justify-content:center;gap:7px}button.cico svg{width:18px;height:18px;flex:none}
 .jwrap{display:flex;flex-direction:column}
 .baixar4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.baixar4 button{min-height:40px;padding:0 6px;font-size:13px;justify-content:center}
@@ -321,6 +327,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 </head>
 <body>
 <header><h1>Foguete Modular</h1><span id="st">Carregando o motor de geometria…</span><span id="busy">gerando…</span>
+ <div id="proj" role="group" aria-label="Projeto aberto"><span class="pn"><b id="projNome">Projeto sem nome</b><span id="projEst" aria-live="polite"></span></span>
+  <button type="button" class="cico" data-proj="salvar" title="Salvar no mesmo arquivo (Ctrl+S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6"/></svg>Salvar</button><button type="button" class="cico" data-proj="como" title="Salvar como outro arquivo, com outro nome (Ctrl+Shift+S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21H4V3h11l3 3v5"/><path d="M7 3v5h7V3"/><path d="M18 14v7M14.5 17.5h7"/></svg>Salvar como</button><button type="button" class="cico" data-proj="abrir" title="Abrir um projeto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h9v3"/><path d="M3 6v13h15l3-8H7l-4 8"/></svg>Abrir</button></div>
  <nav class="hb" aria-label="Ferramentas da vista">
   <details class="hajuda"><summary title="Como usar o mouse e o teclado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14"/><circle cx="12" cy="17.5" r=".6" fill="currentColor"/></svg><span class="oculto-vis">Ajuda</span></summary>
    <ul>
@@ -331,11 +339,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <li>Duplo clique: fica de frente para o ponto</li>
     <li><b>Espaço</b> ou clique com o <b>direito</b>: vistas (arraste o cubo para ver os lados de trás)</li>
     <li><b>Medir</b>: clique numa aresta redonda ou face cilíndrica (diâmetro), ou em dois itens (distância entre linhas, faces, pontos)</li>
+    <li><b>Ctrl+S</b>: salvar · <b>Ctrl+Shift+S</b>: salvar como</li>
     <li><b>Ctrl+Z</b>: desfazer · <b>Ctrl+Y</b>: refazer (botões ao lado da barra de separar)</li>
    </ul>
   </details>
  </nav>
 </header>
+<dialog id="dlgProj" aria-labelledby="dlgTit"><form method="dialog"><b id="dlgTit"></b><p id="dlgTxt"></p><input id="dlgNome" type="text" aria-label="Nome do projeto" autocomplete="off"><div class="row" id="dlgBts"></div></form></dialog>
 <main>
 <section class="col left" aria-label="Parâmetros">
  <details class="sec" name="painel">
@@ -512,8 +522,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
  <div class="grupo" style="--gc:#6b7280">
   <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6v20h12V6z"/><path d="M14 2v4h4"/><path d="M9 13h6M9 17h6"/></svg>Arquivo do projeto</div>
-  <p class="gd">Salva tudo num arquivo .json, que abre aqui no site ou no arquivo do PC. Padrão volta ao foguete inicial.</p>
-  <div class="row"><button id="salvar" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6"/></svg>Salvar</button><button id="abrir" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h9v3"/><path d="M3 6v13h15l3-8H7l-4 8"/></svg>Abrir</button><button id="reset" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Padrão</button></div>
+  <p class="gd"><b>Salvar</b> grava por cima do arquivo aberto. <b>Salvar como</b> cria outro arquivo e passa a trabalhar nele; o anterior fica como estava. Padrão começa um projeto novo com o foguete inicial.</p>
+  <div class="row"><button id="salvar" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6"/></svg>Salvar</button><button id="salvarComo" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21H4V3h11l3 3v5"/><path d="M7 3v5h7V3"/><path d="M18 14v7M14.5 17.5h7"/></svg>Salvar como</button><button id="abrir" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h9v3"/><path d="M3 6v13h15l3-8H7l-4 8"/></svg>Abrir</button><button id="reset" class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Padrão</button></div>
  <input type="file" id="arq" accept=".json,application/json">
  </div>
   </div>
@@ -1686,7 +1696,23 @@ function carregarEstado() {
   try { const s = localStorage.getItem('foguete_modular'); if (s) { const p = deProjeto(JSON.parse(s)); p.modulos.forEach((m, i) => { if (m.tipo === 'baia') m.tipo = 'tubo'; }); return p; } } catch (e) {}
   return structuredClone(PADRAO);
 }
-function guardar() { try { localStorage.setItem('foguete_modular', JSON.stringify(P)); } catch (e) {} }
+// projeto aberto: nome, arquivo e o que foi salvo por último (para avisar quando há mudança sem salvar)
+let nomeProjeto = '', arqHandle = null, salvoTxt = '', salvoAss = '', salvoQuando = 0, salvoPendente = false, infoPronta = Promise.resolve();
+function assinatura(v) {   // texto do projeto com os campos em ordem fixa
+  if (Array.isArray(v)) return '[' + v.map(assinatura).join() + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => k + ':' + assinatura(v[k])).join() + '}';
+  return JSON.stringify(v ?? null);
+}
+const projetoMudou = () => !salvoPendente && (!nomeProjeto || assinatura(P) !== salvoAss);
+function mostrarProjeto() {
+  const n = document.getElementById('projNome'), e = document.getElementById('projEst'); if (!n || !P) return;
+  const mudou = projetoMudou(), d = salvoQuando ? new Date(salvoQuando) : null;
+  n.textContent = n.title = nomeProjeto || 'Projeto sem nome';
+  const hora = d ? (d.toDateString() === new Date().toDateString() ? ' às ' : ` em ${d.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'})}, `) + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) : '';
+  e.textContent = !nomeProjeto ? 'ainda não salvo' : mudou ? '● mudanças não salvas' : 'salvo' + hora; e.className = mudou ? 'mudou' : '';
+  document.title = `${mudou ? '● ' : ''}${nomeProjeto ? nomeProjeto + ' · ' : ''}Foguete Modular`;
+}
+function guardar() { try { localStorage.setItem('foguete_modular', JSON.stringify(P)); } catch (e) {} mostrarProjeto(); }
 const get = (o, k) => k.split('.').reduce((a, b) => a[b], o);
 function set(o, k, v) { const p = k.split('.'); const last = p.pop(); p.reduce((a, b) => a[b], o)[last] = v; }
 
@@ -4089,7 +4115,7 @@ function aviso(txt) {
   $('avisoTxt').textContent = txt || '';
 }
 let timer = null;
-function agendar(espera = 600) { autoPassos = 0; sincronizarDiametro(); sincronizarAletasAuto(); sincronizarMaterial(); guardar(); clearTimeout(timer); $('busy').style.display = 'block'; timer = setTimeout(gerar, espera); }
+function agendar(espera = 600) { salvoPendente = false; autoPassos = 0; sincronizarDiametro(); sincronizarAletasAuto(); sincronizarMaterial(); guardar(); clearTimeout(timer); $('busy').style.display = 'block'; timer = setTimeout(gerar, espera); }
 // Histórico: cada versão que gerou certo. "Voltar um passo" volta para a última que deu certo.
 const historico = [], refazer = [];
 let restaurando = false;
@@ -4103,6 +4129,8 @@ function registrarOk() {
   const s = JSON.stringify(P);
   if (historico[historico.length - 1] !== s) { historico.push(s); if (!restaurando) refazer.length = 0; }   // mudança nova apaga o "refazer"
   restaurando = false;
+  if (salvoPendente) marcarSalvo();   // as contas automáticas depois de abrir ou salvar não são mudança do usuário
+  mostrarProjeto();
   if (historico.length > 60) historico.shift();
   botoesHistorico();
 }
@@ -4263,7 +4291,7 @@ async function baixar(blob, nome) {
   if (!dl) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    return;
+    return true;
   }
   if (/\.stl$/i.test(nome)) {              // o visualizador não aceita .stl solto: vai dentro de um .zip
     const z = new JSZip(); z.file(nome, blob);
@@ -4271,12 +4299,13 @@ async function baixar(blob, nome) {
   }
   try { await dl.save({filename: nome, data: blob}); }
   catch (e) {
-    if (e && e.code === 'declined') return;
+    if (e && e.code === 'declined') return false;
     if (/\.3mf$/i.test(nome)) {             // se o visualizador recusar o .3mf, manda dentro de um .zip
-      try { const z = new JSZip(); z.file(nome, blob); await dl.save({filename: nome.replace(/\.3mf$/i, '.zip'), data: await z.generateAsync({type: 'blob'})}); return; } catch (e2) {}
+      try { const z = new JSZip(); z.file(nome, blob); await dl.save({filename: nome.replace(/\.3mf$/i, '.zip'), data: await z.generateAsync({type: 'blob'})}); return true; } catch (e2) {}
     }
-    $('st').textContent = 'Não foi possível salvar o arquivo aqui.';
+    $('st').textContent = 'Não foi possível salvar o arquivo aqui.'; return false;
   }
+  return true;
 }
 $('zip').addEventListener('click', async () => {
   if (!res) return;
@@ -4291,33 +4320,135 @@ $('zip').addEventListener('click', async () => {
   pasta.file('LEIA-ME.txt', 'Como gerar o G-code no PrusaSlicer:\r\n1. Arquivo > Importar > Importar configuração > perfil_v3se_pla.ini (só na primeira vez)\r\n2. Arraste um STL, clique em Fatiar e depois em Exportar G-code.\r\n\r\n' + relatorio());
   baixar(await z.generateAsync({type: 'blob'}), 'FogueteModular.zip');
 });
-// Salvar projeto: no Chrome/Edge (GitHub ou arquivo aberto do PC) abre a janela "Salvar como" para escolher pasta e nome;
-// no visualizador do Claude usa o salvamento dele; nos outros navegadores baixa para a pasta Downloads
-let nomeProjeto = 'projeto_foguete';
-$('salvar').addEventListener('click', async () => {
-  const blob = new Blob([JSON.stringify(P, null, 1)], {type: 'application/json'});
-  const dl = await dlPronto;
-  if (!dl && window.showSaveFilePicker && window.self === window.top) {
+// ---------- projeto em arquivo: Salvar grava no mesmo arquivo, Salvar como cria outro.
+// No Chrome/Edge (site ou arquivo do PC) o arquivo fica ligado ao programa, mesmo depois de fechar a página (IndexedDB).
+// No visualizador do Claude e nos outros navegadores não dá para gravar por cima: baixa um arquivo com o nome do projeto.
+const TIPO_PROJ = [{description: 'Projeto do Foguete Modular', accept: {'application/json': ['.json']}}];
+const semJson = n => String(n || '').replace(/\.json$/i, '');
+const temPicker = async () => !(await dlPronto) && !!window.showSaveFilePicker && window.self === window.top;
+function bancoArq(modo, f) {
+  return new Promise(ok => { try {
+    const q = indexedDB.open('foguete_modular', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('arq'); q.onerror = () => ok(null);
+    q.onsuccess = () => { try { const t = q.result.transaction('arq', modo), x = f(t.objectStore('arq')); t.oncomplete = () => { q.result.close(); ok(x.result ?? null); }; t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } };
+  } catch (e) { ok(null); } });
+}
+function guardarInfo() {
+  try { localStorage.setItem('foguete_modular_arquivo', JSON.stringify({nome: nomeProjeto, salvo: salvoTxt, quando: salvoQuando})); } catch (e) {}
+}
+function trocarArquivo(h, nome) {
+  arqHandle = h || null; nomeProjeto = semJson(nome); guardarInfo();
+  return bancoArq('readwrite', st => h ? st.put(h, 'atual') : st.delete('atual'));
+}
+function marcarSalvo() { salvoPendente = false; salvoTxt = JSON.stringify(P); salvoAss = assinatura(P); guardarInfo(); mostrarProjeto(); }
+function carregarInfoArquivo() {
+  try { const o = JSON.parse(localStorage.getItem('foguete_modular_arquivo') || 'null');
+    if (o && o.nome) { nomeProjeto = o.nome; salvoQuando = o.quando || 0; if (o.salvo) { salvoTxt = o.salvo; salvoAss = assinatura(deProjeto(JSON.parse(o.salvo))); } } } catch (e) {}
+  mostrarProjeto();
+  return bancoArq('readonly', st => st.get('atual')).then(h => { if (h && nomeProjeto && semJson(h.name) === nomeProjeto) arqHandle = h; });
+}
+// pergunta com botões; com nome != null mostra o campo. Devolve {b: botão, nome}
+function perguntar(tit, txt, botoes, nome = null) {
+  const d = $('dlgProj'), c = $('dlgNome'); if (d.open) return Promise.resolve({b: 'cancelar'});
+  $('dlgTit').textContent = tit; $('dlgTxt').textContent = txt; c.style.display = nome === null ? 'none' : ''; c.value = nome || '';
+  $('dlgBts').textContent = ''; d.returnValue = 'cancelar';
+  botoes.forEach(([v, t], k) => { const b = document.createElement('button'); b.value = v; b.textContent = t; if (!k) b.className = 'pri'; $('dlgBts').append(b); });
+  return new Promise(ok => { d.addEventListener('close', () => ok({b: d.returnValue || 'cancelar', nome: c.value.trim()}), {once: true}); d.showModal(); if (nome !== null) c.select(); });
+}
+// nome sugerido: "foguete v2" vira "foguete v3"
+function proximoNome() {
+  if (!nomeProjeto) return 'foguete v1';
+  const m = nomeProjeto.match(/^(.*?)v(\d+)$/i);
+  return m ? `${m[1]}v${+m[2] + 1}` : nomeProjeto + ' v2';
+}
+async function gravar(h) {
+  const txt = JSON.stringify(P, null, 1), w = await h.createWritable();
+  await w.write(txt); await w.close();
+}
+function salvou(msg) {
+  salvoQuando = Date.now(); marcarSalvo();
+  if ($('busy').style.display === 'block') salvoPendente = true;   // ainda gerando: ajustes automáticos não contam como mudança
+  status(msg);
+}
+async function salvarProjeto() {
+  await infoPronta;
+  if (!nomeProjeto) return salvarComo();
+  if (await temPicker()) {
+    if (!arqHandle) return salvarComo(nomeProjeto);
     try {
-      const h = await showSaveFilePicker({suggestedName: nomeProjeto + '.json', types: [{description: 'Projeto do Foguete Modular', accept: {'application/json': ['.json']}}]});
-      const w = await h.createWritable(); await w.write(blob); await w.close();
-      nomeProjeto = h.name.replace(/\.json$/i, ''); status('Projeto salvo: ' + h.name);
-      return;
-    } catch (e) { if (e && e.name === 'AbortError') return; }
+      if (await arqHandle.queryPermission({mode: 'readwrite'}) !== 'granted' && await arqHandle.requestPermission({mode: 'readwrite'}) !== 'granted') {
+        status('Não salvou: o navegador não teve permissão para gravar no arquivo.', true); return false; }
+      await gravar(arqHandle); salvou(`Salvo em ${arqHandle.name}`); return true;
+    } catch (e) {
+      if (e && e.name === 'NotFoundError') { status(`Não achei mais o arquivo ${arqHandle.name}: escolha onde salvar.`, true); return salvarComo(nomeProjeto); }
+      status('Não consegui salvar: ' + e.message, true); return false;
+    }
   }
-  baixar(blob, nomeProjeto + '.json');
-});
-$('abrir').addEventListener('click', () => $('arq').click());
-$('arq').addEventListener('change', async () => {
-  const f = $('arq').files[0]; if (!f) return;
+  if (!await baixar(new Blob([JSON.stringify(P, null, 1)], {type: 'application/json'}), nomeProjeto + '.json')) return false;
+  salvou(`Baixado: ${nomeProjeto}.json`); return true;
+}
+async function salvarComo(sugestao) {
+  await infoPronta;
+  const sug = typeof sugestao === 'string' ? sugestao : proximoNome();
+  if (await temPicker()) {
+    try {
+      const h = await showSaveFilePicker({suggestedName: sug + '.json', types: TIPO_PROJ, ...(arqHandle ? {startIn: arqHandle} : {})});
+      await gravar(h); await trocarArquivo(h, h.name); salvou(`Salvo em ${h.name}`); return true;
+    } catch (e) {
+      if (!(e && e.name === 'AbortError')) status('Não consegui salvar: ' + e.message, true);
+      return false;
+    }
+  }
+  const q = await perguntar('Salvar como', 'Nome do projeto:', [['ok', 'Salvar'], ['cancelar', 'Cancelar']], sug);
+  const nome = semJson(q.nome).replace(/[\\/:*?"<>|]/g, '-');
+  if (q.b !== 'ok' || !nome) return false;
+  if (!await baixar(new Blob([JSON.stringify(P, null, 1)], {type: 'application/json'}), nome + '.json')) return false;
+  await trocarArquivo(null, nome); salvou(`Baixado: ${nome}.json`); return true;
+}
+// antes de trocar de projeto: não deixa perder mudança sem querer
+async function podeTrocar() {
+  await infoPronta;
+  if (!projetoMudou()) return true;
+  const q = await perguntar('Salvar as mudanças?', `${nomeProjeto || 'Este projeto'} tem mudanças que não foram salvas em arquivo.`, [['salvar', 'Salvar'], ['nao', 'Não salvar'], ['cancelar', 'Cancelar']]);
+  return q.b === 'nao' || (q.b === 'salvar' && await salvarProjeto());
+}
+async function usarProjeto(novo, h, nome) {
+  P = novo; historico.length = refazer.length = 0;      // o desfazer não atravessa de um projeto para outro
+  await trocarArquivo(h, nome); preencher(); primeira = true; agendar();
+}
+async function abrirArquivo(f, h) {
+  let novo;
   try { const obj = JSON.parse(await f.text());
-    if (obj && obj.encaixes_auto === undefined) obj.encaixes_auto = 0;   // projeto antigo: mantém a rosca dele (pode já ter peças impressas)
-    P = deProjeto(obj); nomeProjeto = f.name.replace(/\.json$/i, '') || nomeProjeto; preencher(); primeira = true; agendar(); }
-  catch (e) { status('Não consegui abrir esse projeto: ' + e.message, true); }
-  $('arq').value = '';
-});
-function padrao() { P = structuredClone(PADRAO); preencher(); primeira = true; agendar(); }
+    if (!obj || !Array.isArray(obj.modulos)) throw new Error('não é um projeto do Foguete Modular');
+    if (obj.encaixes_auto === undefined) obj.encaixes_auto = 0;   // projeto antigo: mantém a rosca dele (pode já ter peças impressas)
+    novo = deProjeto(obj); }
+  catch (e) { status('Não consegui abrir esse projeto: ' + e.message, true); return; }
+  await usarProjeto(novo, h, f.name);
+  salvoQuando = f.lastModified || 0; marcarSalvo(); salvoPendente = true;
+}
+async function abrirProjeto() {
+  if (!await podeTrocar()) return;
+  if (await temPicker() && window.showOpenFilePicker) {
+    try { const [h] = await showOpenFilePicker({types: TIPO_PROJ, ...(arqHandle ? {startIn: arqHandle} : {})}); await abrirArquivo(await h.getFile(), h); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  $('arq').click();
+}
+$('arq').addEventListener('change', async () => { const f = $('arq').files[0]; if (f) await abrirArquivo(f, null); $('arq').value = ''; });
+async function padrao() {
+  if (!await podeTrocar()) return;
+  salvoTxt = salvoAss = ''; salvoQuando = 0;
+  await usarProjeto(structuredClone(PADRAO), null, '');
+}
+const ACAO_PROJ = {salvar: () => salvarProjeto(), como: () => salvarComo(), abrir: abrirProjeto};
+for (const b of document.querySelectorAll('[data-proj]')) b.addEventListener('click', ACAO_PROJ[b.dataset.proj]);
+$('salvar').addEventListener('click', ACAO_PROJ.salvar); $('salvarComo').addEventListener('click', ACAO_PROJ.como); $('abrir').addEventListener('click', ACAO_PROJ.abrir);
 $('reset').addEventListener('click', padrao);
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return;
+  e.preventDefault(); if (e.repeat || $('dlgProj').open) return;
+  if (e.shiftKey) salvarComo(); else salvarProjeto();
+});
 $('avisoVoltar').addEventListener('click', voltarUmPasso);
 $('bUndo').addEventListener('click', voltarUmPasso);
 $('bRedo').addEventListener('click', refazerPasso);
@@ -4329,7 +4460,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- início
-aplicarSteppers(); montarFormas(); P = carregarEstado(); preencher(); size();
+aplicarSteppers(); montarFormas(); P = carregarEstado(); infoPronta = carregarInfoArquivo(); preencher(); size();
 try {
   await gerar();
   if (!res && !objs.length) {             // projeto salvo inválido: abre o padrão para ter o que mostrar
