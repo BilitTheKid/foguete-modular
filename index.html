@@ -434,6 +434,20 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <p class="gd">Túnel por dentro do batente: o cordão entra por um furo em cima, passa por dentro e sai pelo outro, sem nada exposto ao gás da ejeção. Com ele, dá para desligar o Barbante no cartão do motor.</p>
  </div>
 
+ <div class="grupo" id="grupoArruela" style="--gc:#c9a227">
+  <div class="gt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="9" rx="9" ry="4"/><path d="M3 9v3c0 2.2 4 4 9 4s9-1.8 9-4V9"/><path d="M12 22c-1.5-1-1.5-2 0-3.5 1.5 1.5 1.5 2.5 0 3.5z"/></svg>Arruela corta-chama</div>
+  <p class="gd">Disco solto, tipo moedinha, entre o motor e o paraquedas. Sai junto na ejeção e se perde.</p>
+  <div class="g2">
+   <label class="f">Arruela<select data-k="arruela.ativo"><option value="0">Sem</option><option value="1">Com</option></select></label>
+   <label class="f arr">Quantidade<input type="number" step="1" min="1" max="50" data-k="arruela.quantidade"></label>
+   <label class="f arr">Espessura (mm)<input type="number" step="0.5" min="0.6" data-k="arruela.espessura"></label>
+   <label class="f arr">Folga por lado (mm)<input type="number" step="0.05" min="0.1" data-k="arruela.folga"></label>
+   <label class="f arr">Corte p/ barbante (mm)<input type="number" step="0.5" min="0" data-k="arruela.corte"></label>
+  </div>
+  <p class="gd arr" id="notaArruela"></p>
+  <p class="gd arr">Corte 0 = disco inteiro. Só precisa de corte (uns 3 mm) se o barbante for preso abaixo dela. Ponha bucha antichama por cima: pela folga da borda ainda passa chama.</p>
+ </div>
+
   </div>
  </details>
  <details class="sec" name="painel">
@@ -603,6 +617,7 @@ const PADRAO = {
   guia: {ativo: 1, diametro: 4.2, parede: 0.6, comprimento: 60, inicio: 0},
   batente: {ativo: 1, altura: 67, espessura: 2, furo: 14, u: 0, u_ang: 90},   // u: passagem em U por dentro para amarrar o cordão
   ancora: {ativo: 1, altura: 0, angulo: 0, furo: 3},   // ponto do barbante do paraquedas no módulo do motor (altura 0 = automático)   // ressalto que segura o motor (altura = onde o topo do motor encosta)   // guia do canudo / vareta
+  arruela: {ativo: 0, espessura: 2, folga: 0.3, corte: 0, quantidade: 5},   // arruela corta-chama: disco solto entre o motor e o paraquedas (diâmetro automático)
   material: 'PLA',
   densidade: 1.24,             // g/cm³ (usada quando material = 'custom')
   furo_diametro: 3,
@@ -1325,6 +1340,43 @@ function criar(wasm) {
     if (P.parede < 0.6) throw new ErroProjeto('Parede mínima: 0,6 mm.');
   }
 
+  // ---------- arruela corta-chama: disco solto que fica em cima do motor e sai empurrado pela ejeção
+  // raio livre (do eixo até a parede) de uma peça na altura z; 0 = tem material no centro
+  function raioLivre(s, z) {
+    let menor = Infinity, volta = 0;
+    for (const pol of s.slice(z).toPolygons()) for (let k = 0; k < pol.length; k++) {
+      const [ax, ay] = pol[k], [bx, by] = pol[(k + 1) % pol.length], dx = bx - ax, dy = by - ay, q = dx * dx + dy * dy;
+      const t = q > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / q)) : 0;
+      menor = Math.min(menor, Math.hypot(ax + t * dx, ay + t * dy));
+      volta += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+    }
+    return Math.abs(volta) > Math.PI ? 0 : menor;
+  }
+  // Mede o tubo por dentro, do ponto onde ela apoia até a boca: o disco tem o maior diâmetro que ainda sai por cima.
+  function arruelaSolida(g, s, P, i, L) {
+    const a = P.arruela, esp = Math.max(0.6, +a.espessura || 2), folga = Math.max(0.1, +a.folga || 0), corte = Math.max(0, +a.corte || 0);
+    const Rm = (+P.motor.diametro || 18) / 2, livre = g.livre ?? L;
+    const zIni = i === 0 ? Math.max(0, (+P.motor.comprimento || 70) - (+P.motor.sobra || 0), g.temBat ? g.topoBat : 0) : 0;
+    if (zIni + esp > livre) throw new ErroProjeto(`Não cabe a arruela corta-chama em cima do motor: aumente o módulo em ${Math.ceil(zIni + esp - livre)} mm.`);
+    const zs = []; for (let z = zIni + 0.05; z < L - 0.05; z += 0.5) zs.push(z); zs.push(L - 0.05);
+    const pass = zs.map(z => raioLivre(s, z));                       // menor raio dali até a boca
+    for (let k = pass.length - 2; k >= 0; k--) pass[k] = Math.min(pass[k], pass[k + 1]);
+    const alvo = Math.min(pass[pass.length - 1], i === 0 ? Rm + 0.6 : g.RI - 0.6) - 0.02;
+    let k0 = pass.findIndex(r => r >= alvo);
+    for (let k = k0 + 1; k <= k0 + 6 && k < pass.length; k++) if (pass[k] > pass[k0] + 0.02) k0 = k;   // começou numa rampa: sobe até o tubo cheio
+    const z0 = k0 ? zs[k0] : zIni, R = pass[k0] - folga;
+    if (z0 + esp > livre) throw new ErroProjeto('Não sobra espaço para a arruela corta-chama: os anéis por dentro vão até o encaixe.');
+    if (R < 4) throw new ErroProjeto('A passagem por dentro do tubo é pequena demais para a arruela corta-chama.');
+    const ch = Math.min(0.3, esp / 4);                                 // quina de baixo quebrada: a primeira camada alarga e prenderia no tubo
+    let d = rev([[0, 0], [R - ch, 0], [R, ch], [R, esp], [0, esp]]);
+    if (corte > 0) {                                                   // cortezinho na borda para o barbante passar
+      if (corte > R) throw new ErroProjeto(`Corte da arruela grande demais: o máximo é ${Math.floor(R)} mm.`);
+      const an = ancoraDe(P.modulos[i]), ang = i === 0 && +P.batente.ativo && +P.batente.u ? +P.batente.u_ang || 0 : an ? +an.angulo || 0 : 0;
+      d = d.subtract(Manifold.cube([corte + 5, corte, esp + 2]).translate([R - corte, -corte / 2, -1]).rotate([0, 0, ang]));
+    }
+    return {solido: d, z0, diametro: 2 * R, vao: g.RI - R};
+  }
+
   function gerarPecas(P) {
     validar(P);
     const id0 = encaixesIdeaisPara(+P.diametro_interno || (+P.diametro - 2 * +P.parede));
@@ -1342,6 +1394,8 @@ function criar(wasm) {
     const pecas = [], extras = {baias: []}, autos = [], avisosGuia = [];
     const removidos = new Set(P.furos_auto_removidos || []);
     const bases = []; let total = 0; for (const m of M) { bases.push(total); total += +m.comprimento; }
+    // a arruela vai no módulo que abre (logo abaixo da junta que solta); sem junta que solta, no do motor
+    const iArr = P.arruela && +P.arruela.ativo ? Math.max(0, M.findIndex((m, i) => i < n - 1 && (m.junta === 'ajuste' || m.junta === 'engate'))) : -1;
     let z = 0;
     M.forEach((mod, i) => {
       const L = +mod.comprimento, ab = i > 0 ? M[i - 1].junta : null, ac = i < n - 1 ? mod.junta : null;
@@ -1366,6 +1420,14 @@ function criar(wasm) {
         const zMesa = s.boundingBox().min[2], base = s;   // ponto mais baixo da peça = o que fica na mesa = 0 dos anéis
         ZMESA[i] = zMesa;
         bts.forEach((b, k) => { s = s.add(anelSolido(g, {...ANEL_PADRAO, ...b}, L, +num, k + 1, bts.length, zMesa, base)); });
+      }
+      let arr = null;
+      if (i === iArr) {                         // antes da alça do barbante: a arruela pode parar nela
+        const r = arruelaSolida(g, s, P, i, L);
+        arr = {nome: `${num}b_arruela_corta_chama`, solido: r.solido, z: z + r.z0, grupo: i, cor: '#c9a227', tampa: true, qtd: Math.max(1, Math.min(50, Math.round(+P.arruela.quantidade) || 1))};
+        extras.arruela = {diametro: r.diametro, modulo: +num, vao: r.vao};
+        if (i === 0 && +P.batente.ativo && +P.batente.u && !(+P.arruela.corte > 0))
+          avisosGuia.push('O cordão da passagem em U sai por baixo da arruela corta-chama: ponha 3 mm em "Corte p/ barbante" para ele não travar na borda.');
       }
       if (mod.tipo !== 'ogiva') {               // aletas, ponto do barbante e guia: qualquer módulo menos a ogiva
         const al = aletasDe(mod), an = ancoraDe(mod), gu = guiaDe(mod);
@@ -1425,6 +1487,7 @@ function criar(wasm) {
       if (s.status() !== 'NoError') throw new ErroProjeto(`Falha geométrica no módulo ${i + 1}: ${s.status()}`);
       pecas.push({nome, solido: s, z, grupo: i, cor, portas});
       if (tampa) pecas.push(tampa);
+      if (arr) pecas.push(arr);
       if ((mod.junta === 'ajuste' || mod.junta === 'engate') && extras.separacao === undefined && i < n - 1) extras.separacao = z + L;
       z += L;
     });
@@ -1736,7 +1799,7 @@ function envergaduraIdeal(Gn, r, a) {
 function preencher() {
   sincronizarDiametro();
   for (const el of document.querySelectorAll('[data-k]')) { el.value = String(get(P, el.dataset.k)); if (el._mostrar) el._mostrar(); }
-  desenharModulos(); desenharFuros(); sincronizarMaterial(); sincronizarAletasAuto();
+  desenharModulos(); desenharFuros(); sincronizarMaterial(); sincronizarAletasAuto(); sincronizarArruela();
 }
 const furosAbertos = new WeakSet();   // cartões de furo abertos (os outros ficam minimizados)
 let autosUlt = [];   // furos automáticos da última geração que deu certo
@@ -2832,7 +2895,7 @@ function acertar(ev) {
   const r = canvas.getBoundingClientRect();
   ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, cam);
-  const hits = ray.intersectObjects(objs.filter(o => o.mesh.visible).map(o => o.mesh));
+  const hits = ray.intersectObjects(objs.filter(o => o.mesh.visible && !(modoFuro && o.tampa)).map(o => o.mesh));   // não fura a arruela
   for (const h of hits) {
     if (cutOn && cut.distanceToPoint(h.point) < 0) continue;            // parte escondida pelo corte
     let ob = h.object; while (ob && !objs.some(o => o.mesh === ob)) ob = ob.parent;
@@ -4101,7 +4164,14 @@ function relatorio() {
   if (an.lastroExtra > 0.5) L.push(`Sugestão: +${Math.ceil(an.lastroExtra)} g de lastro na ponta da ogiva, ou aletas maiores.`);
   return L.join('\r\n');
 }
+function sincronizarArruela() {
+  const on = !!(P.arruela && +P.arruela.ativo);
+  for (const e of document.querySelectorAll('#grupoArruela .arr')) e.style.display = on ? '' : 'none';
+  const n = $('notaArruela'), x = res && res.extras && res.extras.arruela;
+  if (n) n.textContent = on && x ? `Diâmetro: ${fmt(x.diametro, 1)} mm (automático, medido por dentro do módulo ${x.modulo}).${x.vao > 0.8 ? ` É o maior que sai pela boca do encaixe, mais estreita que o tubo: sobram ${fmt(x.vao, 1)} mm por lado, então capriche na bucha.` : ''}` : '';
+}
 function resultados() {
+  sincronizarArruela();
   $('kL').textContent = fmt(an.comprimento) + ' mm';
   $('kM').textContent = fmt(an.massaTotal) + ' g';
   $('kS').textContent = fmt(an.margem, 2);
@@ -4116,7 +4186,7 @@ function resultados() {
     const [x, y, z] = p.tam;
     const tr = tb.insertRow();
     const a = tr.insertCell(); const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = p.cor;
-    a.append(sw, document.createTextNode(p.nome.replace(/_/g, ' ')));
+    a.append(sw, document.createTextNode(p.nome.replace(/_/g, ' ') + (p.qtd > 1 ? ` (${p.qtd}×)` : '')));
     const dim = document.createElement('span'); dim.className = 'note'; dim.style.display = 'block';
     dim.textContent = `${fmt(x)} × ${fmt(y)} × ${fmt(z)} mm`; a.append(dim);
     if (x > MESA - 12 || y > MESA - 12 || z > 250) { const w = document.createElement('span'); w.className = 'warn'; w.textContent = 'não cabe na mesa de 220 mm'; a.append(w); }
@@ -4166,6 +4236,7 @@ async function arquivo3mf(lista) {
   z.file('3D/3dmodel.model', modelo, {createFolders: false});
   return z.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'model/3mf'});
 }
+const comCopias = l => l.flatMap(p => Array(p.qtd || 1).fill(p));   // peças com quantidade (arruela) repetidas na mesa
 const pecasOrdem = () => [...res.pecas].sort((x, y) => x.nome.localeCompare(y.nome));
 $('zipStl').addEventListener('click', async () => {
   if (!res) return;
@@ -4183,7 +4254,7 @@ $('b3mf').addEventListener('click', async () => {
   if (!res) return;
   status('Preparando o 3MF…');
   const lista = [...res.pecas].sort((x, y) => x.nome.localeCompare(y.nome));
-  baixar(await arquivo3mf(lista), 'FogueteModular.3mf');
+  baixar(await arquivo3mf(comCopias(lista)), 'FogueteModular.3mf');
 });
 // online (artifact do Claude) o download passa pelo "downloads" do visualizador; aberto do computador, link normal
 const dlPronto = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
@@ -4212,7 +4283,7 @@ $('zip').addEventListener('click', async () => {
   status('Preparando o pacote completo…');
   const z = new JSZip(), pasta = z.folder('FogueteModular');
   for (const p of res.pecas) pasta.file(p.nome + '.stl', G.stl(p.mesh));
-  pasta.file('FogueteModular.3mf', await arquivo3mf(pecasOrdem()));   // todas as peças num 3MF, para o Creality Print
+  pasta.file('FogueteModular.3mf', await arquivo3mf(comCopias(pecasOrdem())));   // todas as peças num 3MF, para o Creality Print
   for (const p of res.pecas) pasta.file('3MF/' + p.nome + '.3mf', await arquivo3mf([p]));
   pasta.file('perfil_v3se_pla.ini', PERFIL_INI);
   pasta.file('projeto.json', JSON.stringify(P, null, 1));
